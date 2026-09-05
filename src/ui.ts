@@ -9,6 +9,8 @@ import {
   heir,
   COSTS,
   SAVE_KEY,
+  RESOURCES,
+  type Action,
   type Race,
   type BuildingKind,
   type Resource,
@@ -28,7 +30,15 @@ const title = (kind: BuildingKind) =>
   ];
 const icon = (name: string) =>
   '<span class="glyph" aria-hidden="true">' +
-  ({ wood: '♧', stone: '◆', grain: '♧', coin: '◉' }[name] ?? '◇') +
+  ({
+    wood: '♧',
+    stone: '◆',
+    grain: '♧',
+    berries: '●',
+    herbs: '❧',
+    copper: '⬡',
+    coin: '◉',
+  }[name] ?? '◇') +
   '</span>';
 export class GameUI {
   scene?: WorldScene;
@@ -43,7 +53,7 @@ export class GameUI {
       <div id="hud" class="hud hidden">
         <header class="topbar">
           <div class="brand"><span class="brand-mark">Λ</span><span>ASCENSION<small>A FAMILY THROUGH THE AGES</small></span></div>
-          <div class="resources" aria-label="Inventory">${(['wood', 'stone', 'grain', 'coin'] as Resource[]).map((r) => `<div class="resource">${icon(r)}<span><strong id="res-${r}">0</strong><small>${r === 'wood' ? 'TIMBER' : r.toUpperCase()}</small></span></div>`).join('')}</div>
+          <div class="resources" aria-label="Inventory">${RESOURCES.map((r) => `<div class="resource" data-resource="${r}">${icon(r)}<span><strong id="res-${r}">0</strong><small>${r === 'wood' ? 'TIMBER' : r.toUpperCase()}</small></span></div>`).join('')}</div>
           <div class="top-actions"><button data-command="save" title="Save your current game">Save</button><button data-command="menu" aria-label="Open game menu">☰</button></div>
         </header>
         <section class="character-panel panel" aria-label="Character status">
@@ -156,8 +166,7 @@ export class GameUI {
   render() {
     const s = this.store.state;
     document.querySelector('#hud')!.classList.toggle('hidden', !s.started);
-    for (const r of ['wood', 'stone', 'grain', 'coin'] as Resource[])
-      this.text('res-' + r, s.inventory[r]);
+    for (const r of RESOURCES) this.text('res-' + r, s.inventory[r]);
     this.text(
       'character-race',
       RACES[s.race].label.toUpperCase() + ' · GENERATION ' + s.generation,
@@ -518,6 +527,21 @@ export class GameUI {
             'Receive ' + (s.race === 'halfling' ? 5 : 4) + ' coin',
           ],
           ['grain', 'Buy 3 grain', 'Pay 3 coin'],
+          [
+            'berries',
+            'Sell 3 berries',
+            'Receive ' + (s.race === 'halfling' ? 4 : 3) + ' coin',
+          ],
+          [
+            'herbs',
+            'Sell 3 herbs',
+            'Receive ' + (s.race === 'halfling' ? 5 : 4) + ' coin',
+          ],
+          [
+            'copper',
+            'Sell 3 copper',
+            'Receive ' + (s.race === 'halfling' ? 7 : 6) + ' coin',
+          ],
           ['donate', 'Share 3 grain', 'Feed the village · earn greatness'],
           ['restitution', 'Make amends', 'Pay 5 coin · restore trust'],
         ]
@@ -538,12 +562,7 @@ export class GameUI {
       b.addEventListener('click', () => {
         this.store.act({
           type: 'trade',
-          offer: b.dataset.offer as
-            | 'wood'
-            | 'stone'
-            | 'grain'
-            | 'donate'
-            | 'restitution',
+          offer: b.dataset.offer as Extract<Action, { type: 'trade' }>['offer'],
         });
         this.trade();
       }),

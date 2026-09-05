@@ -1,5 +1,18 @@
 # First-pass artwork
 
+## Expanded overworld wildlife
+
+Created with the built-in image generator and saved at
+`public/assets/woodland-wildlife.png`. The 1254-by-1254 RGBA source is preserved.
+The four equal cells contain doe, buck, rabbit, and fox; runtime alpha trimming
+anchors each animal to its feet. Wildlife uses simple wandering and fleeing
+motion with a small movement bob; dedicated walking frame sheets are future work.
+Berries, herbs, and copper fixtures use code-drawn textures like the terrain.
+
+Exact generation prompt:
+
+Use case: stylized-concept. Asset type: production transparent sprite atlas for Ascension, an isometric painted fantasy RPG. One square RGBA PNG with genuinely transparent background. EXACTLY 2 columns by 2 rows, four equal cells, generous transparent gutters and margins. Top left: graceful tawny deer doe. Top right: tawny buck with branching antlers. Bottom left: small brown wild rabbit with upright ears. Bottom right: rust-red fox with bushy white-tipped tail. Exactly one full-body animal per cell, all facing diagonally down-right, all four feet visible, relaxed standing poses. Orthographic isometric camera from slightly above. Hand-painted Nordic woodland game illustration, soft warm upper-left lighting, natural earthy colors, softly textured fur, readable silhouettes at small game size, consistent art style. Each animal centered in its own cell, feet at 85 percent cell height; each animal uses 65 percent cell width with padding. No ground, grass, scenery, cast shadows, text, borders, labels, grid, checkerboard, background color, or cropped antlers/tail/feet.
+
 The painted atlas is stored at `public/assets/painted-atlas.png`.
 It was created with the built-in image-generation tool. Its RGBA transparency was
 verified before use. The six equal atlas cells are loaded directly by Phaser;

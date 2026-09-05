@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { newGame, applyAction, SAVE_KEY, type State } from '../../src/model';
+import { fixtures } from '../../src/world';
 async function seed(page: Page, state: State) {
   await page.addInitScript(
     ({ key, value }) => localStorage.setItem(key, value),
@@ -16,6 +17,92 @@ async function save(page: Page) {
     SAVE_KEY,
   ) as Promise<State>;
 }
+
+for (const kind of ['berries', 'herbs', 'copper'] as const) {
+  test(`expanded overworld: gather and reload ${kind}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const f = fixtures.find((fixture) => fixture.kind === kind)!;
+    const s = newGame();
+    s.started = true;
+    s.player.x = f.x - 0.9;
+    s.player.y = f.y;
+    await seed(page, s);
+    await expect(page.locator('#context')).toContainText('Gather ' + kind);
+    await page.keyboard.press('E');
+    await expect(page.locator('#res-' + kind)).toHaveText('3');
+    await page.keyboard.press('E');
+    await expect(page.locator('#res-' + kind)).toHaveText('3');
+    const saved = await save(page);
+    expect(saved.resources[f.id]).toBeGreaterThan(saved.clock);
+    await page.getByRole('button', { name: 'Open game menu' }).click();
+    await page.getByRole('button', { name: 'Load game', exact: true }).click();
+    await expect(page.locator('#res-' + kind)).toHaveText('3');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('expanded overworld: Toren buys new resources', async ({ page }) => {
+  const s = newGame();
+  s.started = true;
+  s.player.x = 12;
+  s.player.y = 10;
+  s.inventory.berries = s.inventory.herbs = s.inventory.copper = 3;
+  await seed(page, s);
+  await page.keyboard.press('E');
+  for (const kind of ['berries', 'herbs', 'copper']) {
+    await page.getByRole('button', { name: 'Sell 3 ' + kind }).click();
+    await expect(page.locator('#res-' + kind)).toHaveText('0');
+  }
+  await expect(page.locator('#res-coin')).toHaveText('13');
+});
+
+test('expanded overworld: six wildlife sprites flee and freeze while paused', async ({
+  page,
+}) => {
+  const s = newGame();
+  s.started = true;
+  s.player.x = 12.5;
+  s.player.y = 22;
+  await seed(page, s);
+  const animals = () =>
+    page.evaluate(async () => {
+      const entry = (
+        document.querySelector(
+          'script[src*="/src/main.ts"]',
+        ) as HTMLScriptElement
+      ).src;
+      const { game } = await import(/* @vite-ignore */ entry);
+      const scene = game.scene.getScene('world');
+      return ['doe', 'buck', 'rabbit-1', 'rabbit-2', 'fox-1', 'fox-2'].map(
+        (id) => {
+          const image = scene.children.getByName(id);
+          return {
+            id,
+            x: image.x,
+            y: image.y,
+            height: image.displayHeight,
+            texture: image.texture.key,
+          };
+        },
+      );
+    });
+  const first = await animals();
+  expect(first).toHaveLength(6);
+  expect(first.every((a) => a.texture === 'wildlife')).toBe(true);
+  expect(first[2].height).toBeLessThan(first[0].height / 2);
+  await expect
+    .poll(async () => {
+      const doe = (await animals())[0];
+      return Math.hypot(doe.x - first[0].x, doe.y - first[0].y);
+    })
+    .toBeGreaterThan(5);
+  await page.screenshot({ path: 'test-results/expanded-meadow.png' });
+  await page.keyboard.press('Escape');
+  const paused = await animals();
+  await page.waitForTimeout(300);
+  expect(await animals()).toEqual(paused);
+});
 test('new lineage, movement, jumping, saving and loading', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -66,7 +153,7 @@ test('gather, trade, craft and place a field through game UI', async ({
   s.started = true;
   s.player.x = 7.1;
   s.player.y = 13;
-  s.inventory = { wood: 15, stone: 12, grain: 3, coin: 10 };
+  s.inventory = { ...s.inventory, wood: 15, stone: 12, grain: 3, coin: 10 };
   await seed(page, s);
   await page.keyboard.press('E');
   await expect(page.locator('#res-stone')).toHaveText('15');

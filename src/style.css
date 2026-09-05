@@ -111,14 +111,23 @@ h3 {
 }
 .resources {
   display: flex;
-  gap: 36px;
-  margin-right: 30px;
+  gap: clamp(10px, 1.5vw, 24px);
+  margin-right: 12px;
 }
 .resource {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   align-items: center;
-  min-width: 68px;
+  min-width: 58px;
+}
+.resource[data-resource='berries'] .glyph {
+  color: #c77c8a;
+}
+.resource[data-resource='herbs'] .glyph {
+  color: #b9c792;
+}
+.resource[data-resource='copper'] .glyph {
+  color: #d49b68;
 }
 .glyph {
   font-size: 29px;

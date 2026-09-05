@@ -1,7 +1,13 @@
 import Phaser from 'phaser';
 import { MovementAnimation } from './movement-animation';
 import { CombatAnimation } from './combat-animation';
-import { GameStore, maxMana, clamp, type BuildingKind } from './model';
+import {
+  GameStore,
+  maxMana,
+  clamp,
+  type BuildingKind,
+  type Gatherable,
+} from './model';
 import {
   fixtures,
   iso,
@@ -13,6 +19,9 @@ import {
   grower,
   villagers,
   boarHome,
+  MAP_SIZE,
+  terrainAt,
+  wildlifeHomes,
   type Fixture,
 } from './world';
 import type { GameUI } from './ui';
@@ -25,6 +34,14 @@ export class WorldScene extends Phaser.Scene {
   private movementAnimation = new MovementAnimation();
   private combatAnimation = new CombatAnimation();
   private boar!: Actor;
+  private wildlife: (Actor & {
+    home: (typeof wildlifeHomes)[number];
+    x: number;
+    y: number;
+    target: { x: number; y: number };
+    timer: number;
+    phase: number;
+  })[] = [];
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private fixtureImages = new Map<string, Phaser.GameObjects.Image>();
   private built = new Map<
@@ -65,6 +82,7 @@ export class WorldScene extends Phaser.Scene {
     super('world');
   }
   preload() {
+    this.load.image('wildlife', '/assets/woodland-wildlife.png');
     this.load.image('villagers', '/assets/villager-skins.png');
     this.load.image('adventurer-walk', '/assets/adventurer-walk.png');
     this.load.image('adventurer-combat', '/assets/adventurer-combat.png');
@@ -74,6 +92,7 @@ export class WorldScene extends Phaser.Scene {
     });
   }
   create() {
+    this.prepareActorFrames('wildlife', [0, 0.5, 1], 2);
     this.prepareActorFrames('adventurer-walk');
     this.prepareActorFrames('adventurer-combat');
     this.prepareActorFrames('villagers', [0, 0.54, 1], 1);
@@ -105,6 +124,29 @@ export class WorldScene extends Phaser.Scene {
     this.hero.image.setName('hero');
     this.setHeroFrame(3, false);
     this.boar = this.actor(boarHome.x, boarHome.y, 5, 0.19);
+    this.wildlife = wildlifeHomes.map((home, i) => {
+      const actor = this.actor(home.x, home.y, 5, 1);
+      const frame = { doe: 0, buck: 1, rabbit: 2, fox: 3 }[home.kind];
+      const height = { doe: 56, buck: 76, rabbit: 23, fox: 32 }[home.kind];
+      actor.image
+        .setTexture('wildlife', String(frame))
+        .setName(home.id)
+        .setOrigin(0.5, 1);
+      actor.image.setScale(height / actor.image.frame.realHeight);
+      actor.shadow.setSize(
+        home.kind === 'rabbit' ? 19 : home.kind === 'fox' ? 35 : 44,
+        home.kind === 'rabbit' ? 8 : 15,
+      );
+      return {
+        ...actor,
+        home,
+        x: home.x,
+        y: home.y,
+        target: { x: home.x, y: home.y },
+        timer: i * 0.8,
+        phase: i * 1.7,
+      };
+    });
     this.marker = this.add
       .ellipse(0, 0, 34, 15, 0xe7c585, 0.13)
       .setStrokeStyle(1, 0xe7c585, 0.5);
@@ -164,7 +206,12 @@ export class WorldScene extends Phaser.Scene {
       }
     });
     this.scale.on('resize', () => this.resize());
-    this.cameras.main.setBounds(-1150, -150, 2300, 1450);
+    this.cameras.main.setBounds(
+      -MAP_SIZE * 40 - 250,
+      -200,
+      MAP_SIZE * 80 + 500,
+      MAP_SIZE * 40 + 550,
+    );
     this.resize();
     this.ready = true;
     this.sync();
@@ -204,6 +251,15 @@ export class WorldScene extends Phaser.Scene {
     };
     this.boarHp = this.store.state.monster.hp;
     this.boarWarn = 0;
+    for (const animal of this.wildlife) {
+      animal.x = animal.home.x;
+      animal.y = animal.home.y;
+      animal.target = { x: animal.x, y: animal.y };
+      animal.timer = animal.phase;
+      const q = iso(animal.x, animal.y);
+      animal.image.setPosition(q.x, q.y).setDepth(q.y);
+      animal.shadow.setPosition(q.x, q.y).setDepth(q.y - 0.5);
+    }
     this.jumpTime = 0;
     this.movementAnimation.reset();
     this.combatAnimation.reset();
@@ -320,9 +376,9 @@ export class WorldScene extends Phaser.Scene {
     const g = this.ground;
     g.clear();
     g.fillGradientStyle(0x213d3b, 0x1e3735, 0x132526, 0x142828, 1);
-    g.fillRect(-1500, -300, 3000, 1900);
-    for (let x = 0; x < 24; x++)
-      for (let y = 0; y < 24; y++) {
+    g.fillRect(-MAP_SIZE * 50, -300, MAP_SIZE * 100, MAP_SIZE * 40 + 800);
+    for (let x = 0; x < MAP_SIZE; x++)
+      for (let y = 0; y < MAP_SIZE; y++) {
         const p = iso(x, y),
           r = randomAt(x, y);
         if (water(x, y)) {
@@ -339,12 +395,21 @@ export class WorldScene extends Phaser.Scene {
         const path =
           (Math.abs(x - 10) < 0.6 && y >= 6 && y <= 17) ||
           (Math.abs(y - 10) < 0.6 && x >= 7 && x <= 17) ||
+          (x === 12 && y >= 17 && y <= 23) ||
+          (y === 12 && x >= 17 && x <= 25) ||
           (x >= 11 && x <= 13 && y >= 9 && y <= 11);
+        const terrain = terrainAt(x, y);
         const base = shore
           ? [0x65725a, 0x737b61, 0x69745a]
           : path
             ? [0x8b8564, 0x918765, 0x827e5e]
-            : [0x435c40, 0x496246, 0x4e6647, 0x536b49, 0x465d42];
+            : terrain === 'meadow'
+              ? [0x65764a, 0x6d7d50, 0x718052, 0x64764c]
+              : terrain === 'upland'
+                ? [0x727464, 0x6b705e, 0x7b7c6a, 0x6a715c]
+                : terrain === 'wetland'
+                  ? [0x455e50, 0x526c59, 0x56725a]
+                  : [0x435c40, 0x496246, 0x4e6647, 0x536b49, 0x465d42];
         this.poly(
           g,
           [p.x, p.y - 20, p.x + 40, p.y, p.x, p.y + 20, p.x - 40, p.y],
@@ -365,6 +430,18 @@ export class WorldScene extends Phaser.Scene {
             g.lineStyle(1, 0x93a168, 0.4);
             g.lineBetween(p.x + dx, p.y + dy, p.x + dx + 1, p.y + dy - 4);
           }
+          if (!path && terrain === 'meadow' && r > 0.73 && n < 3) {
+            g.fillStyle(n % 2 ? 0xc4b5cb : 0xded7a0, 0.8);
+            g.fillCircle(p.x + dx, p.y + dy - 3, 1.7);
+          }
+          if (!path && terrain === 'upland' && n < 2) {
+            g.fillStyle(0xa2a18a, 0.45);
+            g.fillEllipse(p.x + dx, p.y + dy, 7, 3);
+          }
+          if (shore && terrain === 'wetland' && n < 3) {
+            g.lineStyle(1.5, 0xa8aa70, 0.7);
+            g.lineBetween(p.x + dx, p.y + dy, p.x + dx - 2, p.y + dy - 11);
+          }
         }
       }
     const center = iso(10, 10);
@@ -384,6 +461,58 @@ export class WorldScene extends Phaser.Scene {
   }
   private drawFixture(f: Fixture) {
     const p = iso(f.x, f.y);
+    if (f.kind === 'berries' || f.kind === 'herbs' || f.kind === 'copper') {
+      const key = 'resource-' + f.kind;
+      if (!this.textures.exists(key)) {
+        const art = this.make.graphics({ x: 0, y: 0 });
+        art.fillStyle(0x13251b, 0.35);
+        art.fillEllipse(40, 58, 62, 21);
+        if (f.kind === 'copper') {
+          this.poly(
+            art,
+            [10, 52, 19, 30, 37, 24, 48, 42, 67, 47, 62, 62, 31, 66],
+            0x656f67,
+          );
+          this.poly(art, [19, 30, 37, 24, 48, 42, 30, 48], 0x939889);
+          this.poly(art, [30, 48, 48, 42, 67, 47, 62, 62], 0x7c8070);
+          art.lineStyle(3, 0xc68b55);
+          art.lineBetween(22, 36, 32, 45);
+          art.lineBetween(32, 45, 28, 57);
+          art.lineBetween(46, 47, 58, 54);
+          art.lineStyle(2, 0x75aa91);
+          art.lineBetween(34, 32, 39, 41);
+        } else {
+          for (let i = 0; i < 9; i++) {
+            const x = 18 + randomAt(i, 5) * 42;
+            const y = 33 + randomAt(i, 9) * 23;
+            art.lineStyle(2, 0x64754a);
+            art.lineBetween(40, 61, x, y - 6);
+            art.fillStyle([0x3e6040, 0x577744, 0x759051][i % 3]);
+            art.fillEllipse(
+              x,
+              y,
+              f.kind === 'herbs' ? 13 : 24,
+              f.kind === 'herbs' ? 7 : 19,
+            );
+            art.fillStyle(f.kind === 'berries' ? 0xb55563 : 0xc6b4d1);
+            art.fillCircle(x + 2, y - 5, f.kind === 'berries' ? 3 : 2.5);
+            art.fillStyle(f.kind === 'berries' ? 0xe0918f : 0xe5d9e7, 0.7);
+            art.fillCircle(x + 1, y - 6, 1);
+          }
+        }
+        art.generateTexture(key, 80, 80);
+        art.destroy();
+      }
+      this.fixtureImages.set(
+        f.id,
+        this.add
+          .image(p.x, p.y, key)
+          .setOrigin(0.5, 0.78)
+          .setScale(f.kind === 'herbs' ? 0.7 : 1)
+          .setDepth(p.y),
+      );
+      return;
+    }
     if (f.kind === 'camp') {
       const g = this.add.graphics().setPosition(p.x, p.y).setDepth(p.y);
       g.fillStyle(0x201f17, 0.8);
@@ -524,7 +653,13 @@ export class WorldScene extends Phaser.Scene {
           f.id !== ignore &&
           f.kind !== 'camp' &&
           distance({ x, y }, f) <
-            (f.kind === 'tree' ? 0.36 : f.kind === 'rock' ? 0.43 : 0.72),
+            (f.kind === 'tree'
+              ? 0.36
+              : f.kind === 'rock' || f.kind === 'copper'
+                ? 0.43
+                : f.kind === 'berries' || f.kind === 'herbs'
+                  ? 0.22
+                  : 0.72),
       )
     )
       return true;
@@ -557,20 +692,28 @@ export class WorldScene extends Phaser.Scene {
     if (this.ui.blocked || this.store.state.dead || this.building) return;
     const target = this.nearest();
     if (!target) {
-      this.ui.toast('Move closer to a tree, stone, trader, field, or hearth.');
+      this.ui.toast('Move closer to a resource, trader, field, or hearth.');
       return;
     }
-    if (target.type === 'tree' || target.type === 'rock') {
+    const resourceKinds: Partial<Record<string, Gatherable>> = {
+      tree: 'wood',
+      rock: 'stone',
+      berries: 'berries',
+      herbs: 'herbs',
+      copper: 'copper',
+    };
+    const resource = resourceKinds[target.type];
+    if (resource) {
       const r = this.store.act({
         type: 'gather',
-        kind: target.type === 'tree' ? 'wood' : 'stone',
+        kind: resource,
         id: target.id,
       });
       if (r.ok) {
         this.floatText(
           target.x,
           target.y,
-          target.type === 'tree' ? '+ timber' : '+ stone',
+          '+ ' + (resource === 'wood' ? 'timber' : resource),
           0xe2d197,
         );
         const image = this.fixtureImages.get(target.id);
@@ -821,6 +964,7 @@ export class WorldScene extends Phaser.Scene {
         Phaser.Math.Linear(current.y, p.y - 20, 0.07),
       );
       this.updateBoar(dt, guard);
+      this.updateWildlife(dt);
       for (const [id, image] of this.fixtureImages)
         image.setAlpha(
           (this.store.state.resources[id] ?? 0) > s.clock ? 0.48 : 1,
@@ -849,6 +993,9 @@ export class WorldScene extends Phaser.Scene {
           names: Record<string, string> = {
             tree: 'Gather timber',
             rock: 'Gather stone',
+            berries: 'Gather berries',
+            herbs: 'Gather herbs',
+            copper: 'Gather copper',
             trader: 'Trade with Toren',
             grower: 'Talk to Mira',
             stall: 'Trade with Toren',
@@ -967,24 +1114,95 @@ export class WorldScene extends Phaser.Scene {
       hp: Math.max(0, this.boarHp),
     };
   }
+  private updateWildlife(dt: number) {
+    const s = this.store.state;
+    for (const animal of this.wildlife) {
+      animal.timer -= dt;
+      const near =
+        distance(animal, s.player) < (animal.home.kind === 'rabbit' ? 2.4 : 3);
+      if (near) {
+        const dx = animal.x - s.player.x;
+        const dy = animal.y - s.player.y;
+        const length = Math.hypot(dx, dy) || 1;
+        animal.target = {
+          x: animal.x + (dx / length) * 2,
+          y: animal.y + (dy / length) * 2,
+        };
+        animal.timer = 1.5;
+      } else if (animal.timer <= 0) {
+        const angle = randomAt(Math.floor(s.clock), animal.phase) * Math.PI * 2;
+        const radius = 0.7 + randomAt(animal.phase, Math.floor(s.clock)) * 1.6;
+        animal.target = {
+          x: animal.home.x + Math.cos(angle) * radius,
+          y: animal.home.y + Math.sin(angle) * radius,
+        };
+        animal.timer = 4 + randomAt(s.clock, animal.phase) * 4;
+      }
+      const d = distance(animal, animal.target);
+      let moved = false;
+      if (d > 0.12) {
+        const speed = near ? (animal.home.kind === 'rabbit' ? 2.7 : 2.2) : 0.35;
+        const step = Math.min(d, dt * speed);
+        const dx = ((animal.target.x - animal.x) / d) * step;
+        const dy = ((animal.target.y - animal.y) / d) * step;
+        const before = iso(animal.x, animal.y);
+        // Slide along obstacles; neither wildlife nor players can cross water.
+        if (!this.blockedAt(animal.x + dx, animal.y)) {
+          animal.x += dx;
+          moved = true;
+        }
+        if (!this.blockedAt(animal.x, animal.y + dy)) {
+          animal.y += dy;
+          moved = true;
+        }
+        const after = iso(animal.x, animal.y);
+        if (Math.abs(after.x - before.x) > 0.01)
+          animal.image.setFlipX(after.x < before.x);
+        if (!moved) animal.timer = 0;
+      }
+      const p = iso(animal.x, animal.y);
+      const hop = moved
+        ? Math.abs(Math.sin(s.clock * (near ? 15 : 6) + animal.phase)) *
+          (animal.home.kind === 'rabbit' ? 3 : 1.3)
+        : 0;
+      animal.image.setPosition(p.x, p.y - hop).setDepth(p.y);
+      animal.shadow.setPosition(p.x, p.y).setDepth(p.y - 0.5);
+    }
+  }
   private drawMinimap() {
     const canvas = document.querySelector<HTMLCanvasElement>('#minimap'),
       ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     ctx.clearRect(0, 0, 144, 112);
     const point = (x: number, y: number) => ({
-      x: 72 + (x - y) * 2.5,
-      y: 4 + (x + y) * 2.1,
+      x: 72 + (x - y) * (60 / MAP_SIZE),
+      y: 4 + (x + y) * (50 / MAP_SIZE),
     });
-    for (let x = 2; x < 22; x++)
-      for (let y = 2; y < 22; y++) {
+    for (let x = 0; x < MAP_SIZE; x++)
+      for (let y = 0; y < MAP_SIZE; y++) {
         const p = point(x, y);
-        ctx.fillStyle = '#54705a';
+        ctx.fillStyle = water(x, y)
+          ? '#294945'
+          : {
+              woodland: '#54705a',
+              meadow: '#83925b',
+              upland: '#888c7a',
+              wetland: '#59766a',
+            }[terrainAt(x, y)];
         ctx.fillRect(p.x, p.y, 3, 2);
       }
     for (const f of fixtures) {
       const p = point(f.x, f.y);
-      ctx.fillStyle = f.kind === 'tree' ? '#243d32' : '#c5b785';
+      ctx.fillStyle =
+        f.kind === 'tree'
+          ? '#243d32'
+          : f.kind === 'berries'
+            ? '#c77c8a'
+            : f.kind === 'herbs'
+              ? '#c2a8d0'
+              : f.kind === 'copper'
+                ? '#d49b68'
+                : '#c5b785';
       ctx.fillRect(p.x, p.y, 3, 3);
     }
     for (const b of this.store.state.buildings) {

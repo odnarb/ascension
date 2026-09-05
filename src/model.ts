@@ -1,3 +1,4 @@
+import { LAND_MAX, MAP_SIZE, water } from './world';
 export const SAVE_KEY = 'ascension.save.v1';
 export const RACES = {
   human: {
@@ -51,7 +52,17 @@ export const RACES = {
   },
 } as const;
 export type Race = keyof typeof RACES;
-export type Resource = 'wood' | 'stone' | 'grain' | 'coin';
+export const RESOURCES = [
+  'wood',
+  'stone',
+  'grain',
+  'berries',
+  'herbs',
+  'copper',
+  'coin',
+] as const;
+export type Resource = (typeof RESOURCES)[number];
+export type Gatherable = Exclude<Resource, 'grain' | 'coin'>;
 export type Skill = 'gathering' | 'combat' | 'magic' | 'trade' | 'building';
 export type Child = {
   name: string;
@@ -112,10 +123,10 @@ export type State = {
   log: string[];
 };
 export type Action =
-  | { type: 'gather'; kind: 'wood' | 'stone'; id: string }
+  | { type: 'gather'; kind: Gatherable; id: string }
   | {
       type: 'trade';
-      offer: 'wood' | 'stone' | 'grain' | 'donate' | 'restitution';
+      offer: Gatherable | 'grain' | 'donate' | 'restitution';
     }
   | { type: 'craft' }
   | { type: 'build'; kind: BuildingKind; x: number; y: number }
@@ -150,7 +161,15 @@ export function newGame(race: Race = 'human', name = 'Alden'): State {
       mana: RACES[race].mana,
       stamina: 100,
     },
-    inventory: { wood: 0, stone: 3, grain: 0, coin: 0 },
+    inventory: {
+      wood: 0,
+      stone: 3,
+      grain: 0,
+      berries: 0,
+      herbs: 0,
+      copper: 0,
+      coin: 0,
+    },
     xp: 0,
     greatness: 0,
     blessing: 0,
@@ -273,18 +292,26 @@ export function applyAction(original: State, action: Action): Outcome {
         'Gathered ' +
           amount +
           ' ' +
-          (action.kind === 'wood' ? 'timber' : 'stone') +
+          (action.kind === 'wood' ? 'timber' : action.kind) +
           '.',
       );
     }
     case 'trade': {
       if (s.relations.trust <= 0 && action.offer !== 'restitution')
         return fail('Toren will not trade until you make amends.');
-      if (action.offer === 'wood' || action.offer === 'stone') {
+      if (
+        action.offer === 'wood' ||
+        action.offer === 'stone' ||
+        action.offer === 'berries' ||
+        action.offer === 'herbs' ||
+        action.offer === 'copper'
+      ) {
         if (s.inventory[action.offer] < 3)
           return fail('You need 3 ' + action.offer + ' to trade.');
         s.inventory[action.offer] -= 3;
-        const coins = 4 + (s.race === 'halfling' ? 1 : 0);
+        const coins =
+          (action.offer === 'copper' ? 6 : action.offer === 'berries' ? 3 : 4) +
+          (s.race === 'halfling' ? 1 : 0);
         s.inventory.coin += coins;
         s.trades++;
         s.civ.prosperity = clamp(s.civ.prosperity + 2);
@@ -334,9 +361,10 @@ export function applyAction(original: State, action: Action): Outcome {
         !Number.isFinite(action.x) ||
         !Number.isFinite(action.y) ||
         action.x < 2 ||
-        action.x > 21 ||
+        action.x > LAND_MAX ||
         action.y < 2 ||
-        action.y > 21
+        action.y > LAND_MAX ||
+        water(action.x, action.y)
       )
         return fail('Choose a clear site inside the settlement.');
       const cost = COSTS[action.kind];
@@ -487,6 +515,9 @@ export function applyAction(original: State, action: Action): Outcome {
         wood: 0,
         stone: 3,
         grain: 0,
+        berries: 0,
+        herbs: 0,
+        copper: 0,
         coin: Math.min(5, Math.floor(s.inventory.coin * 0.2)),
       };
       if (action.advance) {
@@ -534,6 +565,12 @@ export function parseSave(raw: string): State {
     !!n && typeof n === 'object' && !Array.isArray(n);
   const nums = (n: unknown, keys: string[], min = 0, max = 1e9) =>
     obj(n) && keys.every((k) => finite(n[k], min, max));
+  // Version-one saves predating the expanded overworld lack these entries.
+  if (obj(candidate.inventory)) {
+    for (const key of ['berries', 'herbs', 'copper'] as const)
+      if (!Object.hasOwn(candidate.inventory, key))
+        candidate.inventory[key] = 0;
+  }
   if (
     candidate.version !== 1 ||
     !(
@@ -555,11 +592,11 @@ export function parseSave(raw: string): State {
     !finite(candidate.kills) ||
     !finite(candidate.trades) ||
     !finite(candidate.monsterDefeatedAt, -10000) ||
-    !nums(candidate.player, ['x', 'y'], 0, 24) ||
+    !nums(candidate.player, ['x', 'y'], 0, MAP_SIZE) ||
     !nums(candidate.player, ['hp', 'mana', 'stamina'], 0, 1000) ||
-    !nums(candidate.monster, ['x', 'y'], 0, 24) ||
+    !nums(candidate.monster, ['x', 'y'], 0, MAP_SIZE) ||
     !nums(candidate.monster, ['hp'], 0, 50) ||
-    !nums(candidate.inventory, ['wood', 'stone', 'grain', 'coin']) ||
+    !nums(candidate.inventory, [...RESOURCES]) ||
     !nums(candidate.skills, [
       'gathering',
       'combat',
@@ -596,8 +633,8 @@ export function parseSave(raw: string): State {
         obj(b) &&
         typeof b.id === 'string' &&
         ['field', 'cottage', 'forge'].includes(String(b.kind)) &&
-        finite(b.x, 2, 21) &&
-        finite(b.y, 2, 21) &&
+        finite(b.x, 2, LAND_MAX) &&
+        finite(b.y, 2, LAND_MAX) &&
         finite(b.condition, 0, 100),
     ) ||
     !obj(candidate.resources) ||

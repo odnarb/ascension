@@ -46,6 +46,17 @@ Gather timber and stone, craft an axe, and sell resources to Toren. Buy grain to
 plant a field, harvest and share food, then build a cottage and copper hearth.
 The objectives at the right track readiness for the Bronze Age.
 
+The expanded 30-by-30 overworld adds open wildflower meadows to the south,
+rocky copper uplands to the east, and a reed-lined pond beyond the village.
+Berry bushes, flowering herbs, and copper deposits can be gathered with E;
+each yields three resources and recovers after 20 seconds of active play.
+Toren buys three berries for three coins, herbs for four, and copper for six
+(Halflings receive one extra coin). These resources currently support trade.
+One doe, one buck, two rabbits, and two foxes wander and flee approaching players.
+They are peaceful ambient wildlife; the boar remains the combat creature.
+Wildlife resets to its habitat on loading; inventory and gathering cooldowns save.
+Existing saves automatically gain empty entries for the three new resources.
+
 Marriage occurs at 12 greatness and a child at 24. At death, your heir can
 continue in the same age, or enter the Bronze Age if all objectives are complete.
 Blessing priority is the eldest surviving son, otherwise the eldest surviving
