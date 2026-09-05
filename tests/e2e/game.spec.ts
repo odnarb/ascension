@@ -1,0 +1,385 @@
+import { test, expect, type Page } from '@playwright/test';
+import { newGame, applyAction, SAVE_KEY, type State } from '../../src/model';
+async function seed(page: Page, state: State) {
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, value),
+    { key: SAVE_KEY, value: JSON.stringify(state) },
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue saved lineage' }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+}
+async function save(page: Page) {
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  return page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!),
+    SAVE_KEY,
+  ) as Promise<State>;
+}
+test('new lineage, movement, jumping, saving and loading', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'A life begins.' }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'test-results/ascension-start.jpg',
+    type: 'jpeg',
+    quality: 70,
+  });
+  await page.locator('#lineage-name').fill('Mara Stone');
+  await page.getByRole('button', { name: 'Dwarf', exact: true }).click();
+  await page.getByRole('button', { name: 'Begin your story' }).click();
+  await expect(page.locator('#character-name')).toHaveText('Mara Stone');
+  await page.waitForTimeout(700);
+  const initial = await save(page);
+  await page.locator('#game-canvas').focus();
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(900);
+  await page.keyboard.up('ArrowLeft');
+  const moved = await save(page);
+  expect(
+    Math.hypot(
+      moved.player.x - initial.player.x,
+      moved.player.y - initial.player.y,
+    ),
+  ).toBeGreaterThan(0.5);
+  await page.getByRole('button', { name: 'Open game menu' }).click();
+  await page.getByRole('button', { name: 'Load game', exact: true }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(100);
+  const jumped = await save(page);
+  expect(jumped.player.stamina).toBeLessThan(100);
+  await page.screenshot({
+    path: 'test-results/ascension-world.jpg',
+    type: 'jpeg',
+    quality: 70,
+  });
+  expect(errors).toEqual([]);
+});
+test('gather, trade, craft and place a field through game UI', async ({
+  page,
+}) => {
+  const s = newGame();
+  s.started = true;
+  s.player.x = 7.1;
+  s.player.y = 13;
+  s.inventory = { wood: 15, stone: 12, grain: 3, coin: 10 };
+  await seed(page, s);
+  await page.keyboard.press('E');
+  await expect(page.locator('#res-stone')).toHaveText('15');
+  await page.keyboard.press('B');
+  await page.getByRole('button', { name: 'Stone axe' }).click();
+  await expect(page.locator('#craft-axe')).toBeDisabled();
+  await page.getByRole('button', { name: 'Grain field' }).click();
+  await page
+    .locator('#game-canvas canvas')
+    .click({ position: { x: 760, y: 530 } });
+  await page.waitForTimeout(400);
+  const built = await save(page);
+  expect(built.buildings.some((b) => b.kind === 'field')).toBe(true);
+  await page.getByRole('button', { name: 'View your legacy' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Your family, your world' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+});
+test('trade transaction and trust consequences are reflected in the UI', async ({
+  page,
+}) => {
+  const s = newGame();
+  s.started = true;
+  s.player = { ...s.player, x: 12, y: 10 };
+  s.inventory.wood = 6;
+  await seed(page, s);
+  await page.keyboard.press('E');
+  await expect(
+    page.getByRole('heading', { name: 'A fair exchange' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Sell 3 timber' }).click();
+  await expect(page.locator('#res-coin')).toHaveText('4');
+  await page.getByRole('button', { name: 'Buy 3 grain' }).click();
+  await expect(page.locator('#res-grain')).toHaveText('3');
+  await page.getByRole('button', { name: 'Share 3 grain' }).click();
+  await page.getByRole('button', { name: 'Close dialog' }).click();
+  const result = await save(page);
+  expect(result.civ.food).toBe(3);
+  expect(result.relations.affection).toBeGreaterThan(s.relations.affection);
+});
+test('old-age death offers heirs and the earned Bronze transition', async ({
+  page,
+}) => {
+  let s = newGame();
+  s.started = true;
+  s.age = 99;
+  s.greatness = 50;
+  s.player.x = 10;
+  s.player.y = 11;
+  s.spouse = 'Mira';
+  s.children = [{ name: 'Rowan', sex: 'son', age: 12, alive: true }];
+  s.civ = { prosperity: 60, organization: 70, food: 10, safety: 70 };
+  s.buildings = [
+    { id: 'cottage', kind: 'cottage', x: 7, y: 10, condition: 100 },
+    { id: 'field', kind: 'field', x: 11, y: 15, condition: 100 },
+    { id: 'forge', kind: 'forge', x: 15, y: 10, condition: 100 },
+  ];
+  s = applyAction(s, { type: 'rest', years: 1 }).state;
+  await seed(page, s);
+  await expect(
+    page.getByRole('heading', { name: 'A name becomes a legacy.' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Enter the Bronze Age' }),
+  ).toBeEnabled();
+  await page.getByRole('button', { name: 'Enter the Bronze Age' }).click();
+  await expect(page.locator('#era-label')).toHaveText('BRONZE & CITIES');
+  await expect(page.locator('#character-name')).toHaveText('Rowan');
+  const after = await save(page);
+  expect(after.generation).toBe(2);
+  expect(after.age).toBe(18);
+  expect(after.greatness).toBe(0);
+});
+
+test('guarding mitigates damage, magic uses mana, and weapon attacks defeat monsters', async ({
+  page,
+}) => {
+  const s = newGame();
+  s.started = true;
+  s.axe = true;
+  s.player.x = 15.9;
+  s.player.y = 13;
+  await seed(page, s);
+  await page.keyboard.down('D');
+  await expect(page.locator('#health-value')).not.toHaveText('100 / 100', {
+    timeout: 10000,
+  });
+  await page.keyboard.up('D');
+  const guarded = await save(page);
+  expect(guarded.player.hp).toBeGreaterThan(90);
+  expect(guarded.player.hp).toBeLessThan(100);
+  await page.locator('[data-command="right"]').click();
+  await page.keyboard.press('F');
+  await page.waitForTimeout(180);
+  const magic = await save(page);
+  expect(magic.player.mana).toBeLessThan(60);
+  expect(magic.skills.magic).toBeGreaterThan(0);
+  expect(magic.monster.hp).toBeLessThan(50);
+  await page.locator('[data-command="right"]').click();
+  await page.keyboard.down('F');
+  await expect
+    .poll(async () => (await save(page)).kills, { timeout: 10000 })
+    .toBe(1);
+  await page.keyboard.up('F');
+  const won = await save(page);
+  expect(won.kills).toBe(1);
+  expect(won.skills.combat).toBeGreaterThan(0);
+});
+test('attacking a villager blocks trade until restitution', async ({
+  page,
+}) => {
+  const s = newGame();
+  s.started = true;
+  s.player.x = 11.3;
+  s.player.y = 10;
+  s.inventory.coin = 10;
+  await seed(page, s);
+  await page.keyboard.press('F');
+  await page.waitForTimeout(180);
+  await page.keyboard.press('E');
+  await expect(
+    page.getByRole('heading', { name: 'A fair exchange' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Buy 3 grain' }).click();
+  await expect(page.locator('#toast')).toContainText('will not trade');
+  await page.getByRole('button', { name: 'Make amends' }).click();
+  await page.getByRole('button', { name: 'Buy 3 grain' }).click();
+  await expect(page.locator('#res-grain')).toHaveText('3');
+});
+test('a family with no heir can start another lineage after death', async ({
+  page,
+}) => {
+  const s = newGame();
+  s.started = true;
+  s.dead = true;
+  s.player.hp = 0;
+  s.deathReason = 'Your journey ended in the wilds.';
+  await seed(page, s);
+  await expect(
+    page.getByRole('heading', { name: 'The last of your line.' }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Begin a new lineage', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Begin your story' }).click();
+  await expect(page.locator('#character-name')).toHaveText('Alden');
+});
+
+test('corrupted saves leave the creation screen available with an explanation', async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, '{broken'),
+    SAVE_KEY,
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue saved lineage' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'A life begins.' }),
+  ).toBeVisible();
+  await expect(page.locator('#toast')).toContainText('not valid JSON');
+});
+
+test('walking changes frames and direction, then rests and pauses cleanly', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Begin your story' }).click();
+  const pose = () =>
+    page.evaluate(async () => {
+      const entry = (
+        document.querySelector(
+          'script[src*="/src/main.ts"]',
+        ) as HTMLScriptElement
+      ).src;
+      const { game } = await import(/* @vite-ignore */ entry);
+      const hero = game.scene.getScene('world').children.getByName('hero');
+      return {
+        frame: Number(hero.frame.name),
+        flip: hero.flipX,
+        texture: hero.texture.key,
+        height: hero.displayHeight,
+      };
+    });
+  await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
+  expect((await pose()).height).toBeCloseTo(72);
+  await page.keyboard.down('ArrowLeft');
+  const frames = new Set<number>();
+  await expect
+    .poll(async () => {
+      frames.add((await pose()).frame);
+      return frames.size;
+    })
+    .toBeGreaterThan(2);
+  await page.keyboard.up('ArrowLeft');
+  await expect.poll(async () => (await pose()).frame).toBe(3);
+  expect((await pose()).flip).toBe(true);
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async () => (await pose()).frame).toBeGreaterThanOrEqual(8);
+  await page.keyboard.up('ArrowUp');
+  await expect.poll(async () => (await pose()).frame).toBe(11);
+  await page.screenshot({
+    path: 'test-results/ascension-walk-back.jpg',
+    type: 'jpeg',
+    quality: 75,
+  });
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(async () => (await pose()).frame).toBeLessThan(8);
+  await page.keyboard.up('ArrowDown');
+  await expect.poll(async () => (await pose()).frame).toBe(3);
+  await page.screenshot({
+    path: 'test-results/ascension-walk-front.jpg',
+    type: 'jpeg',
+    quality: 75,
+  });
+  await page.keyboard.press('Escape');
+  const paused = await pose();
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(250);
+  expect(await pose()).toEqual(paused);
+  await page.keyboard.up('ArrowRight');
+});
+
+test('melee and both casting hands play combat poses then return to movement', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Begin your story' }).click();
+  const pose = () =>
+    page.evaluate(async () => {
+      const entry = (
+        document.querySelector(
+          'script[src*="/src/main.ts"]',
+        ) as HTMLScriptElement
+      ).src;
+      const { game } = await import(/* @vite-ignore */ entry);
+      const hero = game.scene.getScene('world').children.getByName('hero');
+      return { texture: hero.texture.key, frame: Number(hero.frame.name) };
+    });
+  await page.keyboard.down('F');
+  await expect
+    .poll(async () => (await pose()).texture)
+    .toBe('adventurer-combat');
+  expect((await pose()).frame).toBeLessThan(8);
+  await page.screenshot({
+    path: 'test-results/ascension-melee.jpg',
+    type: 'jpeg',
+    quality: 75,
+  });
+  await page.keyboard.up('F');
+  await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
+  await page.locator('[data-command="right"]').click();
+  await page.keyboard.down('F');
+  await expect.poll(async () => (await pose()).frame).toBeGreaterThanOrEqual(8);
+  expect((await pose()).texture).toBe('adventurer-combat');
+  await page.keyboard.up('F');
+  await page.screenshot({
+    path: 'test-results/ascension-casting.jpg',
+    type: 'jpeg',
+    quality: 75,
+  });
+  await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
+  await page.locator('[data-command="left"]').click();
+  await page.keyboard.down('D');
+  await expect
+    .poll(async () => (await pose()).texture)
+    .toBe('adventurer-combat');
+  expect((await pose()).frame).toBeGreaterThanOrEqual(8);
+  await page.keyboard.up('D');
+  await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
+});
+
+test('two distinct villager skins render and Mira gives advice with village consequences', async ({
+  page,
+}) => {
+  const s = newGame();
+  s.started = true;
+  s.player.x = 8.5;
+  s.player.y = 9.6;
+  await seed(page, s);
+  const skins = await page.evaluate(async () => {
+    const entry = (
+      document.querySelector('script[src*="/src/main.ts"]') as HTMLScriptElement
+    ).src;
+    const { game } = await import(/* @vite-ignore */ entry);
+    const scene = game.scene.getScene('world');
+    return ['trader', 'grower'].map((id) => {
+      const npc = scene.children.getByName(id);
+      return {
+        texture: npc.texture.key,
+        frame: npc.frame.name,
+        height: npc.displayHeight,
+      };
+    });
+  });
+  expect(skins).toEqual([
+    { texture: 'villagers', frame: '0', height: 68 },
+    { texture: 'villagers', frame: '1', height: 68 },
+  ]);
+  await page.keyboard.press('E');
+  await expect(page.locator('#toast')).toContainText(
+    'Mira: Buy grain from Toren',
+  );
+  await page.screenshot({
+    path: 'test-results/ascension-villagers.jpg',
+    type: 'jpeg',
+    quality: 80,
+  });
+  await page.keyboard.press('F');
+  await expect(page.locator('#toast')).toContainText('Mira recoils');
+  await page.keyboard.press('E');
+  await expect(page.locator('#toast')).toContainText('Make amends with Toren');
+  const after = await save(page);
+  expect(after.relations.trust).toBe(-15);
+});
