@@ -1,0 +1,10 @@
+{
+  "description": "Enables users to explore and customize color schemes and styles with flexible visuals for design inspiration and creative projects.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

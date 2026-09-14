@@ -17,11 +17,16 @@ export type Fixture = {
     | 'rock'
     | 'berries'
     | 'herbs'
-    | 'copper'
+    | 'iron'
     | 'stall'
     | 'cottage'
     | 'camp'
-    | 'ruin';
+    | 'ruin'
+    | 'forge'
+    | 'smelter'
+    | 'tanningRack'
+    | 'workbench'
+    | 'grindstone';
   x: number;
   y: number;
   scale: number;
@@ -31,18 +36,25 @@ export const fixtures: Fixture[] = [
   { id: 'elder-home', kind: 'cottage', x: 8, y: 7, scale: 0.4 },
   { id: 'camp', kind: 'camp', x: 10, y: 10, scale: 1 },
   { id: 'ruins', kind: 'ruin', x: 17, y: 16, scale: 1 },
+  // Public craft yard: clear frontages around the central connecting lane.
+  { id: 'forge', kind: 'forge', x: 14, y: 6, scale: 0.32 },
+  { id: 'smelter', kind: 'smelter', x: 18, y: 6, scale: 0.28 },
+  { id: 'tanning-rack', kind: 'tanningRack', x: 18, y: 14, scale: 0.28 },
+  { id: 'workbench', kind: 'workbench', x: 14, y: 14, scale: 0.25 },
+  { id: 'grindstone', kind: 'grindstone', x: 18, y: 10, scale: 0.25 },
+  // Preserve array order / resource IDs when moving nodes to the outskirts.
   ...[
     [5, 9],
-    [6, 12],
+    [4, 12],
     [4, 14],
-    [7, 16],
+    [6, 18],
     [9, 18],
     [14, 18],
     [17, 19],
-    [19, 16],
-    [20, 12],
-    [18, 8],
-    [15, 5],
+    [22, 17],
+    [23, 14],
+    [19, 3],
+    [15, 3],
     [11, 4],
     [7, 4],
     [4, 6],
@@ -70,11 +82,11 @@ export const fixtures: Fixture[] = [
     scale: 0.26 + (i % 3) * 0.035,
   })),
   ...[
-    [8, 13],
-    [14, 12],
-    [16, 7],
-    [6, 6],
-    [15, 17],
+    [6, 15],
+    [19, 18],
+    [18, 3],
+    [5, 5],
+    [21, 14],
     [23, 11],
     [26, 10],
     [24, 15],
@@ -93,10 +105,15 @@ export const fixtures: Fixture[] = [
     { kind: 'herbs' as const, x: 12, y: 17 },
     { kind: 'herbs' as const, x: 17, y: 22 },
     { kind: 'herbs' as const, x: 22, y: 19 },
-    { kind: 'copper' as const, x: 21, y: 9 },
-    { kind: 'copper' as const, x: 25, y: 12 },
-    { kind: 'copper' as const, x: 26, y: 16 },
-  ].map((f, i) => ({ ...f, id: f.kind + '-' + i, scale: 1 })),
+    { kind: 'iron' as const, x: 21, y: 9 },
+    { kind: 'iron' as const, x: 25, y: 12 },
+    { kind: 'iron' as const, x: 26, y: 16 },
+  ].map((f, i) => ({
+    ...f,
+    // Keep deposit identities so existing depletion deadlines survive the ore change.
+    id: (f.kind === 'iron' ? 'copper' : f.kind) + '-' + i,
+    scale: 1,
+  })),
 ];
 export type WildlifeKind = 'doe' | 'buck' | 'rabbit' | 'fox';
 export const wildlifeHomes: {
@@ -118,7 +135,7 @@ export const villagers = [
   { id: 'trader', name: 'Toren', role: 'Trader', skin: 0, ...trader },
   { id: 'grower', name: 'Mira', role: 'Grower', skin: 1, ...grower },
 ];
-export const boarHome = { x: 17, y: 13 };
+export const boarHome = { x: 22, y: 18 };
 export const distance = (
   a: { x: number; y: number },
   b: { x: number; y: number },

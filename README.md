@@ -1,7 +1,10 @@
 # Ascension
 
-A playable first pass of a single-player, desktop-browser civilization RPG.
-Built with TypeScript, Phaser, and Vite, with painted isometric sprites.
+A single-player isometric fantasy RPG built with TypeScript, Phaser and Vite.
+
+**Current state:** this checkout is the surviving early prototype. The newer
+WSL implementation was lost. The recovered [design documentation](docs/README.md)
+is the intended direction, not a claim that those features already run here.
 
 ## Run locally
 
@@ -12,79 +15,65 @@ npm ci
 npm run dev
 ```
 
-Open the Local URL printed by Vite, normally http://localhost:5173.
+Open [the game](http://localhost:5173/). Vite binds to all interfaces for LAN
+access. Each browser and address has its own local save.
 
 ```sh
 npm run build
 npm run preview
 ```
 
-## Play
+## Prototype controls
 
-Choose one of seven races and begin in Ember Glen. Toren is the russet-clad
-merchant beside the market; Mira is the grower with a basket near the cottage.
-Press E near Mira for farming guidance. Both currently share village reputation.
+| Input                     | Action                                              |
+| ------------------------- | --------------------------------------------------- |
+| WASD / arrow keys         | Move relative to the screen.                        |
+| Space                     | Jump.                                               |
+| Left mouse button         | Left-hand action; hold to guard with a shield.      |
+| Right mouse button        | Right-hand action; hold to guard with a shield.     |
+| Mouse pointer             | Aim while using either hand.                        |
+| I                         | Open inventory and equipment.                       |
+| E                         | Gather or interact nearby.                          |
+| B                         | Craft tools or choose a building.                   |
+| J                         | Open the skills and settlement journal.             |
+| Escape                    | Pause, close a dialog or cancel building placement. |
+| Click a hand slot         | Switch equipment and Ember.                         |
+| Left-click in build mode  | Place the improvement on clear ground.              |
+| Right-click in build mode | Cancel placement.                                   |
 
-| Input                            | Action                                                                 |
-| -------------------------------- | ---------------------------------------------------------------------- |
-| Arrow keys                       | Move                                                                   |
-| Space                            | Jump                                                                   |
-| D                                | Left-hand action; hold to guard when a shield is equipped              |
-| F                                | Right-hand attack or spell                                             |
-| E                                | Gather or interact with the nearest resource, trader, field, or hearth |
-| B                                | Craft tools and choose a building                                      |
-| J                                | Open the family and civilization journal                               |
-| Escape                           | Pause, close a dialog, or cancel construction                          |
-| Click hand slot                  | Switch that hand between its tool/guard and the ember spell            |
-| Click clear ground in build mode | Place the selected improvement                                         |
+Begin as a human adventurer in Ember Glen. This prototype includes gathering,
+basic crafting and building, trading, combat, farming, family milestones and
+an early Stone-to-Bronze progression. Its progression and timing differ from
+the current design.
 
-Attacks face the direction you last moved. A boar's warning gives you time to
-guard, jump, or retreat. Deliberately striking Toren damages trust and village
-organization; restitution can restore cooperation.
+Save manually with **Save** or the pause menu. The surviving client uses
+`ascension.save.v6` in browser localStorage. Verified older local saves are
+converted with exact original backups. Keep existing saves when rebuilding
+features; follow the [compatibility requirements](docs/save-compatibility.md).
 
-Gather timber and stone, craft an axe, and sell resources to Toren. Buy grain to
-plant a field, harvest and share food, then build a cottage and copper hearth.
-The objectives at the right track readiness for the Bronze Age.
+## Fantasy menus
 
-The expanded 30-by-30 overworld adds open wildflower meadows to the south,
-rocky copper uplands to the east, and a reed-lined pond beyond the village.
-Berry bushes, flowering herbs, and copper deposits can be gathered with E;
-each yields three resources and recovers after 20 seconds of active play.
-Toren buys three berries for three coins, herbs for four, and copper for six
-(Halflings receive one extra coin). These resources currently support trade.
-One doe, one buck, two rabbits, and two foxes wander and flee approaching players.
-They are peaceful ambient wildlife; the boar remains the combat creature.
-Wildlife resets to its habitat on loading; inventory and gathering cooldowns save.
-Existing saves automatically gain empty entries for the three new resources.
+Press **I** for the illustrated inventory, **J** for your skills journal, **B** for building plans, or **Escape** for the camp menu. Menu navigation stays visible while browsing. Select an item for its uses and actual trader price; filter or search your satchel. Tanning and smelting show their inputs, outputs, and required counts.
 
-Marriage occurs at 12 greatness and a child at 24. At death, your heir can
-continue in the same age, or enter the Bronze Age if all objectives are complete.
-Blessing priority is the eldest surviving son, otherwise the eldest surviving
-child. A young heir starts at adulthood. Without surviving children, the run
-ends; a new lineage or earlier save remains available.
+Menus pause the world. A valid existing save loads automatically; save manually before leaving. Inventory counts are no longer displayed across the HUD. Perk spending remains a future mechanic.
 
-One year passes per 90 seconds of active play. The hearth offers one- and
-ten-year safe time skips for this accelerated prototype. Old age kills at 100.
+Build a family cottage on clear ground with **B**, then press **E** nearby to deposit or withdraw materials and equipment. No land purchase is required. Stored gear retains quality and condition and is removed from carried weight. Select grain, berries, or meat in **I → Inventory** to eat one for up to 15 stamina. Character age is no longer displayed or announced; existing age progression is retained internally.
 
-**Save manually using Save or the pause menu.** One versioned save slot is kept
-in this browser's local storage. Loading restores the saved world and can undo
-death. Clearing browser storage removes the save. Different ports/origins have
-separate saves. There are no accounts, cloud saves, or automatic saves yet.
+Inventory now tracks individual equipment, quality, condition, and carried weight. Select equipment to equip either compatible hand or ring slot. **B → Handcrafting** includes clubs and knives that need no leather. Use **E** near the public forge to craft leather and iron equipment, the tanning rack or smelter to process materials, and the workbench/grindstone to repair and improve gear. Basic → Fine requires 20 crafting XP; early armor repair costs one leather sheet. Equipped gear wears through use, broken weapons fall back to unarmed damage, and overloading slows movement. Mine iron at the three outcrops and smelt two ore into one ingot to craft iron weapons and armor. Broader metal access, equipment trading, and potion use remain unfinished.
 
-## First-pass scope
+Menus use locally bundled illustrated wood/metal frames, leather, parchment, painted navigation icons, and workshop/market scenes. Text and controls stay live and keyboard accessible. Art prompts and asset details are in [UI art provenance](docs/fantasy-ui-art-prompts.md).
 
-Implemented: seven starter race bonuses, resource gathering and recovery,
-crafting, a trader and relationship consequences, guarded melee and magic,
-three settlement improvements, farming, family milestones, death and
-inheritance, local save/load, and one Stone-to-Bronze transition.
+See [UI review and remaining issues](docs/fantasy-ui-review.md) for independent critic scores, evidence, and validation.
 
-The player has eight-frame front/back walk cycles, mirrored left/right, with
-speed tied to ground travel. Melee and spells have four action frames per front/back view; click a hand slot
-to equip Ember, then use D (left) or F (right). Dedicated jump animation sheets
-remain future work. The compact world, balance, and animations are provisional. Races currently
-share one character sprite. Skill experience exists, but full branching skill
-trees, advanced fighting-game combinations, and deeper NPC simulation remain
-future work. The broader age sequence and MMORPG are long-term directions.
+## Documentation and assets
+
+[docs/README.md](docs/README.md) routes to the current story, subsystem rules,
+open decisions and implementation gaps. Start campaign work with
+[Story and progression](docs/story-and-progression.md).
+
+Runtime images belong in `public/assets/`. The recovered documentation
+contains asset references, not new image files. See
+[asset availability](docs/art-and-animation.md#current-checkout-asset-availability).
 
 ## Validate
 
@@ -98,17 +87,8 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Unit tests do not use the network or a database. Browser tests run against the
-local Vite server and isolate saves per test. Some later-game browser cases use
-explicit save fixtures; a separate rules test exercises the economy-to-Bronze
-loop without free materials. Test screenshots and traces are in ignored
+Check actual command results before reporting success. Browser tests use the
+local Vite server with isolated test saves; generated evidence belongs in
 `test-results/`.
 
-## Design records
-
-- [Game concept and accepted decisions](docs/game-concept.md)
-- [Accepted age progression](docs/age-progression.md)
-- [First-pass implementation and provisional choices](docs/first-pass.md)
-- [Generated artwork and exact prompt](docs/artwork.md)
-
-GitHub remote: [odnarb/ascension](https://github.com/odnarb/ascension).
+GitHub: [odnarb/ascension](https://github.com/odnarb/ascension).

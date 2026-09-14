@@ -1,0 +1,90 @@
+# World Interactions
+
+**Status:** compatible documented prototype behavior and provisional tuning. The [master](story-and-progression.md) owns campaign progression. This document owns action controls and local interaction behavior, not age-unlock criteria.
+
+## Controls
+
+| Input                      | Behavior                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| I                          | Open inventory/equipment.                                                             |
+| E near an interactable     | Interact, begin/resume eligible work, access owned house storage, or harvest remains. |
+| B                          | Build, including the player's own cottage.                                            |
+| WASD / arrow keys          | Move relative to the screen; diagonal movement is normalized.                         |
+| Left mouse button          | Use the left hand toward the cursor; hold to guard if that hand carries a shield.     |
+| Right mouse button         | Use the right hand toward the cursor; hold to guard if that hand carries a shield.    |
+| Left-click while building  | Place on valid ground.                                                                |
+| Right-click while building | Cancel placement.                                                                     |
+| Space                      | Jump.                                                                                 |
+| J                          | Open the journal.                                                                     |
+| Escape                     | Cancel gathering or close eligible popups without a transaction.                      |
+
+These are the current fixed bindings; remapping is deferred. Clicking HUD controls or menus never fires a hand action. Moving the pointer out of the game canvas, opening a modal, or losing window focus clears held hand actions. Right-click movement and manual zoom are not current bindings. The camera uses its responsive default zoom.
+
+## Gathering
+
+| Resource  | Base active work time |
+| --------- | --------------------- |
+| Plants    | 2 seconds.            |
+| Timber    | 5 seconds.            |
+| Stone/ore | 7 seconds.            |
+
+One interaction starts work. Moving, taking damage, jumping, Escape, or opening a dialog cancels unearned gathering progress. Active gathering does not resume on loading a save. Progress indicators follow the target in screen space through camera movement, zoom, and resizing.
+
+A matching equipped axe speeds timber gathering; a matching pickaxe speeds stone/ore gathering. The supplied tool factor is:
+
+```text
+(1.35 + 0.12 × quality_index + bronze_bonus) × (0.5 + condition / 200)
+bronze_bonus = 0.2 for bronze, otherwise 0
+actual_gather_time = base_time / tool_factor
+```
+
+This is the supplied provisional formula, not a designed material progression for the complete campaign. Iron and later-material efficiency need review with the opening-access model. A broken tool supplies no tool-speed bonus. A matching tool loses 1 condition after a completed gathering action.
+
+Resource recovery is documented at 20 simulation seconds. Chopping, mining, plant picking, and building use work animations and local wood-chip, stone-fragment, or leaf effects. A felled tree tips away and leaves a stump; depleted rocks and picked plants use depleted art until recovery.
+
+## Active construction and crops
+
+For now, the player may place their cottage anywhere that passes the normal clear-ground and playable-boundary checks. No land purchase or designated homestead plot is required.
+
+A field requires 15 seconds of active work; a cottage requires 90. Materials are reserved once when the site is created. The player must stay within two world tiles and actively work. Interruptions preserve construction progress, and E resumes unfinished work. No refund/demolition flow is established.
+
+Cottages display foundation, timber frame, partial walls, and thatching/scaffolding. Crop plots display bare soil, sprouts, green wheat, and ripe grain. New fields grow for 25 simulation seconds before first harvest; each harvest begins another 25-second cycle. Sleep/skips can expire crop deadlines but do not supply active construction work.
+
+The village cottage belongs to villagers. Its prompt points to **B → build your own cottage** for personal storage. Completed player cottages expose storage near the entrance; see [items and equipment](items-and-equipment.md).
+
+Construction is local development, not itself the age-ending trigger. The master assigns that role to the age-ending boss. The fate of unfinished construction across a narrative age transition remains open; the ability to save/resume a project within a life is not a complete transition policy.
+
+## Hunting and remains
+
+**Current small-map boar behavior:** the single live boar wanders slowly within roughly 1.2 tiles of its home at (22, 18). It notices a player within 3 tiles, approaches at 1.35 tiles per second, and retains the existing 0.65-second attack warning, 14 base damage, and 1.6-second recovery. Pursuit is limited to 5 tiles from home; leaving that territory or entering protected space cancels the attack and sends it walking home. Movement avoids water, fixture collisions, the village craft/residential area, and a 2-tile buffer around player buildings. Menus pause the behavior. Living boars in older saves with invalid village positions return to the current home on load; dead remains retain their saved location. The larger territory/respawn requirements below remain broader design scope.
+
+Wildlife has visible nearby health bars and levels, fleeing behavior, remains collection, and respawn. Each territory's state is separate. Animals must respect the habitat and protected-area rules in [world and regions](world-and-regions.md).
+
+| Animal | Documented material yield                             |
+| ------ | ----------------------------------------------------- |
+| Rabbit | 1 meat, 1 hide.                                       |
+| Fox    | 2 meat, 2 hides.                                      |
+| Deer   | 3 meat, 2 hides.                                      |
+| Boar   | 3 meat, 2 pelts stored as the existing hide material. |
+
+Boars leave visible remains. The kill awards combat experience, coin, and road-safety effects; E harvests the meat/hides afterward. The supplied coin default is 3 per boar kill. The exact experience amount and road-safety calculation are not specified here.
+
+Three boar territories have independent saved remains. Unharvested materials survive reload. Harvest cannot reward twice, and respawn clears an outstanding loot flag before a new life can reward it. A save whose kill already awarded materials must not receive those materials again.
+
+Documented respawn delays are 120 simulation seconds for ordinary wildlife and 35 for boars. A timer expiring is not sufficient to spawn: home must be valid, outside protected areas, out of view, and away from the player. Every boar participates in combat, safe-rest checks, saving, health bars, and the minimap.
+
+## Residents, visitors, and horses
+
+NPCs wander locally, roughly 1.3 tiles around their workplace, with pauses near the player. Documented travel speed is 0.55 world tiles per second. Stationary actors retain facing, and gait follows actual distance traveled rather than time alone.
+
+NPCs are protected from death, including player attacks and world effects, in the documented prototype. Attacking them still damages reputation. This is a prototype protection rule, not the complete campaign's significant-harm/restitution system; that system remains to be designed.
+
+Bay, grey, and chestnut horses are protected decorative residents of the stable area. They make short local walks with pauses and collision checks. Ownership, riding, and horse equipment remain future work.
+
+## Presentation feedback
+
+Use readable world labels with role information, restrained dark backing, lighter outlines, and four-times-resolution text. Avoid redundant Public subtitles. Any lock label must describe approved access conditions; opening labels must not imply that civilization has yet to discover iron.
+
+Bottom-left events fade after about six seconds. Up to 100 event messages remain in saves; the legacy-stone popup focuses on family, learned skills, and civilization rather than listing that history.
+
+Static buildings and resources use visible ground-contact anchors and footprint shadows. Fire and smoke attach to normalized points on displayed artwork; only visible chimneys and burning braziers emit. Smoke expands and fades; forge and palisade flames flicker. Rendering and animation implementation belong in [terrain rendering](terrain-rendering.md) and [art and animation](art-and-animation.md).

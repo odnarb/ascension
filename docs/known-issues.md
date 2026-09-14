@@ -1,0 +1,53 @@
+# Known Issues and Verification Gaps
+
+**Status:** open work from the supplied project documents. This is not a change log, and no issue is marked resolved merely because the documentation has been consolidated. Unsettled design belongs in [open decisions](open-decisions.md).
+
+## Current checkout: missing implementation and assets
+
+The September 13 equipment reconstruction now provides unique equipment,
+condition/quality, crafting and maintenance, combat/gathering integration,
+carrying penalties, and local save migration. Equipment trading, storage,
+metal supply/access, and campaign progression are still missing. See
+[the current subsystem status](items-and-equipment.md#current-implementation--september-13-2026).
+The historical checkout description below predates that work.
+
+The newer WSL implementation was lost. The surviving checkout at `a640e33`
+does not contain the later map builder, full equipment/crafting system,
+20:1 calendar, expanded terrain, articulated rigs or appearance set described
+below. The imported folder contained documentation only.
+
+Use the [checkout status](implementation-guide.md#current-checkout-status) and
+[asset availability](art-and-animation.md#current-checkout-asset-availability)
+to distinguish missing work from defects in code that still exists. The
+remaining sections preserve reported issues from the recovered specifications;
+they are not verification that the described renderers are installed.
+
+## Movement: complete gait and appearance review
+
+**Priority: high.** Complete convincing locomotion remains unapproved across the cast. Distinct frames, correct atlas boundaries, and passing pixel tests are insufficient if the legs retain the same leading arrangement throughout the loop.
+
+The male-human renderer uses combat-source articulated movement with alternating contacts and lifted passing poses. Visual correction is still recorded as in progress. Review its costume and proportions against combat/work actions and refine cadence, foot locking to terrain, and independent arm/cloak motion. Do not label the whole-cast issue fixed because one renderer has alternating steps.
+
+| Appearance group           | Open work                                                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Original male human        | Complete appearance/gait review across every action; refine cadence, foot locking, and arm/cloak independence. |
+| Other playable appearances | Review/correct human female and male/female elf, dwarf, orc, halfling, gnome, and beastkin.                    |
+| Residents                  | Review the human resident and Toren/Mira skins independently.                                                  |
+| Wildlife                   | Trace all four legs for boar, doe, buck, and fox; review rabbit hop, takeoff, and landing.                     |
+| Horses                     | Review every leg through contact/swing for bay, grey, and chestnut coats.                                      |
+
+Use [art and animation](art-and-animation.md) for the appearance contract, reference frames, extraction details, per-appearance audit, and approval criteria. Retain individual replayable clips and tests. Never accept a mismatched outfit or undersized limbs just because geometric checks pass.
+
+## Performance verification
+
+Performance on another physical LAN device remains unverified in the supplied record. Local test or build success is not evidence of that device's performance. This is a verification gap, not a confirmed networking or rendering defect.
+
+## Evidence boundary
+
+The pack was prepared from documentation, without source code, game assets, or a running build. No tests, visual approvals, or runtime feature completions are newly claimed. Verify the repository state before closing an issue or reporting implementation status.
+
+## Fantasy interface review
+
+The rebuilt fantasy interface reached an independent 9.0/10 score after four review passes on September 13, 2026. Its reviewed UI findings are resolved. The [review ledger](fantasy-ui-review.md) retains scores, corrections, and evidence. This does not close the broader missing-feature or animation issues above.
+
+The subsequent reference-driven materials refinement reached 9.0/10 after three independent passes (8.0, 8.8, 9.0). Frame occlusion, construction-action fit, inventory/empty-state density, material hierarchy, small-screen start help, and illustration mounts are resolved. No actionable findings remain from this UI round. The review ledger preserves every score, correction, and evidence path.

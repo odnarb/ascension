@@ -1,0 +1,76 @@
+# Ascension documentation
+
+This is the active design and implementation reference set. Start with
+[Story and progression](story-and-progression.md), then read the subsystem
+document for the work at hand.
+
+The story document governs intended campaign behavior. Recommendations,
+candidate ideas and open questions remain provisional. Supporting documents
+must not silently override its settled rules.
+
+## Current checkout
+
+Checked September 12, 2026 against the surviving prototype at commit
+`a640e33`. The newer WSL implementation was lost. These recovered documents
+preserve its requirements and descriptions; they do **not** restore its code,
+artwork, tests or saves.
+
+“Documented prototype behavior” in a subsystem file describes the supplied
+documentation's later build, not necessarily this checkout. In particular,
+the full equipment system, map builder, 20:1 calendar, regional terrain and
+expanded appearance sets are not present here. Read the
+[implementation guide](implementation-guide.md#current-checkout-status) before
+choosing a slice.
+
+## Where things belong
+
+| Location                          | Purpose                                                                                                  |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [Repository README](../README.md) | Running the surviving game, basic controls and validation commands.                                      |
+| `docs/`                           | Current story, subsystem specifications, open decisions and known issues.                                |
+| `public/assets/`                  | Actual game images and other runtime assets. Asset references in Markdown are not copies of those files. |
+| `src/`                            | Game implementation.                                                                                     |
+| `tests/`                          | Executable unit and browser tests.                                                                       |
+| `test-results/`                   | Generated screenshots, traces and other test evidence; ignored by Git.                                   |
+
+There is one current document per subject. Update that document rather than
+creating numbered passes, a second design source, or an archive of old docs.
+
+## Document ownership
+
+| Document                                                    | Owns                                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Story and progression](story-and-progression.md)           | Premise, Auren, Veyr, campaign, ascension, rifts, restoration and reunion.    |
+| [Progression and continuity](progression-and-continuity.md) | Transition rules, carryover and acceptance checks.                            |
+| [World and regions](world-and-regions.md)                   | Geography, settlements, routes and expansion proposals.                       |
+| [World interactions](world-interactions.md)                 | Controls, gathering, construction, hunting, NPC behavior and feedback.        |
+| [Items and equipment](items-and-equipment.md)               | Inventory, equipment, quality, condition, crafting, storage and trade.        |
+| [Item catalog](item-catalog.md)                             | Provisional item statistics and creation/processing recipes.                  |
+| [Time and calendar](time-and-calendar.md)                   | Calendar/action clocks, sleep, aging and skip constraints.                    |
+| [Terrain rendering](terrain-rendering.md)                   | Chunking, height, navigation, grounding and local simulation.                 |
+| [Art and animation](art-and-animation.md)                   | Appearance contracts, asset references, extraction and visual review.         |
+| [Save compatibility](save-compatibility.md)                 | Preservation, supported-format requirements, migrations and integrity checks. |
+| [Known issues](known-issues.md)                             | Implementation gaps, unresolved defects and verification.                     |
+| [Open decisions](open-decisions.md)                         | Unsettled design, balance and implementation questions.                       |
+| [Implementation guide](implementation-guide.md)             | Verified checkout status, scope discipline and validation responsibilities.   |
+
+## How to read status
+
+- **Master rule:** settled story/progression direction.
+- **Retained requirement:** compatible subsystem behavior to preserve or rebuild.
+- **Documented prototype behavior:** reported in the recovered documents;
+  verify the current code before claiming it works.
+- **Provisional balance:** a tuning value, not final balance.
+- **Proposal / open decision:** unresolved; do not treat it as approved.
+- **Derived check:** a validation consequence of an existing rule.
+
+Item statistics and recipes remain intact. Their access rules still need to
+fit the opening civilization, where iron is known; that does not make every
+item available to a new character.
+
+Removing obsolete documentation does not authorize deleting artwork or saves.
+Every future saved-state change must follow [save compatibility](save-compatibility.md).
+
+## Interface implementation
+
+[Fantasy UI review](fantasy-ui-review.md) records the implemented menu system, independent critic passes, verification, and remaining issues. [Art prompts](fantasy-ui-art-prompts.md) records the prompts for its bundled illustrations.

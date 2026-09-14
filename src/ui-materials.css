@@ -1,0 +1,1220 @@
+/* Reference-inspired raster materials. Live text and native controls sit above
+   decorative nine-slice frames; none of the artwork contains UI text. */
+:root {
+  --frame: url('/assets/ui/frame.webp');
+  --parchment-frame: url('/assets/ui/parchment.webp');
+  --blue-frame: url('/assets/ui/blue-panel.webp');
+  --green-frame: url('/assets/ui/green-panel.webp');
+  --leather: url('/assets/ui/leather.webp');
+  --paper-texture: url('/assets/ui/paper.webp');
+}
+.dialog {
+  border: 0;
+  border-radius: 0;
+  padding: 12px;
+  background:
+    linear-gradient(#0d151ab5, #101613b5),
+    var(--leather) center/380px;
+  box-shadow: 0 24px 100px #000d;
+}
+.dialog::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 30px solid transparent;
+  border-image: var(--frame) 100 / 30px / 0 stretch;
+  pointer-events: none;
+}
+.book-nav {
+  background:
+    linear-gradient(#0a1013aa, #0a1013aa),
+    var(--leather) center/260px;
+  padding: 7px 12px;
+  gap: 6px;
+  border-bottom: 1px solid #b69860;
+}
+.book-brand {
+  margin-right: 10px;
+}
+.book-nav button {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  min-height: 56px;
+  color: #eadfc6;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(#101718b3, #101718b3),
+    var(--leather) center/200px;
+}
+.book-nav button::after,
+.category-tabs button::after,
+.primary::after,
+.secondary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 10px solid transparent;
+  border-image: var(--frame) 100 / 10px / 0 stretch;
+  pointer-events: none;
+}
+.book-nav button[aria-current] {
+  color: #fff2cf;
+  background: #123750;
+  border: 0;
+  box-shadow:
+    inset 0 -3px #e9c482,
+    0 0 15px #528bc526;
+}
+.book-nav button[aria-current]::after {
+  border-image-source: var(--blue-frame);
+  border-image-slice: 100 fill;
+}
+.book-nav button[aria-current] > * {
+  position: relative;
+  z-index: 1;
+}
+.nav-art {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 3px;
+  background-image: url('/assets/ui/navigation.webp');
+  background-size: 200% 200%;
+  box-shadow: 0 1px 4px #0005;
+}
+.nav-menu {
+  background-position: 0 0;
+}
+.nav-inventory {
+  background-position: 100% 0;
+}
+.nav-legacy {
+  background-position: 0 100%;
+}
+.nav-build {
+  background-position: 100% 100%;
+}
+.book-nav .book-resume {
+  gap: 7px;
+  font-size: 11px;
+  padding-inline: 12px;
+}
+.book-footer {
+  background:
+    linear-gradient(#0a1114b3, #0a1114b3),
+    var(--leather) center/300px;
+  padding: 12px 22px;
+  color: #c4bfac;
+  border-color: #96764799;
+}
+.book-content {
+  padding: 22px 24px;
+}
+.page-heading h2 {
+  text-shadow: 0 2px 3px #0008;
+}
+.heading-rule {
+  margin-top: 12px;
+}
+.primary,
+.secondary {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  min-height: 46px;
+  padding: 12px 18px;
+  background: #183526;
+  color: #fff0cd;
+  text-shadow: 0 1px 2px #000a;
+  box-shadow: 0 3px 8px #0005;
+  isolation: isolate;
+}
+.primary::after {
+  z-index: -1;
+  border-image: var(--green-frame) 100 fill / 10px / 0 stretch;
+}
+.secondary {
+  background: #13232a;
+  font-weight: 500;
+}
+.secondary::after {
+  z-index: -1;
+  border-image-slice: 100 fill;
+}
+.primary:hover:not(:disabled),
+.secondary:hover:not(:disabled) {
+  color: #fff8e5;
+  background: #265236;
+  box-shadow:
+    inset 0 0 0 2px #ffe3a5,
+    0 0 12px #d4b47530;
+}
+.primary:hover:not(:disabled)::after,
+.secondary:hover:not(:disabled)::after {
+  filter: brightness(1.22);
+}
+.primary:disabled,
+.secondary:disabled {
+  color: #bdbbb0;
+  background: #252b27;
+  text-shadow: none;
+  box-shadow: none;
+}
+.primary:disabled::after,
+.secondary:disabled::after {
+  filter: saturate(0.12) brightness(0.65);
+}
+.category-tabs button {
+  position: relative;
+  border: 0;
+  background: #122126;
+  color: #dfd6c1;
+}
+.category-tabs button[aria-pressed='true'] {
+  background: #154055;
+  color: #fff2cf;
+}
+.category-tabs button[aria-pressed='true']::after {
+  border-image-source: var(--blue-frame);
+}
+.satchel-browser,
+.item-detail,
+.blueprint,
+.market-buy,
+.recipe,
+.journal-character,
+.camp-illustration,
+.workshop-intro,
+.merchant-banner,
+.camp-options,
+.rest-options {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+}
+.satchel-browser::after,
+.item-detail::after,
+.blueprint::after,
+.market-buy::after,
+.recipe::after,
+.journal-character::after,
+.camp-illustration::after,
+.workshop-intro::after,
+.merchant-banner::after,
+.camp-options::after,
+.rest-options::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 20px solid transparent;
+  border-image: var(--frame) 100 / 20px / 0 stretch;
+  pointer-events: none;
+  z-index: 2;
+}
+.inventory-layout {
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+.satchel-browser {
+  padding: 17px;
+  background:
+    linear-gradient(#0b151aba, #0b151aba),
+    var(--leather) center/320px;
+}
+.item-detail {
+  background: #dacead var(--paper-texture) center/360px;
+  padding: 23px;
+  color: #30281d;
+}
+.item-detail::after,
+.journal-character::after {
+  border-image-source: var(--parchment-frame);
+}
+.item-detail .detail-art {
+  border: 2px solid #927440;
+  border-radius: 2px;
+}
+.item-detail h3,
+.item-detail .item-lore,
+.item-detail .item-use p {
+  color: #352d23;
+}
+.item-detail .eyebrow {
+  color: #67512e;
+}
+.item-grid {
+  gap: 8px;
+}
+.item-card {
+  border: 1px solid #907649;
+  background: #101b1d;
+  box-shadow:
+    inset 0 0 0 3px #0a1013,
+    0 2px 6px #0007;
+  border-radius: 2px;
+  padding: 9px 7px 12px;
+}
+.item-card:hover:not(:disabled) {
+  background: #273e40;
+}
+.item-card[aria-pressed='true'] {
+  background: #183849;
+  border-color: #dfc085;
+  box-shadow:
+    inset 0 0 0 2px #508494,
+    0 0 10px #41879340;
+}
+.item-card[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 12px solid transparent;
+  border-image: var(--blue-frame) 100 / 12px / 0 stretch;
+  pointer-events: none;
+}
+.item-count {
+  right: 7px;
+  top: 7px;
+  z-index: 1;
+}
+#inventory-count {
+  margin-top: 10px;
+}
+[data-view='inventory'] .page-heading,
+[data-view='legacy'] .page-heading {
+  padding-left: 76px;
+  min-height: 66px;
+}
+[data-view='inventory'] .page-heading::before,
+[data-view='legacy'] .page-heading::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 62px;
+  height: 62px;
+  background: url('/assets/ui/navigation.webp') 100% 0/200% 200%;
+  border: 1px solid #a38451;
+  box-shadow: 0 3px 9px #0009;
+}
+[data-view='legacy'] .page-heading::before {
+  background-position: 0 100%;
+}
+.inventory-summary {
+  margin-bottom: 13px;
+}
+.coin-purse {
+  padding: 6px 12px;
+  color: #f7df9d;
+  background: #111917e8;
+  border: 1px solid #9a7b48;
+  box-shadow: inset 0 0 0 2px #0a0f12;
+}
+.blueprint {
+  background:
+    linear-gradient(#0e181bbd, #0e181bbd),
+    var(--leather) center/320px;
+  padding: 20px;
+}
+[data-view='build'] .page-heading {
+  background:
+    linear-gradient(90deg, #080f13f0, #080f1380 50%, transparent),
+    url('/assets/ui/forge-scene.webp') center 48% / cover;
+  padding: 18px 22px;
+  border: 1px solid #b18e57;
+  min-height: 116px;
+  margin-bottom: 12px;
+}
+[data-view='build'] .heading-rule {
+  display: none;
+}
+[data-view='build'] .page-heading h2 {
+  margin-top: 7px;
+}
+.workshop-intro {
+  background:
+    linear-gradient(90deg, #0c1217e8, #0c12174a 70%, transparent),
+    url('/assets/ui/forge-scene.webp') center/cover;
+  min-height: 185px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 25px 30px;
+}
+.workshop-intro[data-station='tanningRack'],
+.workshop-intro[data-station='workbench'] {
+  background-image:
+    linear-gradient(90deg, #0c1217ef, #0c121754 70%, transparent),
+    url('/assets/ui/leatherwork-scene.webp');
+}
+.workshop-intro > div {
+  width: min(54%, 530px);
+}
+.workshop-intro p {
+  font:
+    18px/1.55 Georgia,
+    serif;
+  color: #f3e4c6;
+  text-shadow: 0 2px 3px #000;
+}
+.workshop-intro .eyebrow {
+  display: block;
+  font-size: 10px;
+  line-height: 1.5;
+  margin-top: 14px;
+  color: #e3c58f;
+}
+.recipe-list {
+  gap: 14px;
+}
+.recipe {
+  padding: 22px;
+  background: #dccba8 var(--paper-texture) center/360px;
+  color: #30291f;
+  border: 0;
+}
+.recipe::after {
+  border-image-source: var(--parchment-frame);
+}
+.recipe-material strong {
+  color: #372b1c;
+}
+.recipe-material small {
+  color: #625031;
+}
+.recipe-arrow {
+  color: #6a5434;
+}
+.recipe .item-art {
+  border: 1px solid #8d7146;
+  box-shadow: 0 2px 5px #24170d40;
+}
+.merchant-banner {
+  padding: 25px;
+  min-height: 166px;
+  background:
+    linear-gradient(90deg, #101719ed, #10171946 72%, transparent),
+    url('/assets/ui/market-scene.webp') center/cover;
+  align-items: center;
+}
+.merchant-banner > div {
+  max-width: 56%;
+}
+.merchant-banner p {
+  font:
+    20px/1.5 Georgia,
+    serif;
+  color: #f1e4c9;
+  text-shadow: 0 2px 3px #000;
+}
+.merchant-banner .coin-purse {
+  align-self: flex-start;
+}
+.market-buy {
+  background:
+    linear-gradient(#0c161bc4, #0c161bc4),
+    var(--leather) center/300px;
+  padding: 20px;
+}
+.market-layout {
+  gap: 18px;
+}
+.trade-list button {
+  background:
+    linear-gradient(#101a1db5, #101a1db5),
+    var(--leather) center/260px;
+  border-color: #a4875255;
+  box-shadow: inset 0 0 0 2px #07131a66;
+}
+.trade-list button:hover:not(:disabled) {
+  background: #243b42;
+  border-color: #cfaa6a;
+}
+.market-layout > section > h3 {
+  color: #eedbb8;
+}
+.journal-character {
+  background: #deceaa var(--paper-texture) center/360px;
+  padding: 24px;
+}
+.skill-card {
+  background:
+    linear-gradient(#0e191ebf, #0e191ebf),
+    var(--leather) center/300px;
+  border-color: #aa875545;
+}
+.journal-objectives p {
+  background: #14242a;
+}
+.camp-options,
+.rest-options {
+  background:
+    linear-gradient(#0e171bcc, #0e171bcc),
+    var(--leather) center/320px;
+  padding: 24px;
+}
+.camp-layout,
+.rest-layout {
+  gap: 20px;
+}
+.camp-options .intro {
+  margin-bottom: 18px;
+}
+.start-dialog {
+  background: #141b1c;
+}
+.start-content {
+  height: 100%;
+  align-content: center;
+  background:
+    linear-gradient(#0e171abf, #0e171abf),
+    var(--leather) center/380px;
+}
+.ancestry-card {
+  background: #111b1be0;
+  border: 1px solid #a484484d;
+}
+.start-note,
+.ready-status {
+  color: #c4c2ad;
+}
+.start-content .primary {
+  min-height: 54px;
+}
+[data-view='death'] .dialog {
+  background:
+    linear-gradient(#111b1bcc, #111b1bcc),
+    var(--leather) center/360px;
+}
+[data-view='death'] .memorial {
+  background: #ddcba5 var(--paper-texture) center/350px;
+}
+.hud-frame {
+  --hud-rail: 12px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(#0c1a1de0, #0c1a1de0),
+    var(--leather) center/250px;
+  box-shadow: 0 6px 22px #0007;
+}
+.hud-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--hud-rail) solid transparent;
+  border-image: var(--frame) 100 / var(--hud-rail) / 0 stretch;
+  pointer-events: none;
+}
+.character-panel.hud-frame,
+.quest-panel.hud-frame {
+  padding: 20px;
+}
+.minimap-wrap.hud-frame {
+  padding: 14px;
+}
+.minimap-wrap canvas {
+  border: 1px solid #9d875b80;
+}
+.actionbar.hud-frame {
+  --hud-rail: 10px;
+  padding: 12px;
+  bottom: 54px;
+}
+.movement-hint.hud-frame {
+  --hud-rail: 7px;
+  padding: 10px 16px;
+  bottom: 8px;
+  white-space: nowrap;
+}
+.context.hud-frame {
+  --hud-rail: 9px;
+  padding: 15px 20px;
+  bottom: 148px;
+}
+@media (max-width: 1050px) {
+  .character-panel.hud-frame,
+  .quest-panel.hud-frame {
+    --hud-rail: 9px;
+    padding: 15px;
+  }
+}
+.panel {
+  background:
+    linear-gradient(#0c1a1de6, #0c1a1de6),
+    var(--leather) center/250px;
+  border-color: #bd9a586b;
+}
+.actionbar {
+  background:
+    linear-gradient(#0d181acf, #0d181acf),
+    var(--leather) center/260px;
+}
+.topbar {
+  background:
+    linear-gradient(#0a151ce8, #0a151ce8),
+    var(--leather) center/300px;
+  border-bottom-color: #b8975866;
+}
+@media (max-width: 1150px) {
+  .book-nav button {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .book-nav {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .book-brand {
+    margin-right: 4px;
+  }
+  .nav-art {
+    width: 31px;
+    height: 31px;
+  }
+  .book-content {
+    padding: 18px;
+  }
+  .inventory-layout {
+    grid-template-columns: minmax(0, 1fr) 265px;
+    gap: 12px;
+  }
+  .satchel-browser {
+    padding: 14px;
+  }
+  .category-tabs {
+    gap: 4px;
+  }
+  .category-tabs button {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+  .workshop-intro > div {
+    width: 62%;
+  }
+  .market-buy {
+    padding: 17px;
+  }
+}
+@media (max-height: 780px) {
+  .book-content {
+    padding-top: 15px;
+    padding-bottom: 15px;
+  }
+  .book-nav button {
+    min-height: 49px;
+    padding-block: 6px;
+  }
+  .page-heading h2 {
+    font-size: 28px;
+  }
+  .book-footer {
+    padding-block: 10px;
+  }
+  .workshop-intro {
+    min-height: 134px;
+    padding: 19px 24px;
+    margin-bottom: 14px;
+  }
+  .workshop-intro p {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .workshop-intro .eyebrow {
+    margin-top: 9px;
+    font-size: 9px;
+  }
+  .recipe {
+    padding: 18px;
+  }
+  .merchant-banner {
+    min-height: 112px;
+    padding: 17px 22px;
+    margin-bottom: 14px;
+  }
+  .merchant-banner p {
+    font-size: 17px;
+  }
+  [data-view='build'] .page-heading {
+    min-height: 78px;
+    padding: 12px 18px;
+  }
+  [data-view='build'] .page-heading h2 {
+    font-size: 28px;
+  }
+  [data-view='build'] .blueprint {
+    padding: 14px;
+  }
+  .inventory-summary {
+    margin-bottom: 9px;
+  }
+  .inventory-summary p {
+    max-width: 65%;
+  }
+  .inventory-summary .coin-purse {
+    padding-block: 2px;
+  }
+  [data-view='inventory'] .page-heading {
+    min-height: 60px;
+    padding-left: 70px;
+  }
+  [data-view='inventory'] .page-heading::before {
+    width: 54px;
+    height: 54px;
+  }
+  .item-detail {
+    padding: 20px;
+  }
+  .camp-options,
+  .rest-options {
+    padding: 20px;
+  }
+  .camp-options .intro {
+    margin-bottom: 12px;
+  }
+  .camp-options .controls-title {
+    margin-top: 18px;
+  }
+}
+
+/* Keep ornamental rails outside text, including independently scrolling panes. */
+.dialog {
+  padding: 20px;
+}
+.dialog::after {
+  border-width: 20px;
+  border-image-width: 20px;
+}
+.book-footer {
+  min-height: 40px;
+  align-items: center;
+}
+.item-card {
+  padding-bottom: 19px;
+  min-height: 158px;
+}
+.item-detail,
+.market-buy {
+  border: 17px solid transparent;
+  border-image: var(--frame) 100 / 17px / 0 stretch;
+  padding: 12px;
+}
+.item-detail {
+  border-image-source: var(--parchment-frame);
+}
+.item-detail::after,
+.market-buy::after {
+  display: none;
+}
+.item-detail {
+  background-clip: padding-box;
+}
+@media (max-height: 780px) {
+  .item-card {
+    min-height: 142px;
+  }
+  .item-detail,
+  .market-buy {
+    padding: 8px;
+  }
+}
+
+/* Pair the trader's stock illustration with its description so the buy action
+   remains above the fold even when the sale list is scrolled independently. */
+.market-buy {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-content: start;
+  gap: 10px 12px;
+}
+.market-buy > .eyebrow {
+  grid-column: 1 / -1;
+}
+.market-buy .detail-art {
+  grid-column: 1;
+  grid-row: 2 / 4;
+  width: 64px;
+  height: 64px;
+  margin: 4px 0 0;
+}
+.market-buy > h3 {
+  grid-column: 2;
+  font-size: 20px;
+  line-height: 1.2;
+  margin: 0;
+}
+.market-buy > p {
+  grid-column: 2;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0;
+}
+.market-buy > button,
+.market-buy > .relationship-tags {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.market-buy > .relationship-tags {
+  padding: 11px 0;
+}
+@media (max-height: 780px) {
+  .market-buy {
+    gap: 8px 10px;
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .market-buy .detail-art {
+    width: 52px;
+    height: 52px;
+  }
+  .market-buy > h3 {
+    font-size: 18px;
+  }
+  .merchant-banner {
+    min-height: 104px;
+  }
+}
+
+/* Material hierarchy: strong structural rails, quiet inset controls, paper plans. */
+.dialog {
+  background:
+    linear-gradient(#0d151ad9, #101613d9),
+    var(--leather) center/230px;
+}
+.book-nav {
+  background:
+    linear-gradient(#0a1013c9, #0a1013c9),
+    var(--leather) center/210px;
+}
+.satchel-browser {
+  background: #101b1edc;
+  border: 1px solid #a6875155;
+  padding: 12px;
+  box-shadow: inset 0 0 24px #0006;
+}
+.satchel-browser::after {
+  display: none;
+}
+.item-card[aria-pressed='true']::after {
+  display: none;
+}
+.category-tabs button::after {
+  border-image-width: 6px;
+}
+[data-view='inventory'] .book-content {
+  position: relative;
+}
+[data-view='inventory'] .page-heading {
+  min-height: 62px;
+  margin-bottom: 16px;
+  padding-right: 125px;
+}
+[data-view='inventory'] .page-heading h2 {
+  font-size: 30px;
+  margin-top: 5px;
+}
+[data-view='inventory'] .heading-rule {
+  display: none;
+}
+.inventory-summary {
+  position: absolute;
+  top: 23px;
+  right: 24px;
+  margin: 0;
+}
+.inventory-summary > p {
+  display: none;
+}
+.item-card {
+  min-height: 140px;
+  padding: 9px 7px 12px;
+}
+.item-card .item-art {
+  width: 78px;
+  height: 78px;
+}
+.item-card strong {
+  margin-top: 7px;
+  font-size: 12px;
+}
+.item-card small {
+  margin-top: 4px;
+}
+.item-detail .detail-art {
+  width: 104px;
+  height: 104px;
+  margin: 10px auto 12px;
+}
+.item-detail h3 {
+  font-size: 25px;
+}
+.item-lore {
+  margin-top: 9px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.item-detail dl {
+  margin: 14px 0;
+  padding: 8px 0;
+}
+.item-detail .item-use p {
+  font-size: 12px;
+}
+.blueprint::after {
+  display: none;
+}
+[data-view='build'] .blueprint {
+  background: #dccaa5 var(--paper-texture) center/320px;
+  border: 1px solid #d4b775;
+  border-radius: 2px;
+  padding: 13px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  column-gap: 13px;
+  box-shadow:
+    inset 0 0 18px #87673e3d,
+    0 3px 7px #0005;
+}
+.blueprint > .eyebrow {
+  color: #755631;
+}
+[data-view='build'] .blueprint h3 {
+  color: #322719;
+  font-size: 22px;
+  margin: 3px 0 6px;
+}
+[data-view='build'] .blueprint > p {
+  color: #4a3c27;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.blueprint .plan-art {
+  width: 84px;
+  height: 112px;
+  margin: 0;
+}
+.blueprint .cost {
+  color: #493a21;
+}
+.blueprint .cost.missing b {
+  color: #873921;
+  font-weight: 600;
+}
+.blueprint .cost b {
+  font-size: 11px;
+}
+[data-view='build'] .costs {
+  margin: 8px 0;
+  gap: 10px;
+}
+[data-view='build'] .blueprint button {
+  min-height: 44px;
+}
+[data-view='build'] .page-heading {
+  min-height: 90px;
+  padding: 14px 20px;
+}
+[data-view='build'] .blueprint-grid {
+  margin-top: 12px;
+  gap: 12px;
+}
+[data-view='build'] .intro {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.recipe::after {
+  border-image-width: 12px;
+}
+.camp-options::after,
+.rest-options::after {
+  display: none;
+}
+.camp-options,
+.rest-options {
+  background: #121e22c9;
+  border: 1px solid #9d7f4e55;
+  box-shadow: inset 0 0 30px #0004;
+}
+@media (max-width: 1150px) {
+  .inventory-summary {
+    right: 18px;
+    top: 19px;
+  }
+  [data-view='inventory'] .page-heading h2 {
+    font-size: 27px;
+  }
+  .item-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-view='build'] .blueprint {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 10px;
+  }
+  .blueprint .plan-art {
+    width: 72px;
+    height: 96px;
+  }
+}
+@media (max-height: 820px) {
+  [data-view='inventory'] .book-content {
+    padding-top: 15px;
+  }
+  .inventory-summary {
+    top: 19px;
+  }
+  [data-view='inventory'] .page-heading {
+    margin-bottom: 12px;
+  }
+  .item-detail .detail-art {
+    width: 90px;
+    height: 90px;
+    margin: 5px auto 9px;
+  }
+  .item-detail dl {
+    margin: 10px 0;
+    padding: 6px 0;
+  }
+  .item-detail .item-lore {
+    margin-top: 7px;
+  }
+  .category-tabs {
+    margin: 9px 0 11px;
+  }
+  [data-view='build'] .page-heading {
+    min-height: 70px;
+    padding: 10px 16px;
+    margin-bottom: 9px;
+  }
+  [data-view='build'] .page-heading h2 {
+    font-size: 27px;
+    margin-top: 3px;
+  }
+  [data-view='build'] .blueprint-grid {
+    margin-top: 10px;
+    gap: 10px;
+  }
+  [data-view='build'] .blueprint h3 {
+    font-size: 21px;
+    margin: 2px 0 4px;
+  }
+  [data-view='build'] .blueprint > p {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  [data-view='build'] .costs {
+    margin: 6px 0;
+  }
+  .blueprint .cost .item-art {
+    width: 24px;
+    height: 24px;
+  }
+  .blueprint .cost {
+    gap: 4px;
+  }
+}
+
+@media (max-height: 820px) {
+  .item-card {
+    min-height: 112px;
+    padding: 8px 7px 10px;
+  }
+  .item-card .item-art {
+    width: 64px;
+    height: 64px;
+  }
+  .item-card strong {
+    margin-top: 6px;
+  }
+  .item-card small {
+    display: none;
+  }
+}
+
+#item-grid .empty-state {
+  min-height: 0;
+  gap: 10px;
+  padding: 18px;
+  border: 0;
+}
+#item-grid .empty-state > span {
+  display: block;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  font-size: 0;
+  background: url('/assets/ui/navigation.webp') 100% 0 / 200% 200%;
+}
+#item-grid .empty-state h3 {
+  font-size: 21px;
+}
+#item-grid .empty-state p {
+  font-size: 12px;
+}
+.empty-detail {
+  min-height: 0;
+  gap: 20px;
+}
+.skill-card[data-skill='combat'] .item-art {
+  background-image: url('/assets/ui/hands.webp');
+  background-size: 200% 200%;
+  background-position: 0 100%;
+}
+.skill-card[data-skill='magic'] .item-art {
+  background-image: url('/assets/ui/hands.webp');
+  background-size: 200% 200%;
+  background-position: 100% 100%;
+}
+.skill-card[data-skill='building'] .item-art {
+  background-image: url('/assets/ui/navigation.webp');
+  background-size: 200% 200%;
+  background-position: 100% 100%;
+}
+
+/* Small-window onboarding retains all help text. Art on paper is deliberately
+   mounted in dark, brass-edged tiles, matching the inventory material slots. */
+.blueprint .plan-art {
+  border: 1px solid #9b793e;
+  border-radius: 2px;
+  box-shadow:
+    0 3px 8px #4a311740,
+    0 0 0 2px #b69b6f66;
+}
+.blueprint .cost .item-art {
+  border: 1px solid #927344;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px #38261530;
+}
+@media (max-height: 780px) {
+  .start-content {
+    padding: 20px 28px;
+  }
+  .start-content h2 {
+    margin-top: 10px;
+    margin-bottom: 14px;
+  }
+  .ancestry-card {
+    margin-block: 12px;
+  }
+  .ready-status {
+    margin: 8px 0 12px;
+  }
+  .start-controls {
+    padding-top: 12px;
+  }
+}
+/* Functional equipment controls share the existing workshop materials. */
+.item-art.iron-item-art {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.storage-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.storage-list {
+  display: grid;
+  gap: 10px;
+}
+.storage-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px auto;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #84734d55;
+}
+.storage-row small {
+  display: block;
+  margin-top: 5px;
+}
+.storage-row input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+}
+.storage-row button {
+  padding: 8px 12px;
+}
+.storage-gear {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.storage-row label span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 1050px) {
+  .storage-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.recipe.maintenance-recipe {
+  grid-template-columns: minmax(140px, 0.8fr) minmax(140px, 0.8fr) minmax(
+      220px,
+      1.4fr
+    );
+}
+.maintenance-recipe > div {
+  min-width: 0;
+}
+.maintenance-recipe p {
+  margin: 6px 0;
+}
+.recipe-material.recipe-output {
+  grid-template-columns: minmax(0, 1fr);
+}
+.recipe-material.recipe-output.with-icon {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+.recipe-output.with-icon .item-art {
+  width: 44px;
+  height: 44px;
+}
+.recipe-output > div > small {
+  display: block;
+  margin-top: 4px;
+}
+@media (max-height: 800px) {
+  [data-view='build'] #handcraft {
+    padding: 5px 14px;
+    min-height: 32px;
+  }
+  [data-view='build'] .intro {
+    margin: 6px 0;
+  }
+  [data-view='crafting'] .workshop-intro {
+    min-height: 96px;
+    padding: 14px 22px;
+    margin-bottom: 10px;
+  }
+  [data-view='crafting'] .workshop-intro p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  [data-view='crafting'] .recipe-list {
+    gap: 8px;
+  }
+  [data-view='crafting'] .recipe {
+    padding: 12px 18px;
+  }
+  [data-view='crafting'] .recipe-material {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  [data-view='crafting'] .recipe-material.recipe-output {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-view='crafting'] .recipe-material .item-art {
+    width: 44px;
+    height: 44px;
+  }
+}

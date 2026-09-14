@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import './style.css';
+import './ui-materials.css';
 import { GameStore } from './model';
 import { WorldScene } from './scene';
 import { GameUI } from './ui';

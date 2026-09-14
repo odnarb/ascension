@@ -1,4 +1,13 @@
 import Phaser from 'phaser';
+import { ATLAS_GROUNDING, WORLD_SPRITES } from './world-sprites';
+import {
+  activeEquipment,
+  attackDamage,
+  carrySpeed,
+  effectiveStat,
+  toolFactor,
+  wear,
+} from './equipment';
 import { MovementAnimation } from './movement-animation';
 import { CombatAnimation } from './combat-animation';
 import {
@@ -29,6 +38,15 @@ type Actor = {
   image: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Ellipse;
 };
+type ActiveGather = {
+  id: string;
+  kind: Gatherable;
+  x: number;
+  y: number;
+  elapsed: number;
+  duration: number;
+  startHp: number;
+};
 export class WorldScene extends Phaser.Scene {
   private hero!: Actor;
   private movementAnimation = new MovementAnimation();
@@ -43,6 +61,7 @@ export class WorldScene extends Phaser.Scene {
     phase: number;
   })[] = [];
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private mouseHands = { leftHand: false, rightHand: false };
   private fixtureImages = new Map<string, Phaser.GameObjects.Image>();
   private built = new Map<
     string,
@@ -53,10 +72,17 @@ export class WorldScene extends Phaser.Scene {
   private fire!: Phaser.GameObjects.Graphics;
   private marker!: Phaser.GameObjects.Ellipse;
   private focusRing!: Phaser.GameObjects.Ellipse;
+  private gatherIndicator!: Phaser.GameObjects.Container;
+  private gatherBar!: Phaser.GameObjects.Graphics;
+  private gatherLabel!: Phaser.GameObjects.Text;
+  private activeGather: ActiveGather | null = null;
   private boarPos = { ...boarHome };
   private boarHp = 50;
   private boarAttack = 0;
   private boarWarn = 0;
+  private boarMood: 'idle' | 'chase' | 'return' = 'idle';
+  private boarTarget = { ...boarHome };
+  private boarWanderTime = 0;
   private taps = new Set<string>();
   private consume(name: string) {
     const yes = this.taps.has(name);
@@ -82,6 +108,12 @@ export class WorldScene extends Phaser.Scene {
     super('world');
   }
   preload() {
+    for (const sprite of Object.values(WORLD_SPRITES))
+      this.load.image(
+        'world-' + sprite.file,
+        '/assets/world/' + sprite.file + '.png',
+      );
+    this.load.image('iron-deposit', '/assets/iron-deposit.png');
     this.load.image('wildlife', '/assets/woodland-wildlife.png');
     this.load.image('villagers', '/assets/villager-skins.png');
     this.load.image('adventurer-walk', '/assets/adventurer-walk.png');
@@ -155,17 +187,35 @@ export class WorldScene extends Phaser.Scene {
       .setStrokeStyle(1.5, 0xf0d69c, 0.8)
       .setVisible(false);
     this.fire = this.add.graphics();
+    this.gatherBar = this.add.graphics();
+    this.gatherLabel = this.add
+      .text(0, -14, '', {
+        fontFamily: 'Arial',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#f5e9bf',
+        stroke: '#172820',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5);
+    this.gatherIndicator = this.add
+      .container(0, 0, [this.gatherBar, this.gatherLabel])
+      .setVisible(false)
+      .setDepth(20000);
     this.keys = this.input.keyboard!.addKeys({
-      up: 'UP',
-      down: 'DOWN',
-      left: 'LEFT',
-      right: 'RIGHT',
+      up: 'W',
+      down: 'S',
+      left: 'A',
+      right: 'D',
+      arrowUp: 'UP',
+      arrowDown: 'DOWN',
+      arrowLeft: 'LEFT',
+      arrowRight: 'RIGHT',
       jump: 'SPACE',
-      leftHand: 'D',
-      rightHand: 'F',
       interact: 'E',
       build: 'B',
       legacy: 'J',
+      inventory: 'I',
       escape: 'ESC',
     }) as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.keyboard!.addCapture([
@@ -174,7 +224,9 @@ export class WorldScene extends Phaser.Scene {
       'LEFT',
       'RIGHT',
       'SPACE',
-      'F',
+      'W',
+      'A',
+      'S',
       'D',
       'E',
       'B',
@@ -182,8 +234,61 @@ export class WorldScene extends Phaser.Scene {
     ]);
     for (const [name, key] of Object.entries(this.keys))
       key.on('down', () => this.taps.add(name));
+    const releaseMouse = (event: MouseEvent) => {
+      if (event.button === 0) this.mouseHands.leftHand = false;
+      if (event.button === 2) this.mouseHands.rightHand = false;
+    };
+    const leaveWorld = () => this.resetMouseHands();
+    const moveMouse = (event: MouseEvent) => {
+      if (
+        document.elementFromPoint(event.clientX, event.clientY) !==
+        this.game.canvas
+      )
+        this.resetMouseHands();
+    };
+    const loseFocus = () => this.resetKeys();
+    const suppressContextMenu = (event: MouseEvent) => event.preventDefault();
+    window.addEventListener('mouseup', releaseMouse);
+    window.addEventListener('mousemove', moveMouse);
+    window.addEventListener('blur', loseFocus);
+    this.game.canvas.addEventListener('pointerleave', leaveWorld);
+    this.game.canvas.addEventListener('contextmenu', suppressContextMenu);
+    this.events.once('shutdown', () => {
+      window.removeEventListener('mouseup', releaseMouse);
+      window.removeEventListener('mousemove', moveMouse);
+      window.removeEventListener('blur', loseFocus);
+      this.game.canvas.removeEventListener('pointerleave', leaveWorld);
+      this.game.canvas.removeEventListener('contextmenu', suppressContextMenu);
+    });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (!this.building || this.ui.blocked) return;
+      if (
+        pointer.event.target !== this.game.canvas ||
+        !this.store.state.started ||
+        this.store.state.dead ||
+        this.ui.blocked
+      )
+        return;
+      if (!this.building) {
+        const hand =
+          pointer.button === 0
+            ? 'leftHand'
+            : pointer.button === 2
+              ? 'rightHand'
+              : undefined;
+        if (hand) {
+          this.mouseHands[hand] = true;
+          this.taps.add(hand);
+        }
+        return;
+      }
+      if (pointer.button === 2) {
+        this.building = null;
+        this.preview.clear();
+        this.resetMouseHands();
+        return;
+      }
+      if (pointer.button !== 0) return;
+      pointer.updateWorldPoint(this.cameras.main);
       const point = uniso(pointer.worldX, pointer.worldY),
         x = Math.round(point.x),
         y = Math.round(point.y);
@@ -225,7 +330,23 @@ export class WorldScene extends Phaser.Scene {
   }
   resetKeys() {
     this.taps.clear();
+    this.resetMouseHands();
     if (this.keys) Object.values(this.keys).forEach((k) => k.reset());
+  }
+  private resetMouseHands() {
+    this.mouseHands.leftHand = false;
+    this.mouseHands.rightHand = false;
+    this.taps.delete('leftHand');
+    this.taps.delete('rightHand');
+  }
+  private aimAtPointer() {
+    const pointer = this.input.activePointer;
+    pointer.updateWorldPoint(this.cameras.main);
+    const player = iso(this.store.state.player.x, this.store.state.player.y);
+    const dx = pointer.worldX - player.x;
+    const dy = pointer.worldY - (player.y - 24);
+    const length = Math.hypot(dx, dy);
+    if (length > 4) this.facing = { x: dx / length, y: dy / length };
   }
   resize() {
     this.cameras.main.setZoom(
@@ -251,6 +372,18 @@ export class WorldScene extends Phaser.Scene {
     };
     this.boarHp = this.store.state.monster.hp;
     this.boarWarn = 0;
+    this.boarAttack = 0;
+    this.boarMood = 'idle';
+    this.boarTarget = { ...boarHome };
+    this.boarWanderTime = 0;
+    // Older saves placed the living boar inside the village. Keep remains intact.
+    if (
+      this.boarHp > 0 &&
+      !this.boarCanOccupy(this.boarPos.x, this.boarPos.y)
+    ) {
+      this.boarPos = { ...boarHome };
+      Object.assign(this.store.state.monster, this.boarPos);
+    }
     for (const animal of this.wildlife) {
       animal.x = animal.home.x;
       animal.y = animal.home.y;
@@ -273,6 +406,7 @@ export class WorldScene extends Phaser.Scene {
     this.boar.shadow.setVisible(this.boar.image.visible);
     this.cameras.main.centerOn(point.x, point.y);
     this.building = null;
+    this.cancelGathering();
     this.preview.clear();
     this.syncBuildings();
     this.resetKeys();
@@ -396,7 +530,10 @@ export class WorldScene extends Phaser.Scene {
           (Math.abs(x - 10) < 0.6 && y >= 6 && y <= 17) ||
           (Math.abs(y - 10) < 0.6 && x >= 7 && x <= 17) ||
           (x === 12 && y >= 17 && y <= 23) ||
-          (y === 12 && x >= 17 && x <= 25) ||
+          (y === 12 && x >= 13 && x <= 25) ||
+          (x === 16 && y >= 6 && y <= 14) ||
+          (y === 8 && x >= 13 && x <= 18) ||
+          (y === 13 && x >= 14 && x <= 18) ||
           (x >= 11 && x <= 13 && y >= 9 && y <= 11);
         const terrain = terrainAt(x, y);
         const base = shore
@@ -459,82 +596,50 @@ export class WorldScene extends Phaser.Scene {
       }
     g.setDepth(-10000);
   }
+  private groundShadow(x: number, y: number, width: number, height: number) {
+    return this.add
+      .container(x, y, [
+        this.add.ellipse(0, 0, width, height, 0x11221a, 0.13),
+        this.add.ellipse(0, 0, width * 0.72, height * 0.72, 0x11221a, 0.1),
+      ])
+      .setDepth(y - 1);
+  }
   private drawFixture(f: Fixture) {
     const p = iso(f.x, f.y);
-    if (f.kind === 'berries' || f.kind === 'herbs' || f.kind === 'copper') {
-      const key = 'resource-' + f.kind;
-      if (!this.textures.exists(key)) {
-        const art = this.make.graphics({ x: 0, y: 0 });
-        art.fillStyle(0x13251b, 0.35);
-        art.fillEllipse(40, 58, 62, 21);
-        if (f.kind === 'copper') {
-          this.poly(
-            art,
-            [10, 52, 19, 30, 37, 24, 48, 42, 67, 47, 62, 62, 31, 66],
-            0x656f67,
-          );
-          this.poly(art, [19, 30, 37, 24, 48, 42, 30, 48], 0x939889);
-          this.poly(art, [30, 48, 48, 42, 67, 47, 62, 62], 0x7c8070);
-          art.lineStyle(3, 0xc68b55);
-          art.lineBetween(22, 36, 32, 45);
-          art.lineBetween(32, 45, 28, 57);
-          art.lineBetween(46, 47, 58, 54);
-          art.lineStyle(2, 0x75aa91);
-          art.lineBetween(34, 32, 39, 41);
-        } else {
-          for (let i = 0; i < 9; i++) {
-            const x = 18 + randomAt(i, 5) * 42;
-            const y = 33 + randomAt(i, 9) * 23;
-            art.lineStyle(2, 0x64754a);
-            art.lineBetween(40, 61, x, y - 6);
-            art.fillStyle([0x3e6040, 0x577744, 0x759051][i % 3]);
-            art.fillEllipse(
-              x,
-              y,
-              f.kind === 'herbs' ? 13 : 24,
-              f.kind === 'herbs' ? 7 : 19,
-            );
-            art.fillStyle(f.kind === 'berries' ? 0xb55563 : 0xc6b4d1);
-            art.fillCircle(x + 2, y - 5, f.kind === 'berries' ? 3 : 2.5);
-            art.fillStyle(f.kind === 'berries' ? 0xe0918f : 0xe5d9e7, 0.7);
-            art.fillCircle(x + 1, y - 6, 1);
-          }
-        }
-        art.generateTexture(key, 80, 80);
-        art.destroy();
-      }
+    if (f.kind === 'iron') {
+      this.groundShadow(p.x, p.y, 76, 32);
       this.fixtureImages.set(
         f.id,
         this.add
-          .image(p.x, p.y, key)
-          .setOrigin(0.5, 0.78)
-          .setScale(f.kind === 'herbs' ? 0.7 : 1)
-          .setDepth(p.y),
+          .image(p.x, p.y, 'iron-deposit')
+          .setDisplaySize(96, 96)
+          .setOrigin(0.5, 0.71)
+          .setDepth(p.y)
+          .setName('fixture-' + f.id),
       );
       return;
     }
-    if (f.kind === 'camp') {
-      const g = this.add.graphics().setPosition(p.x, p.y).setDepth(p.y);
-      g.fillStyle(0x201f17, 0.8);
-      g.fillEllipse(0, 0, 47, 24);
-      for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4;
-        g.fillStyle(i % 2 ? 0x777a68 : 0x969484);
-        g.fillEllipse(Math.cos(a) * 23, Math.sin(a) * 11, 11, 8);
+    const sprite = WORLD_SPRITES[f.kind];
+    if (sprite) {
+      if (sprite.groundShadow) {
+        const [width, height] = sprite.groundShadow;
+        this.groundShadow(p.x, p.y, width, height);
       }
-      g.lineStyle(5, 0x68472b);
-      g.lineBetween(-13, -3, 12, 4);
-      g.lineBetween(-10, 5, 10, -6);
-      this.addLabel(f.x, f.y, 'THE HEARTH', 'Rest & seasons', -40);
-      return;
-    }
-    if (f.kind === 'ruin') {
-      const g = this.add.graphics().setPosition(p.x, p.y).setDepth(p.y);
-      this.poly(g, [-30, 0, 0, -15, 30, 0, 0, 15], 0x777e66);
-      this.poly(g, [-9, -8, -4, -70, 9, -75, 13, -8, 0, -1], 0x899180);
-      g.lineStyle(1, 0xd8bb72, 0.75);
-      g.strokeTriangle(-3, -42, 3, -54, 8, -42);
-      this.addLabel(f.x, f.y, 'ANCESTOR STONE', 'Your legacy', -93);
+      const image = this.add
+        .image(p.x, p.y, 'world-' + sprite.file)
+        .setOrigin(sprite.originX ?? 0.5, sprite.originY)
+        .setDepth(p.y)
+        .setName('fixture-' + f.id);
+      image.setScale(sprite.width / image.frame.realWidth);
+      this.fixtureImages.set(f.id, image);
+      if (sprite.label)
+        this.addLabel(
+          f.x,
+          f.y,
+          sprite.label[0],
+          sprite.label[1],
+          sprite.labelOffset ?? -80,
+        );
       return;
     }
     const frame =
@@ -545,25 +650,30 @@ export class WorldScene extends Phaser.Scene {
           : f.kind === 'cottage'
             ? 2
             : 3;
-    this.add
-      .ellipse(
-        p.x + 5,
-        p.y,
-        frame === 0 ? 65 : 100,
-        frame === 0 ? 25 : 40,
-        0x11221a,
-        0.35,
-      )
-      .setDepth(p.y - 1);
+    const grounding = ATLAS_GROUNDING[frame];
+    const width = 512 * f.scale;
+    this.groundShadow(
+      p.x,
+      p.y,
+      width * grounding.shadow[0],
+      width * grounding.shadow[1],
+    );
     this.fixtureImages.set(
       f.id,
       this.add
         .image(p.x, p.y, 'painted', frame)
-        .setOrigin(0.5, frame === 1 ? 0.93 : 0.95)
+        .setOrigin(grounding.originX, grounding.originY)
         .setScale(f.scale)
-        .setDepth(p.y),
+        .setDepth(p.y)
+        .setName('fixture-' + f.id),
     );
   }
+  private worldLabels: {
+    x: number;
+    y: number;
+    name: Phaser.GameObjects.Text;
+    subtitle: Phaser.GameObjects.Text;
+  }[] = [];
   private addLabel(
     x: number,
     y: number,
@@ -572,27 +682,67 @@ export class WorldScene extends Phaser.Scene {
     offset: number,
   ) {
     const p = iso(x, y);
-    this.add
+    const heading = this.add
       .text(p.x, p.y + offset, name, {
         fontFamily: 'Georgia',
-        fontSize: '12px',
-        color: '#e2d6ac',
-        stroke: '#1d2c24',
-        strokeThickness: 4,
+        fontSize: '14px',
+        color: '#f3e8c9',
+        backgroundColor: '#16261feb',
+        padding: { x: 6, y: 4 },
         align: 'center',
       })
+      .setResolution(2)
       .setOrigin(0.5)
-      .setDepth(p.y + 500);
-    this.add
-      .text(p.x, p.y + offset + 16, subtitle, {
+      .setDepth(p.y + 500)
+      .setVisible(false);
+    const detail = this.add
+      .text(p.x, p.y + offset + 23, subtitle, {
         fontFamily: 'Arial',
-        fontSize: '10px',
-        color: '#b4c1a4',
-        stroke: '#1d2c24',
-        strokeThickness: 3,
+        fontSize: '12px',
+        color: '#d4dfbe',
+        backgroundColor: '#16261feb',
+        padding: { x: 5, y: 3 },
       })
+      .setResolution(2)
       .setOrigin(0.5)
-      .setDepth(p.y + 500);
+      .setDepth(p.y + 500)
+      .setVisible(false);
+    this.worldLabels.push({ x, y, name: heading, subtitle: detail });
+  }
+  private updateWorldLabels() {
+    const p = this.store.state.player;
+    const target = this.nearest();
+    const inverseZoom = 1 / this.cameras.main.zoom;
+    const visible: Phaser.Geom.Rectangle[] = [];
+    const nearby = [...this.worldLabels].sort(
+      (a, b) =>
+        Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y),
+    );
+    for (const label of nearby) {
+      label.name.setScale(inverseZoom);
+      label.subtitle.setScale(inverseZoom);
+      label.subtitle.y =
+        label.name.y +
+        (label.name.displayHeight + label.subtitle.displayHeight) / 2 +
+        2 * inverseZoom;
+      label.name.setVisible(false);
+      label.subtitle.setVisible(false);
+      const distance = Math.hypot(label.x - p.x, label.y - p.y);
+      if (distance > 4.5 || visible.length >= 3) continue;
+      const bounds = Phaser.Geom.Rectangle.Clone(label.name.getBounds());
+      Phaser.Geom.Rectangle.Inflate(bounds, 10 * inverseZoom, 20 * inverseZoom);
+      if (
+        visible.some((other) =>
+          Phaser.Geom.Intersects.RectangleToRectangle(bounds, other),
+        )
+      )
+        continue;
+      label.name.setVisible(true);
+      label.subtitle.setVisible(
+        !!target && Math.hypot(label.x - target.x, label.y - target.y) < 0.1,
+      );
+      visible.push(bounds);
+    }
   }
   private syncBuildings() {
     const s = this.store.state;
@@ -605,13 +755,21 @@ export class WorldScene extends Phaser.Scene {
       let obj = this.built.get(b.id);
       const p = iso(b.x, b.y);
       if (!obj) {
-        if (b.kind === 'cottage')
-          obj = this.add
-            .image(p.x, p.y, 'painted', 2)
+        if (b.kind === 'cottage') {
+          const grounding = ATLAS_GROUNDING[2];
+          const width = 512 * 0.35;
+          const shadow = this.groundShadow(
+            0,
+            0,
+            width * grounding.shadow[0],
+            width * grounding.shadow[1],
+          );
+          const cottage = this.add
+            .image(0, 0, 'painted', 2)
             .setScale(0.35)
-            .setOrigin(0.5, 0.95)
-            .setDepth(p.y);
-        else {
+            .setOrigin(grounding.originX, grounding.originY);
+          obj = this.add.container(p.x, p.y, [shadow, cottage]).setDepth(p.y);
+        } else {
           const g = this.add.graphics();
           if (b.kind === 'field') {
             this.poly(g, [0, -26, 52, 0, 0, 26, -52, 0], 0x5e462c);
@@ -638,11 +796,12 @@ export class WorldScene extends Phaser.Scene {
         }
         this.built.set(b.id, obj);
       }
-      obj.setPosition(p.x, p.y);
+      obj.setPosition(p.x, p.y).setDepth(p.y);
       obj.setAlpha(0.6 + b.condition * 0.004);
     }
   }
   beginBuild(kind: BuildingKind) {
+    this.resetMouseHands();
     this.building = kind;
   }
   private blockedAt(x: number, y: number, ignore?: string) {
@@ -655,7 +814,7 @@ export class WorldScene extends Phaser.Scene {
           distance({ x, y }, f) <
             (f.kind === 'tree'
               ? 0.36
-              : f.kind === 'rock' || f.kind === 'copper'
+              : f.kind === 'rock' || f.kind === 'iron'
                 ? 0.43
                 : f.kind === 'berries' || f.kind === 'herbs'
                   ? 0.22
@@ -684,9 +843,110 @@ export class WorldScene extends Phaser.Scene {
       ...this.store.state.buildings.map((b) => ({ ...b, type: b.kind })),
       { id: 'trader', kind: 'stall', type: 'trader', ...trader, scale: 1 },
       { id: 'grower', kind: 'cottage', type: 'grower', ...grower, scale: 1 },
+      ...(this.store.state.monster.hp <= 0 && !this.store.state.monster.looted
+        ? [
+            {
+              id: 'boar',
+              kind: 'boarRemains',
+              type: 'boarRemains',
+              ...this.boarPos,
+              scale: 1,
+            },
+          ]
+        : []),
     ]
       .filter((t) => distance(t, p) < 1.7)
       .sort((a, b) => distance(a, p) - distance(b, p))[0];
+  }
+  private gatherDuration(kind: Gatherable) {
+    const base =
+      kind === 'wood'
+        ? 5
+        : ['stone', 'copper', 'iron', 'tin'].includes(kind)
+          ? 7
+          : 2;
+    return base / toolFactor(this.store.state, kind);
+  }
+  private startGather(
+    target: { id: string; x: number; y: number },
+    kind: Gatherable,
+  ) {
+    if ((this.store.state.resources[target.id] ?? 0) > this.store.state.clock) {
+      this.ui.toast('This resource needs time to recover.');
+      return;
+    }
+    this.activeGather = {
+      id: target.id,
+      kind,
+      x: target.x,
+      y: target.y,
+      elapsed: 0,
+      duration: this.gatherDuration(kind),
+      startHp: this.store.state.player.hp,
+    };
+    this.ui.toast(
+      'Gathering ' +
+        (kind === 'wood' ? 'timber' : kind) +
+        '. Stay close to finish.',
+    );
+  }
+  private cancelGathering(message?: string) {
+    if (!this.activeGather) return;
+    this.activeGather = null;
+    this.gatherIndicator?.setVisible(false);
+    if (message) this.ui.toast(message);
+  }
+  private updateGathering(dt: number) {
+    const work = this.activeGather;
+    if (!work) return;
+    const s = this.store.state;
+    if (
+      distance(s.player, work) > 1.7 ||
+      s.player.hp < work.startHp ||
+      this.jumpTime > 0
+    ) {
+      this.cancelGathering('Gathering interrupted.');
+      return;
+    }
+    work.elapsed = Math.min(work.duration, work.elapsed + dt);
+    const p = iso(work.x, work.y);
+    const ratio = work.elapsed / work.duration;
+    this.gatherIndicator.setPosition(p.x, p.y - 62).setVisible(true);
+    this.gatherBar.clear();
+    this.gatherBar.fillStyle(0x172820, 0.9);
+    this.gatherBar.fillRoundedRect(-34, -4, 68, 8, 3);
+    this.gatherBar.fillStyle(0xd8bd6d, 1);
+    this.gatherBar.fillRoundedRect(-32, -2, 64 * ratio, 4, 2);
+    this.gatherLabel.setText(
+      (work.kind === 'wood' ? 'Gathering timber' : 'Gathering ' + work.kind) +
+        ' ' +
+        Math.ceil(Math.max(0, work.duration - work.elapsed)) +
+        's',
+    );
+    if (work.elapsed < work.duration) return;
+    const result = this.store.act({
+      type: 'gather',
+      kind: work.kind,
+      id: work.id,
+    });
+    this.activeGather = null;
+    this.gatherIndicator.setVisible(false);
+    if (!result.ok) return;
+    this.floatText(
+      work.x,
+      work.y,
+      '+ ' + (work.kind === 'wood' ? 'timber' : work.kind),
+      0xe2d197,
+    );
+    const image = this.fixtureImages.get(work.id);
+    if (image)
+      this.tweens.add({
+        targets: image,
+        angle: 3,
+        duration: 70,
+        yoyo: true,
+        repeat: 1,
+      });
   }
   interact() {
     if (this.ui.blocked || this.store.state.dead || this.building) return;
@@ -700,33 +960,11 @@ export class WorldScene extends Phaser.Scene {
       rock: 'stone',
       berries: 'berries',
       herbs: 'herbs',
-      copper: 'copper',
+      iron: 'iron',
     };
     const resource = resourceKinds[target.type];
-    if (resource) {
-      const r = this.store.act({
-        type: 'gather',
-        kind: resource,
-        id: target.id,
-      });
-      if (r.ok) {
-        this.floatText(
-          target.x,
-          target.y,
-          '+ ' + (resource === 'wood' ? 'timber' : resource),
-          0xe2d197,
-        );
-        const image = this.fixtureImages.get(target.id);
-        if (image)
-          this.tweens.add({
-            targets: image,
-            angle: 3,
-            duration: 70,
-            yoyo: true,
-            repeat: 1,
-          });
-      }
-    } else if (target.type === 'trader' || target.id === 'market')
+    if (resource) this.startGather(target, resource);
+    else if (target.type === 'trader' || target.id === 'market')
       this.ui.trade();
     else if (target.type === 'grower') {
       this.ui.toast(
@@ -739,8 +977,27 @@ export class WorldScene extends Phaser.Scene {
       else this.ui.toast('The boar is too close. Find safety before resting.');
     } else if (target.type === 'field')
       this.store.act({ type: 'harvest', id: target.id });
+    else if (target.type === 'boarRemains')
+      this.store.act({ type: 'harvestRemains', id: 'boar' });
+    else if (
+      ['forge', 'smelter', 'tanningRack', 'workbench', 'grindstone'].includes(
+        target.type,
+      )
+    )
+      this.ui.crafting(target.type);
     else if (target.type === 'ruin') this.ui.legacy();
-    else
+    else if (target.type === 'cottage') {
+      if (
+        this.store.state.buildings.some(
+          (b) => b.id === target.id && b.kind === 'cottage',
+        )
+      )
+        this.ui.storage(target.id);
+      else
+        this.ui.toast(
+          'This cottage belongs to villagers. Press B to build your own cottage for storage.',
+        );
+    } else
       this.ui.toast(
         target.type === 'forge'
           ? 'The hearth burns. Metalworking is part of your legacy.'
@@ -774,9 +1031,10 @@ export class WorldScene extends Phaser.Scene {
       distance(this.store.state.player, this.boarPos) > 4
     );
   }
-  private attack(magic: boolean) {
+  private attack(magic: boolean, hand: 'rightHand' | 'leftHand' = 'rightHand') {
     const s = this.store.state;
     if (this.cooldown > 0) return;
+    if (this.activeGather) this.cancelGathering('Gathering interrupted.');
     if (magic && s.player.mana < 15) {
       this.ui.toast('Not enough mana. It returns over time.');
       return;
@@ -785,6 +1043,8 @@ export class WorldScene extends Phaser.Scene {
       this.ui.toast('Catch your breath. Stamina is low.');
       return;
     }
+    const weaponDamage = attackDamage(s, hand);
+    if (!magic) wear(activeEquipment(s, hand), 0.8);
     this.cooldown = magic ? 0.6 : 0.35;
     const direction = this.movementAnimation.sample(
       0,
@@ -835,7 +1095,7 @@ export class WorldScene extends Phaser.Scene {
     ) {
       const damage = magic
         ? 20
-        : (s.axe ? 18 : 10) +
+        : weaponDamage +
           (s.race === 'orc' ? 4 : 0) +
           Math.floor(s.skills.combat / 30) * 2;
       this.boarHp -= damage;
@@ -869,8 +1129,11 @@ export class WorldScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05),
       s = this.store.state;
     const active = s.started && !this.ui.blocked && !s.dead;
+    if (!active || this.building) this.resetMouseHands();
+    if (!active && this.activeGather) this.cancelGathering();
     if (this.consume('escape')) {
-      if (this.building) {
+      if (this.activeGather) this.cancelGathering('Gathering canceled.');
+      else if (this.building) {
         this.building = null;
         this.preview.clear();
       } else if (this.ui.modal === 'start' || this.ui.modal === 'death') {
@@ -897,39 +1160,65 @@ export class WorldScene extends Phaser.Scene {
       s.player.stamina = clamp(s.player.stamina + dt * 15);
       if (this.consume('build')) this.ui.build();
       if (this.consume('legacy')) this.ui.legacy();
+      if (this.consume('inventory')) this.ui.inventory();
       if (this.consume('interact')) this.interact();
       if (
         this.consume('jump') &&
         this.jumpTime <= 0 &&
         s.player.stamina >= 15
       ) {
+        if (this.activeGather) this.cancelGathering('Gathering interrupted.');
         this.jumpTime = 0.65;
         s.player.stamina -= 15;
       }
       if (this.ui.blocked) return;
-      let sx = Number(this.keys.right.isDown) - Number(this.keys.left.isDown),
-        sy = Number(this.keys.down.isDown) - Number(this.keys.up.isDown);
+      let sx =
+          Number(this.keys.right.isDown || this.keys.arrowRight.isDown) -
+          Number(this.keys.left.isDown || this.keys.arrowLeft.isDown),
+        sy =
+          Number(this.keys.down.isDown || this.keys.arrowDown.isDown) -
+          Number(this.keys.up.isDown || this.keys.arrowUp.isDown);
       const len = Math.hypot(sx, sy);
       if (len) {
+        if (this.activeGather) this.cancelGathering('Gathering interrupted.');
         sx /= len;
         sy /= len;
         this.facing = { x: sx, y: sy };
       }
-      const guard = s.leftHand === 'shield' && this.keys.leftHand.isDown;
+      const rightTap = this.consume('rightHand');
+      const leftTap = this.consume('leftHand');
+      const shieldHand =
+        effectiveStat(activeEquipment(s, 'leftHand'), 'armor') > 0 &&
+        (this.mouseHands.leftHand || leftTap)
+          ? 'leftHand'
+          : effectiveStat(activeEquipment(s, 'rightHand'), 'armor') > 0 &&
+              (this.mouseHands.rightHand || rightTap)
+            ? 'rightHand'
+            : undefined;
+      const guard = !!shieldHand;
       if (guard) s.player.stamina = Math.max(0, s.player.stamina - dt * 5);
       const speed =
-          145 * (s.race === 'beastkin' ? 1.15 : 1) * (guard ? 0.6 : 1),
+          145 *
+          (s.race === 'beastkin' ? 1.15 : 1) *
+          carrySpeed(s) *
+          (guard ? 0.6 : 1),
         movement = uniso(sx * speed * dt, sy * speed * dt);
       const previous = iso(s.player.x, s.player.y);
       const nx = s.player.x + movement.x,
         ny = s.player.y + movement.y;
       if (!this.blockedAt(nx, s.player.y)) s.player.x = nx;
       if (!this.blockedAt(s.player.x, ny)) s.player.y = ny;
-      if (this.consume('rightHand') || this.keys.rightHand.isDown)
+      if (
+        rightTap ||
+        leftTap ||
+        this.mouseHands.rightHand ||
+        this.mouseHands.leftHand
+      )
+        this.aimAtPointer();
+      if ((rightTap || this.mouseHands.rightHand) && shieldHand !== 'rightHand')
         this.attack(s.rightHand === 'ember');
-      const leftTap = this.consume('leftHand');
-      if (s.leftHand === 'ember' && (leftTap || this.keys.leftHand.isDown))
-        this.attack(true);
+      if (shieldHand !== 'leftHand' && (leftTap || this.mouseHands.leftHand))
+        this.attack(s.leftHand === 'ember', 'leftHand');
       this.jumpTime = Math.max(0, this.jumpTime - dt);
       const jump = Math.sin((this.jumpTime / 0.65) * Math.PI) * 33,
         p = iso(s.player.x, s.player.y);
@@ -963,12 +1252,28 @@ export class WorldScene extends Phaser.Scene {
         Phaser.Math.Linear(current.x, p.x, 0.07),
         Phaser.Math.Linear(current.y, p.y - 20, 0.07),
       );
-      this.updateBoar(dt, guard);
+      this.updateBoar(dt, guard, shieldHand);
+      this.updateGathering(dt);
       this.updateWildlife(dt);
-      for (const [id, image] of this.fixtureImages)
-        image.setAlpha(
-          (this.store.state.resources[id] ?? 0) > s.clock ? 0.48 : 1,
-        );
+      const focus = this.nearest();
+      const focusedSprite =
+        focus && WORLD_SPRITES[focus.type as Fixture['kind']]
+          ? this.fixtureImages.get(focus.id)
+          : undefined;
+      const focusedBounds = focusedSprite?.getBounds();
+      for (const [id, image] of this.fixtureImages) {
+        const obscuresFocus =
+          id.startsWith('tree-') &&
+          focusedSprite &&
+          focusedBounds &&
+          image.depth >= focusedSprite.depth &&
+          Phaser.Geom.Intersects.RectangleToRectangle(
+            image.getBounds(),
+            focusedBounds,
+          );
+        const recoveredAlpha = (s.resources[id] ?? 0) > s.clock ? 0.48 : 1;
+        image.setAlpha(recoveredAlpha * (obscuresFocus ? 0.18 : 1));
+      }
       if (this.building) {
         const pointer = this.input.activePointer;
         pointer.updateWorldPoint(this.cameras.main);
@@ -986,8 +1291,16 @@ export class WorldScene extends Phaser.Scene {
         this.ui.context(
           '<kbd>CLICK</kbd> Place ' +
             this.building +
-            ' <span>· Escape cancels</span>',
+            ' <span>· Right-click / Escape cancels</span>',
         );
+      } else if (this.activeGather) {
+        const work = this.activeGather,
+          targetPoint = iso(work.x, work.y);
+        this.ui.context('<kbd>ESC</kbd> Cancel gathering');
+        this.focusRing
+          .setVisible(true)
+          .setPosition(targetPoint.x, targetPoint.y)
+          .setDepth(targetPoint.y - 1);
       } else {
         const target = this.nearest(),
           names: Record<string, string> = {
@@ -995,7 +1308,7 @@ export class WorldScene extends Phaser.Scene {
             rock: 'Gather stone',
             berries: 'Gather berries',
             herbs: 'Gather herbs',
-            copper: 'Gather copper',
+            iron: 'Mine iron ore',
             trader: 'Trade with Toren',
             grower: 'Talk to Mira',
             stall: 'Trade with Toren',
@@ -1003,9 +1316,30 @@ export class WorldScene extends Phaser.Scene {
             field: 'Harvest grain',
             ruin: 'Remember your legacy',
             cottage: 'Inspect cottage',
-            forge: 'Inspect copper hearth',
+            forge: 'Use forge',
+            smelter: 'Use smelter',
+            tanningRack: 'Use tanning rack',
+            workbench: 'Use workbench',
+            grindstone: 'Use grindstone',
+            boarRemains: 'Harvest boar remains',
           };
-        this.ui.context(target ? '<kbd>E</kbd> ' + names[target.type] : '');
+        const harvestReadyAt =
+          target?.type === 'field'
+            ? (this.store.state.resources['harvest:' + target.id] ?? 0)
+            : 0;
+        this.ui.context(
+          target
+            ? harvestReadyAt > s.clock
+              ? 'Grain growing · ' + Math.ceil(harvestReadyAt - s.clock) + 's'
+              : '<kbd>E</kbd> ' +
+                (target.type === 'cottage' &&
+                s.buildings.some(
+                  (b) => b.id === target.id && b.kind === 'cottage',
+                )
+                  ? 'Open cottage storage'
+                  : names[target.type])
+            : '',
+        );
         this.focusRing.setVisible(!!target);
         if (target) {
           const t = iso(target.x, target.y);
@@ -1016,6 +1350,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.hudTime > 0.2) {
         this.hudTime = 0;
         this.ui.render();
+        this.updateWorldLabels();
         this.drawMinimap();
       }
     } else {
@@ -1025,38 +1360,64 @@ export class WorldScene extends Phaser.Scene {
         this.cameras.main.centerOn(p.x, p.y - 20);
       }
     }
-    const fp = iso(10, 10);
+    const hearth = fixtures.find((f) => f.kind === 'camp')!;
+    const fp = iso(hearth.x, hearth.y);
     this.fire.clear();
-    this.fire.setDepth(fp.y + 1);
-    const flicker = Math.sin(_time * 0.009) * 2;
-    this.fire.fillStyle(0xffa747, 0.12);
-    this.fire.fillEllipse(fp.x, fp.y - 5, 80, 40);
-    this.poly(
-      this.fire,
-      [
-        fp.x - 8,
-        fp.y - 4,
-        fp.x - 3,
-        fp.y - 22 - flicker,
-        fp.x + 3,
-        fp.y - 13,
-        fp.x + 6,
-        fp.y - 26 + flicker,
-        fp.x + 10,
-        fp.y - 5,
-        fp.x,
-        fp.y,
-      ],
-      0xeb883a,
-      0.9,
-    );
-    this.poly(
-      this.fire,
-      [fp.x - 4, fp.y - 3, fp.x + 1, fp.y - 17, fp.x + 5, fp.y - 4],
-      0xf7d77e,
+    this.fire.setDepth(fp.y - 1);
+    // A soft flickering pool of light sits beneath the painted fire ring.
+    this.fire.fillStyle(0xffa747, 0.07 + Math.sin(_time * 0.009) * 0.02);
+    this.fire.fillEllipse(fp.x, fp.y, 86, 38);
+  }
+  private boarProtected(x: number, y: number) {
+    return (
+      (x >= 6 && x <= 20 && y >= 5 && y <= 16) ||
+      this.store.state.buildings.some((b) => distance({ x, y }, b) < 2)
     );
   }
-  private updateBoar(dt: number, guard: boolean) {
+  private boarCanOccupy(x: number, y: number) {
+    return (
+      distance({ x, y }, boarHome) <= 5 &&
+      !this.boarProtected(x, y) &&
+      !this.blockedAt(x, y)
+    );
+  }
+  private moveBoarToward(
+    target: { x: number; y: number },
+    speed: number,
+    dt: number,
+  ) {
+    const d = distance(this.boarPos, target);
+    if (d < 0.12) return false;
+    const step = Math.min(d, speed * dt);
+    const heading = Math.atan2(
+      target.y - this.boarPos.y,
+      target.x - this.boarPos.x,
+    );
+    // Try a small detour around trees and rocks without crossing their collision.
+    for (const turn of [
+      0,
+      Math.PI / 4,
+      -Math.PI / 4,
+      Math.PI / 2,
+      -Math.PI / 2,
+    ]) {
+      const x = this.boarPos.x + Math.cos(heading + turn) * step;
+      const y = this.boarPos.y + Math.sin(heading + turn) * step;
+      if (!this.boarCanOccupy(x, y)) continue;
+      const before = iso(this.boarPos.x, this.boarPos.y);
+      this.boarPos = { x, y };
+      const after = iso(x, y);
+      if (Math.abs(after.x - before.x) > 0.01)
+        this.boar.image.setFlipX(after.x > before.x);
+      return true;
+    }
+    return false;
+  }
+  private updateBoar(
+    dt: number,
+    guard: boolean,
+    shieldHand?: 'leftHand' | 'rightHand',
+  ) {
     const s = this.store.state;
     if (!this.boar.image.visible) {
       if (s.clock - s.monsterDefeatedAt >= 35) {
@@ -1064,9 +1425,50 @@ export class WorldScene extends Phaser.Scene {
         this.boarPos = { ...boarHome };
         this.boar.image.setVisible(true);
         this.boar.shadow.setVisible(true);
+        this.boarMood = 'idle';
+        this.boarWarn = 0;
+        this.boarAttack = 0;
+        this.boarWanderTime = 0;
+        s.monster.looted = false;
       } else return;
     }
-    const d = distance(s.player, this.boarPos);
+    const playerInTerritory =
+      distance(s.player, boarHome) < 5 &&
+      !this.boarProtected(s.player.x, s.player.y);
+    let d = distance(s.player, this.boarPos);
+    if (this.boarMood === 'chase' && (!playerInTerritory || d > 4.5)) {
+      this.boarMood = 'return';
+      this.boarWarn = 0;
+      this.boar.image.clearTint();
+    }
+    if (this.boarMood === 'return' && distance(this.boarPos, boarHome) < 0.2) {
+      this.boarMood = 'idle';
+      this.boarWanderTime = 2;
+      this.boarTarget = { ...boarHome };
+    }
+    if (this.boarMood === 'idle' && playerInTerritory && d < 3) {
+      this.boarMood = 'chase';
+      this.floatText(this.boarPos.x, this.boarPos.y, '!', 0xf9bd60);
+    }
+    let moved = false;
+    if (this.boarMood === 'return') {
+      moved = this.moveBoarToward(boarHome, 1.25, dt);
+    } else if (this.boarMood === 'chase') {
+      if (this.boarWarn <= 0 && d > 1)
+        moved = this.moveBoarToward(s.player, 1.35, dt);
+    } else {
+      this.boarWanderTime -= dt;
+      if (this.boarWanderTime <= 0) {
+        const angle = randomAt(Math.floor(s.clock), 73) * Math.PI * 2;
+        this.boarTarget = {
+          x: boarHome.x + Math.cos(angle) * 1.2,
+          y: boarHome.y + Math.sin(angle) * 1.2,
+        };
+        this.boarWanderTime = 5;
+      }
+      moved = this.moveBoarToward(this.boarTarget, 0.35, dt);
+    }
+    d = distance(s.player, this.boarPos);
     if (this.boarWarn > 0) {
       this.boarWarn -= dt;
       this.boar.image.setTint(0xe39468);
@@ -1074,44 +1476,38 @@ export class WorldScene extends Phaser.Scene {
         this.boar.image.clearTint();
         this.boarAttack = 1.6;
         if (d < 1.35 && this.jumpTime <= 0.1) {
-          const damage = guard && s.player.stamina > 8 ? 3 : 14;
-          this.store.act({ type: 'damage', amount: damage });
+          const hpBefore = this.store.state.player.hp;
+          const blocked = guard && s.player.stamina > 8;
+          this.store.act({ type: 'damage', amount: 14, blocked, shieldHand });
+          const damage = Math.ceil(hpBefore - this.store.state.player.hp);
           this.floatText(
             s.player.x,
             s.player.y,
-            guard ? 'Blocked' : '−' + damage,
+            blocked ? 'Blocked' : '−' + damage,
             guard ? 0xaed8cd : 0xec9f8f,
           );
           this.cameras.main.shake(80, 0.002);
         }
       }
-    } else if (d < 1.15 && this.boarAttack <= 0) {
+    } else if (this.boarMood === 'chase' && d < 1.15 && this.boarAttack <= 0) {
       this.boarWarn = 0.65;
       this.floatText(this.boarPos.x, this.boarPos.y, '!', 0xf9bd60);
-    } else {
-      const target =
-          d < 4.2 && distance(s.player, boarHome) < 6 ? s.player : boarHome,
-        length = distance(target, this.boarPos);
-      if (length > 0.85) {
-        const step = dt * (target === boarHome ? 0.65 : 1.15),
-          dx = ((target.x - this.boarPos.x) / length) * step,
-          dy = ((target.y - this.boarPos.y) / length) * step;
-        if (!this.blockedAt(this.boarPos.x + dx, this.boarPos.y + dy)) {
-          this.boarPos.x += dx;
-          this.boarPos.y += dy;
-        }
-      }
     }
     const p = iso(this.boarPos.x, this.boarPos.y);
     this.boar.image
-      .setPosition(p.x, p.y + Math.sin(s.clock * 8))
-      .setDepth(p.y)
-      .setFlipX(iso(s.player.x, s.player.y).x > p.x);
+      .setPosition(
+        p.x,
+        p.y + Math.sin(s.clock * (moved ? 14 : 4)) * (moved ? 2 : 0.5),
+      )
+      .setDepth(p.y);
+    if (this.boarMood === 'chase')
+      this.boar.image.setFlipX(iso(s.player.x, s.player.y).x > p.x);
     this.boar.shadow.setPosition(p.x, p.y).setDepth(p.y - 0.5);
-    s.monster = {
+    this.store.state.monster = {
       x: this.boarPos.x,
       y: this.boarPos.y,
       hp: Math.max(0, this.boarHp),
+      looted: s.monster.looted,
     };
   }
   private updateWildlife(dt: number) {
@@ -1200,8 +1596,8 @@ export class WorldScene extends Phaser.Scene {
             ? '#c77c8a'
             : f.kind === 'herbs'
               ? '#c2a8d0'
-              : f.kind === 'copper'
-                ? '#d49b68'
+              : f.kind === 'iron'
+                ? '#a6b0b5'
                 : '#c5b785';
       ctx.fillRect(p.x, p.y, 3, 3);
     }

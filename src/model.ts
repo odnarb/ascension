@@ -1,5 +1,39 @@
-import { LAND_MAX, MAP_SIZE, water } from './world';
-export const SAVE_KEY = 'ascension.save.v1';
+import { LAND_MAX, MAP_SIZE, water, boarHome } from './world';
+import { RESOURCES, type Resource } from './items';
+import {
+  armorMultiplier,
+  createEquipment,
+  equipmentAction,
+  gatheringTool,
+  wear,
+  validEquipmentState,
+  activeEquipment,
+  effectiveStat,
+  type EquipmentAction,
+  type EquipmentInstance,
+} from './equipment';
+import type { Slot } from './items';
+import {
+  possessionAction,
+  validStorageState,
+  type HouseStorage,
+  type PossessionAction,
+} from './possessions';
+export { RESOURCES, type Resource } from './items';
+export const SAVE_KEY = 'ascension.save.v6';
+export const SAVE_KEYS = [
+  SAVE_KEY,
+  'ascension.save.v5',
+  'ascension.save.v4',
+  'ascension.save.v3',
+  'ascension.save.v2',
+  'ascension.save.v1',
+] as const;
+export function findSaveKey() {
+  return SAVE_KEYS.find((key) => localStorage.getItem(key) !== null);
+}
+export const emptyInventory = () =>
+  Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;
 export const RACES = {
   human: {
     label: 'Human',
@@ -52,18 +86,14 @@ export const RACES = {
   },
 } as const;
 export type Race = keyof typeof RACES;
-export const RESOURCES = [
-  'wood',
-  'stone',
-  'grain',
-  'berries',
-  'herbs',
-  'copper',
-  'coin',
-] as const;
-export type Resource = (typeof RESOURCES)[number];
 export type Gatherable = Exclude<Resource, 'grain' | 'coin'>;
-export type Skill = 'gathering' | 'combat' | 'magic' | 'trade' | 'building';
+export type Skill =
+  | 'gathering'
+  | 'combat'
+  | 'magic'
+  | 'trade'
+  | 'building'
+  | 'crafting';
 export type Child = {
   name: string;
   sex: 'son' | 'daughter';
@@ -79,7 +109,7 @@ export type Building = {
   condition: number;
 };
 export type State = {
-  version: 1;
+  version: 6;
   started: boolean;
   race: Race;
   name: string;
@@ -92,6 +122,10 @@ export type State = {
   day: number;
   player: { x: number; y: number; hp: number; mana: number; stamina: number };
   inventory: Record<Resource, number>;
+  storage: HouseStorage;
+  equipment: EquipmentInstance[];
+  equipmentSlots: Partial<Record<Slot, string>>;
+  nextEquipmentId: number;
   xp: number;
   greatness: number;
   blessing: number;
@@ -119,23 +153,48 @@ export type State = {
   kills: number;
   trades: number;
   monsterDefeatedAt: number;
-  monster: { x: number; y: number; hp: number };
+  monster: { x: number; y: number; hp: number; looted: boolean };
   log: string[];
 };
+type TradeOffer = Exclude<Resource, 'coin'> | 'donate' | 'restitution';
+export const TRADE_RECEIPTS: Partial<Record<Resource, number>> = {
+  wood: 4,
+  stone: 4,
+  berries: 3,
+  herbs: 4,
+  copper: 6,
+  meat: 5,
+  hide: 9,
+  leatherSheet: 10,
+  leatherStrip: 3,
+  copperIngot: 14,
+};
 export type Action =
+  | EquipmentAction
+  | PossessionAction
   | { type: 'gather'; kind: Gatherable; id: string }
   | {
       type: 'trade';
-      offer: Gatherable | 'grain' | 'donate' | 'restitution';
+      offer: TradeOffer;
     }
   | { type: 'craft' }
   | { type: 'build'; kind: BuildingKind; x: number; y: number }
   | { type: 'harvest'; id: string }
+  | { type: 'harvestRemains'; id: 'boar' }
+  | {
+      type: 'process';
+      recipe: 'hideSheet' | 'hideStrips' | 'sheetStrips' | 'smeltCopper';
+    }
   | { type: 'kill' }
   | { type: 'year' }
   | { type: 'harmNpc'; name?: string }
   | { type: 'rest'; years: number }
-  | { type: 'damage'; amount: number }
+  | {
+      type: 'damage';
+      amount: number;
+      blocked?: boolean;
+      shieldHand?: 'leftHand' | 'rightHand';
+    }
   | { type: 'hand'; hand: 'left' | 'right'; item: 'shield' | 'axe' | 'ember' }
   | { type: 'succeed'; advance: boolean };
 export type Outcome = { state: State; ok: boolean; message: string };
@@ -143,7 +202,7 @@ export const clamp = (n: number, min = 0, max = 100) =>
   Math.min(max, Math.max(min, n));
 export function newGame(race: Race = 'human', name = 'Alden'): State {
   return {
-    version: 1,
+    version: 6,
     started: false,
     race,
     name: name.trim().slice(0, 24) || 'Alden',
@@ -161,19 +220,35 @@ export function newGame(race: Race = 'human', name = 'Alden'): State {
       mana: RACES[race].mana,
       stamina: 100,
     },
-    inventory: {
-      wood: 0,
-      stone: 3,
-      grain: 0,
-      berries: 0,
-      herbs: 0,
-      copper: 0,
-      coin: 0,
-    },
+    inventory: { ...emptyInventory(), stone: 3 },
+    storage: { inventory: emptyInventory(), equipment: [] },
+    equipment: [
+      {
+        uid: 'equipment-1',
+        itemId: 'rough-stone',
+        quality: 'Basic',
+        condition: 100,
+      },
+      {
+        uid: 'equipment-2',
+        itemId: 'woven-shield',
+        quality: 'Basic',
+        condition: 100,
+      },
+    ],
+    equipmentSlots: { rightHand: 'equipment-1', leftHand: 'equipment-2' },
+    nextEquipmentId: 3,
     xp: 0,
     greatness: 0,
     blessing: 0,
-    skills: { gathering: 0, combat: 0, magic: 0, trade: 0, building: 0 },
+    skills: {
+      gathering: 0,
+      combat: 0,
+      magic: 0,
+      trade: 0,
+      building: 0,
+      crafting: 0,
+    },
     axe: false,
     leftHand: 'shield',
     rightHand: 'axe',
@@ -187,7 +262,7 @@ export function newGame(race: Race = 'human', name = 'Alden'): State {
     kills: 0,
     trades: 0,
     monsterDefeatedAt: -9999,
-    monster: { x: 17, y: 13, hp: 50 },
+    monster: { ...boarHome, hp: 50, looted: false },
     log: ['You arrive at Ember Glen with a few stones and a name to make.'],
   };
 }
@@ -223,7 +298,7 @@ export function readiness(s: State) {
     },
     {
       label: 'Discover metalworking',
-      detail: 'Build a copper hearth',
+      detail: 'Build a forge',
       done: s.buildings.some((b) => b.kind === 'forge'),
     },
     {
@@ -276,6 +351,20 @@ export function applyAction(original: State, action: Action): Outcome {
   if (s.dead && action.type !== 'succeed')
     return fail('This life has ended. Choose a successor or load a save.');
   switch (action.type) {
+    case 'eat':
+    case 'transferStorage': {
+      const result = possessionAction(s, action);
+      return result.ok ? done(result.message) : fail(result.message);
+    }
+    case 'craftRecipe':
+    case 'equip':
+    case 'unequip':
+    case 'maintain': {
+      const result = equipmentAction(s, action);
+      if (!result.ok) return fail(result.message);
+      if (result.xp) earn(s, 'crafting', result.xp, 0);
+      return done(result.message);
+    }
     case 'gather': {
       if ((s.resources[action.id] ?? 0) > s.clock)
         return fail('This resource needs time to recover.');
@@ -285,7 +374,25 @@ export function applyAction(original: State, action: Action): Outcome {
         (action.kind === 'wood' && s.race === 'gnome')
           ? 1
           : 0);
+      if (
+        !RESOURCES.includes(action.kind) ||
+        [
+          'coin',
+          'grain',
+          'leatherSheet',
+          'leatherStrip',
+          'copperIngot',
+          'tinIngot',
+          'bronzeIngot',
+          'ironIngot',
+          'buildingFittings',
+          'healingPotion',
+          'manaPotion',
+        ].includes(action.kind)
+      )
+        return fail('That resource cannot be gathered.');
       s.inventory[action.kind] += amount;
+      wear(gatheringTool(s, action.kind), 1);
       s.resources[action.id] = s.clock + 20;
       earn(s, 'gathering', 3, 1);
       return done(
@@ -299,25 +406,19 @@ export function applyAction(original: State, action: Action): Outcome {
     case 'trade': {
       if (s.relations.trust <= 0 && action.offer !== 'restitution')
         return fail('Toren will not trade until you make amends.');
-      if (
-        action.offer === 'wood' ||
-        action.offer === 'stone' ||
-        action.offer === 'berries' ||
-        action.offer === 'herbs' ||
-        action.offer === 'copper'
-      ) {
-        if (s.inventory[action.offer] < 3)
-          return fail('You need 3 ' + action.offer + ' to trade.');
-        s.inventory[action.offer] -= 3;
-        const coins =
-          (action.offer === 'copper' ? 6 : action.offer === 'berries' ? 3 : 4) +
-          (s.race === 'halfling' ? 1 : 0);
+      const receipt = TRADE_RECEIPTS[action.offer as Resource];
+      if (receipt !== undefined) {
+        const item = action.offer as Resource;
+        if (s.inventory[item] < 3)
+          return fail('You need 3 ' + item + ' to trade.');
+        s.inventory[item] -= 3;
+        const coins = receipt + (s.race === 'halfling' ? 1 : 0);
         s.inventory.coin += coins;
         s.trades++;
         s.civ.prosperity = clamp(s.civ.prosperity + 2);
         s.relations.trust = clamp(s.relations.trust + 2);
-        earn(s, 'trade', 4, s.trades <= 8 ? 2 : 0);
-        return done('Sold 3 ' + action.offer + ' for ' + coins + ' coin.');
+        earn(s, 'trade', 4, 0);
+        return done('Sold 3 ' + item + ' for ' + coins + ' coin.');
       }
       if (action.offer === 'grain') {
         if (s.inventory.coin < 3)
@@ -333,7 +434,7 @@ export function applyAction(original: State, action: Action): Outcome {
         s.civ.food += 3;
         s.civ.organization = clamp(s.civ.organization + 5);
         s.relations.affection = clamp(s.relations.affection + 8);
-        earn(s, 'trade', 3, 4);
+        earn(s, 'trade', 3, 0);
         return done(
           'The village shares your harvest. Trust grows around the table.',
         );
@@ -345,15 +446,18 @@ export function applyAction(original: State, action: Action): Outcome {
       s.civ.organization = clamp(s.civ.organization + 15);
       return done('You make amends. Toren is willing to hear you again.');
     }
-    case 'craft':
-      if (s.axe) return fail('You already carry a crafted stone axe.');
-      if (s.inventory.wood < 3 || s.inventory.stone < 3)
-        return fail('A stone axe needs 3 timber and 3 stone.');
-      s.inventory.wood -= 3;
-      s.inventory.stone -= 3;
-      s.axe = true;
-      earn(s, 'building', 5, 3);
-      return done('Crafted a stone axe. Your strikes are stronger.');
+    case 'craft': {
+      const result = equipmentAction(s, {
+        type: 'craftRecipe',
+        recipeId: 'stone-axe',
+      });
+      if (!result.ok) return fail(result.message);
+      const item = s.equipment[s.equipment.length - 1];
+      s.equipmentSlots.rightHand = item.uid;
+      s.rightHand = 'axe';
+      earn(s, 'crafting', 5, 3);
+      return done('Crafted and equipped a stone axe.');
+    }
     case 'build': {
       if (s.buildings.some((b) => b.kind === action.kind))
         return fail('You have already built this improvement.');
@@ -383,14 +487,16 @@ export function applyAction(original: State, action: Action): Outcome {
         y: action.y,
         condition: 100,
       });
+      if (action.kind === 'field')
+        s.resources['harvest:' + action.kind] = s.clock + 25;
       s.civ.organization = clamp(s.civ.organization + 8);
       s.civ.prosperity = clamp(s.civ.prosperity + 5);
       earn(s, 'building', 8, action.kind === 'forge' ? 10 : 6);
       return done(
         action.kind === 'forge'
-          ? 'The copper hearth glows. Metalworking begins.'
+          ? 'The forge hearth glows. Metalworking begins.'
           : action.kind === 'field'
-            ? 'A field takes root. Return to gather its harvest.'
+            ? 'Seeds are planted. Return after the field grows.'
             : 'Your cottage stands. A place for the next generation.',
       );
     }
@@ -408,6 +514,22 @@ export function applyAction(original: State, action: Action): Outcome {
       earn(s, 'gathering', 4, 2);
       return done('Harvested 4 grain. The village stores 2 food.');
     }
+    case 'harvestRemains':
+      if (s.monster.hp > 0 || s.monster.looted)
+        return fail('There are no usable remains here.');
+      s.monster.looted = true;
+      s.inventory.meat += 3;
+      s.inventory.hide += 2;
+      earn(s, 'gathering', 2, 0);
+      return done('Harvested 3 meat and 2 hides from the boar.');
+    case 'process': {
+      const result = equipmentAction(s, {
+        type: 'craftRecipe',
+        recipeId: action.recipe,
+      });
+      if (!result.ok) return fail(result.message);
+      return done(result.message);
+    }
     case 'year':
       s.age = Math.min(100, s.age + 1);
       s.day++;
@@ -418,9 +540,10 @@ export function applyAction(original: State, action: Action): Outcome {
       if (s.age >= 100) {
         s.dead = true;
         s.deathReason = 'After a long life, your story becomes a legacy.';
-        return done('Your life ends at 100. Your legacy awaits.');
+        return done('Your life has ended. Your legacy awaits.');
       }
-      return done('Another year turns. You are now ' + s.age + '.');
+      family(s);
+      return { state: s, ok: true, message: '' };
     case 'kill':
       s.kills++;
       s.monsterDefeatedAt = s.clock;
@@ -455,30 +578,50 @@ export function applyAction(original: State, action: Action): Outcome {
       if (s.age >= 100) {
         s.dead = true;
         s.deathReason = 'After a long life, your story becomes a legacy.';
-        return done('Your life ends at 100. What will your family become?');
+        return done('Your life has ended. What will your family become?');
       }
       return done(
         years +
           ' peaceful year' +
           (years > 1 ? 's' : '') +
-          ' pass. You return rested, aged ' +
-          s.age +
-          '.',
+          ' pass. You return rested.',
       );
     }
     case 'damage':
-      s.player.hp = clamp(
-        s.player.hp - Math.max(0, action.amount),
-        0,
-        maxHp(s),
-      );
-      if (s.player.hp <= 0) {
-        s.dead = true;
-        s.deathReason = 'Your journey ended in the wilds.';
-        return done('Your life has ended. Your legacy may live on.');
+      if (!Number.isFinite(action.amount) || action.amount < 0)
+        return fail('Invalid damage.');
+      {
+        const shielding =
+          action.blocked &&
+          effectiveStat(
+            activeEquipment(s, action.shieldHand ?? 'leftHand'),
+            'armor',
+          ) > 0;
+        const amount =
+          action.amount * armorMultiplier(s) * (shielding ? 3 / 14 : 1);
+        if (amount > 0) {
+          for (const slot of [
+            'head',
+            'chest',
+            'hands',
+            'legs',
+            'feet',
+          ] as const)
+            wear(activeEquipment(s, slot), 0.5);
+          if (shielding)
+            wear(activeEquipment(s, action.shieldHand ?? 'leftHand'), 0.8);
+        }
+        s.player.hp = clamp(s.player.hp - amount, 0, maxHp(s));
+        if (s.player.hp <= 0) {
+          s.dead = true;
+          s.deathReason = 'Your journey ended in the wilds.';
+          return done('Your life has ended. Your legacy may live on.');
+        }
+        return { state: s, ok: true, message: '' };
       }
-      return { state: s, ok: true, message: '' };
     case 'hand':
+      if (!['shield', 'axe', 'ember'].includes(action.item))
+        return fail('Unknown hand action.');
       if (action.hand === 'left' && action.item !== 'axe')
         s.leftHand = action.item;
       else if (action.hand === 'right' && action.item !== 'shield')
@@ -508,18 +651,8 @@ export function applyAction(original: State, action: Action): Outcome {
       s.spouse = null;
       s.children = [];
       s.greatness = 0;
-      s.xp = 0;
-      s.skills = { gathering: 0, combat: 0, magic: 0, trade: 0, building: 0 };
+      // Skills, equipment and possessions remain in the family.
       s.player = { x: 10, y: 12, hp: maxHp(s), mana: maxMana(s), stamina: 100 };
-      s.inventory = {
-        wood: 0,
-        stone: 3,
-        grain: 0,
-        berries: 0,
-        herbs: 0,
-        copper: 0,
-        coin: Math.min(5, Math.floor(s.inventory.coin * 0.2)),
-      };
       if (action.advance) {
         s.era = 'bronze';
         s.day += 30;
@@ -535,7 +668,7 @@ export function applyAction(original: State, action: Action): Outcome {
       }
       s.resources = {};
       s.monsterDefeatedAt = s.clock;
-      s.monster = { x: 17, y: 13, hp: 50 };
+      s.monster = { ...boarHome, hp: 50, looted: false };
       s.log = [];
       return done(
         action.advance
@@ -558,7 +691,30 @@ export function parseSave(raw: string): State {
   }
   if (!s || typeof s !== 'object')
     throw new Error('This save is not a game state.');
+  const source = s as Record<string, unknown>;
+  if (![1, 2, 5, 6].includes(source.version as number))
+    throw new Error(
+      'Unsupported save version. Your existing save was not changed.',
+    );
+  const legacy = source.version === 1 || source.version === 2;
+  if (
+    legacy &&
+    ('equipment' in source ||
+      'equipmentSlots' in source ||
+      'storage' in source ||
+      'projects' in source)
+  )
+    throw new Error(
+      'This older save uses an unrecognized equipment or storage format. Your existing save was not changed.',
+    );
   const candidate = s as State;
+  if (source.version !== 6) {
+    if ('storage' in source)
+      throw new Error(
+        'This older save uses an unrecognized storage format. Your existing save was not changed.',
+      );
+    candidate.storage = { inventory: emptyInventory(), equipment: [] };
+  }
   const finite = (n: unknown, min = 0, max = 1e9) =>
     typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
   const obj = (n: unknown): n is Record<string, unknown> =>
@@ -566,13 +722,53 @@ export function parseSave(raw: string): State {
   const nums = (n: unknown, keys: string[], min = 0, max = 1e9) =>
     obj(n) && keys.every((k) => finite(n[k], min, max));
   // Version-one saves predating the expanded overworld lack these entries.
-  if (obj(candidate.inventory)) {
-    for (const key of ['berries', 'herbs', 'copper'] as const)
+  if (legacy && obj(candidate.inventory)) {
+    for (const key of [
+      'berries',
+      'herbs',
+      'copper',
+      'meat',
+      'hide',
+      'leatherSheet',
+      'leatherStrip',
+      'copperIngot',
+      'tin',
+      'iron',
+      'tinIngot',
+      'bronzeIngot',
+      'ironIngot',
+      'buildingFittings',
+      'healingPotion',
+      'manaPotion',
+    ] as const)
       if (!Object.hasOwn(candidate.inventory, key))
         candidate.inventory[key] = 0;
   }
+  if (legacy) {
+    if (obj(candidate.skills) && !Object.hasOwn(candidate.skills, 'crafting'))
+      candidate.skills.crafting = 0;
+    candidate.equipment = [];
+    candidate.equipmentSlots = {};
+    candidate.nextEquipmentId = 1;
+    if (typeof candidate.axe === 'boolean') {
+      const main = createEquipment(
+        candidate,
+        candidate.axe ? 'stone-axe' : 'rough-stone',
+      );
+      const shield = createEquipment(candidate, 'woven-shield');
+      candidate.equipmentSlots = { rightHand: main.uid, leftHand: shield.uid };
+    }
+    if (
+      source.version === 1 &&
+      obj(candidate.monster) &&
+      !Object.hasOwn(candidate.monster, 'looted')
+    )
+      candidate.monster.looted = candidate.monster.hp <= 0;
+  }
+  candidate.version = 6;
   if (
-    candidate.version !== 1 ||
+    !validEquipmentState(candidate) ||
+    !validStorageState(candidate) ||
     !(
       typeof candidate.race === 'string' && Object.hasOwn(RACES, candidate.race)
     ) ||
@@ -596,6 +792,7 @@ export function parseSave(raw: string): State {
     !nums(candidate.player, ['hp', 'mana', 'stamina'], 0, 1000) ||
     !nums(candidate.monster, ['x', 'y'], 0, MAP_SIZE) ||
     !nums(candidate.monster, ['hp'], 0, 50) ||
+    typeof candidate.monster.looted !== 'boolean' ||
     !nums(candidate.inventory, [...RESOURCES]) ||
     !nums(candidate.skills, [
       'gathering',
@@ -603,6 +800,7 @@ export function parseSave(raw: string): State {
       'magic',
       'trade',
       'building',
+      'crafting',
     ]) ||
     !nums(candidate.civ, ['prosperity', 'organization', 'food', 'safety']) ||
     !nums(
@@ -671,21 +869,54 @@ export class GameStore {
     this.emit();
   }
   save() {
+    let saved = false;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
+      const raw = JSON.stringify(this.state);
+      parseSave(raw);
+      const existing = localStorage.getItem(SAVE_KEY);
+      if (
+        existing &&
+        (JSON.parse(existing) as { version?: number }).version !== 6
+      )
+        throw new Error('Refusing to overwrite an unsupported save.');
+      localStorage.setItem(SAVE_KEY, raw);
+      saved = true;
       this.message = 'Your story is saved in this browser.';
     } catch {
       this.message =
         'Saving failed. Browser storage may be full or unavailable.';
     }
     this.emit();
+    return saved;
   }
   load() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const sourceKey = findSaveKey();
+      const raw = sourceKey ? localStorage.getItem(sourceKey) : null;
       if (!raw)
         throw new Error('There is no saved lineage in this browser yet.');
-      this.state = parseSave(raw);
+      const loaded = parseSave(raw);
+      if (
+        sourceKey === SAVE_KEY &&
+        (JSON.parse(raw) as { version?: number }).version !== 6
+      )
+        throw new Error(
+          'The current save has an unsupported schema. Your existing save was not changed.',
+        );
+      if (
+        sourceKey !== SAVE_KEY ||
+        (JSON.parse(raw) as { version: number }).version !== 6
+      ) {
+        const backupKey = sourceKey + '.backup.storage-v6';
+        const backup = localStorage.getItem(backupKey);
+        if (backup !== null && backup !== raw)
+          throw new Error(
+            'A different original backup already exists. Your save was not changed.',
+          );
+        if (backup === null) localStorage.setItem(backupKey, raw);
+        localStorage.setItem(SAVE_KEY, JSON.stringify(loaded));
+      }
+      this.state = loaded;
       this.message = 'Your saved story has been restored.';
       this.emit();
       return true;

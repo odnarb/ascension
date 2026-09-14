@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "started": true,
+  "race": "dwarf",
+  "name": "Saved Smith",
+  "age": 18,
+  "era": "stone",
+  "generation": 1,
+  "dead": false,
+  "deathReason": "",
+  "clock": 150,
+  "day": 1,
+  "player": {
+    "x": 15,
+    "y": 11,
+    "hp": 120,
+    "mana": 50,
+    "stamina": 100
+  },
+  "inventory": {
+    "wood": 37,
+    "stone": 3,
+    "grain": 0,
+    "berries": 0,
+    "herbs": 0,
+    "copper": 0,
+    "coin": 91
+  },
+  "xp": 0,
+  "greatness": 0,
+  "blessing": 0,
+  "skills": {
+    "gathering": 0,
+    "combat": 11,
+    "magic": 0,
+    "trade": 0,
+    "building": 27
+  },
+  "axe": true,
+  "leftHand": "shield",
+  "rightHand": "axe",
+  "spouse": "Mira",
+  "children": [
+    {
+      "name": "Rowan",
+      "sex": "son",
+      "age": 9,
+      "alive": true
+    }
+  ],
+  "history": [],
+  "civ": {
+    "prosperity": 25,
+    "organization": 40,
+    "food": 0,
+    "safety": 40
+  },
+  "relations": {
+    "affection": 10,
+    "trust": 15,
+    "respect": 5,
+    "fear": 0
+  },
+  "buildings": [
+    {
+      "id": "cottage",
+      "kind": "cottage",
+      "x": 7,
+      "y": 10,
+      "condition": 68
+    }
+  ],
+  "resources": {
+    "tree-1": 200
+  },
+  "kills": 0,
+  "trades": 0,
+  "monsterDefeatedAt": 149,
+  "monster": {
+    "x": 17,
+    "y": 13,
+    "hp": 0
+  },
+  "log": ["You arrive at Ember Glen with a few stones and a name to make."]
+}

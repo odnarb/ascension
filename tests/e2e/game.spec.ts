@@ -1,3 +1,4 @@
+import { handDown, handClick } from './controls-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { newGame, applyAction, SAVE_KEY, type State } from '../../src/model';
 import { fixtures } from '../../src/world';
@@ -7,8 +8,16 @@ async function seed(page: Page, state: State) {
     { key: SAVE_KEY, value: JSON.stringify(state) },
   );
   await page.goto('/');
-  await page.getByRole('button', { name: 'Continue saved lineage' }).click();
   await expect(page.locator('#hud')).toBeVisible();
+}
+async function resourceCount(page: Page, resource: string): Promise<number> {
+  return page.evaluate(async (resource) => {
+    const entry = (
+      document.querySelector('script[src*="/src/main.ts"]') as HTMLScriptElement
+    ).src;
+    const { game } = await import(/* @vite-ignore */ entry);
+    return game.scene.getScene('world').store.state.inventory[resource];
+  }, resource);
 }
 async function save(page: Page) {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -18,7 +27,7 @@ async function save(page: Page) {
   ) as Promise<State>;
 }
 
-for (const kind of ['berries', 'herbs', 'copper'] as const) {
+for (const kind of ['berries', 'herbs', 'iron'] as const) {
   test(`expanded overworld: gather and reload ${kind}`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -28,16 +37,20 @@ for (const kind of ['berries', 'herbs', 'copper'] as const) {
     s.player.x = f.x - 0.9;
     s.player.y = f.y;
     await seed(page, s);
-    await expect(page.locator('#context')).toContainText('Gather ' + kind);
+    await expect(page.locator('#context')).toContainText(
+      kind === 'iron' ? 'Mine iron ore' : 'Gather ' + kind,
+    );
     await page.keyboard.press('E');
-    await expect(page.locator('#res-' + kind)).toHaveText('3');
+    await expect.poll(() => resourceCount(page, kind)).toBe(0);
+    await page.waitForTimeout(kind === 'iron' ? 7200 : 2200);
+    await expect.poll(() => resourceCount(page, kind)).toBe(3);
     await page.keyboard.press('E');
-    await expect(page.locator('#res-' + kind)).toHaveText('3');
+    await expect.poll(() => resourceCount(page, kind)).toBe(3);
     const saved = await save(page);
     expect(saved.resources[f.id]).toBeGreaterThan(saved.clock);
     await page.getByRole('button', { name: 'Open game menu' }).click();
     await page.getByRole('button', { name: 'Load game', exact: true }).click();
-    await expect(page.locator('#res-' + kind)).toHaveText('3');
+    await expect.poll(() => resourceCount(page, kind)).toBe(3);
     expect(errors).toEqual([]);
   });
 }
@@ -51,10 +64,10 @@ test('expanded overworld: Toren buys new resources', async ({ page }) => {
   await seed(page, s);
   await page.keyboard.press('E');
   for (const kind of ['berries', 'herbs', 'copper']) {
-    await page.getByRole('button', { name: 'Sell 3 ' + kind }).click();
-    await expect(page.locator('#res-' + kind)).toHaveText('0');
+    await page.locator('[data-offer="' + kind + '"]').click();
+    await expect.poll(() => resourceCount(page, kind)).toBe(0);
   }
-  await expect(page.locator('#res-coin')).toHaveText('13');
+  await expect.poll(() => resourceCount(page, 'coin')).toBe(13);
 });
 
 test('expanded overworld: six wildlife sprites flee and freeze while paused', async ({
@@ -108,7 +121,7 @@ test('new lineage, movement, jumping, saving and loading', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'A life begins.' }),
+    page.getByRole('heading', { name: 'Make this life your own.' }),
   ).toBeVisible();
   await page.screenshot({
     path: 'test-results/ascension-start.jpg',
@@ -116,7 +129,7 @@ test('new lineage, movement, jumping, saving and loading', async ({ page }) => {
     quality: 70,
   });
   await page.locator('#lineage-name').fill('Mara Stone');
-  await page.getByRole('button', { name: 'Dwarf', exact: true }).click();
+  await expect(page.locator('[data-race]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Begin your story' }).click();
   await expect(page.locator('#character-name')).toHaveText('Mara Stone');
   await page.waitForTimeout(700);
@@ -153,23 +166,32 @@ test('gather, trade, craft and place a field through game UI', async ({
   s.started = true;
   s.player.x = 7.1;
   s.player.y = 13;
-  s.inventory = { ...s.inventory, wood: 15, stone: 12, grain: 3, coin: 10 };
+  s.inventory = {
+    ...s.inventory,
+    wood: 15,
+    stone: 12,
+    grain: 3,
+    coin: 10,
+    leatherStrip: 1,
+  };
   await seed(page, s);
   await page.keyboard.press('E');
-  await expect(page.locator('#res-stone')).toHaveText('15');
+  await expect.poll(() => resourceCount(page, 'stone')).toBe(12);
+  await page.waitForTimeout(7200);
+  await expect.poll(() => resourceCount(page, 'stone')).toBe(15);
   await page.keyboard.press('B');
-  await page.getByRole('button', { name: 'Stone axe' }).click();
+  await page.locator('#craft-axe').click();
   await expect(page.locator('#craft-axe')).toBeDisabled();
-  await page.getByRole('button', { name: 'Grain field' }).click();
+  await page.locator('[data-build=field]').click();
   await page
     .locator('#game-canvas canvas')
     .click({ position: { x: 760, y: 530 } });
   await page.waitForTimeout(400);
   const built = await save(page);
   expect(built.buildings.some((b) => b.kind === 'field')).toBe(true);
-  await page.getByRole('button', { name: 'View your legacy' }).click();
+  await page.locator('.top-actions [data-command=legacy]').click();
   await expect(
-    page.getByRole('heading', { name: 'Your family, your world' }),
+    page.getByRole('heading', { name: 'Your field journal' }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
 });
@@ -186,11 +208,11 @@ test('trade transaction and trust consequences are reflected in the UI', async (
     page.getByRole('heading', { name: 'A fair exchange' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Sell 3 timber' }).click();
-  await expect(page.locator('#res-coin')).toHaveText('4');
+  await expect.poll(() => resourceCount(page, 'coin')).toBe(4);
   await page.getByRole('button', { name: 'Buy 3 grain' }).click();
-  await expect(page.locator('#res-grain')).toHaveText('3');
+  await expect.poll(() => resourceCount(page, 'grain')).toBe(3);
   await page.getByRole('button', { name: 'Share 3 grain' }).click();
-  await page.getByRole('button', { name: 'Close dialog' }).click();
+  await page.keyboard.press('Escape');
   const result = await save(page);
   expect(result.civ.food).toBe(3);
   expect(result.relations.affection).toBeGreaterThan(s.relations.affection);
@@ -235,30 +257,44 @@ test('guarding mitigates damage, magic uses mana, and weapon attacks defeat mons
   const s = newGame();
   s.started = true;
   s.axe = true;
-  s.player.x = 15.9;
-  s.player.y = 13;
+  s.equipment[0].itemId = 'stone-axe';
+  s.player.x = 20.9;
+  s.player.y = 18;
+  s.monster = { x: 22, y: 18, hp: 50, looted: false };
   await seed(page, s);
-  await page.keyboard.down('D');
+  await handDown(page, 'left');
   await expect(page.locator('#health-value')).not.toHaveText('100 / 100', {
     timeout: 10000,
   });
-  await page.keyboard.up('D');
+  await page.mouse.up({ button: 'left' });
   const guarded = await save(page);
   expect(guarded.player.hp).toBeGreaterThan(90);
   expect(guarded.player.hp).toBeLessThan(100);
   await page.locator('[data-command="right"]').click();
-  await page.keyboard.press('F');
+  await handClick(page, 'right');
   await page.waitForTimeout(180);
   const magic = await save(page);
   expect(magic.player.mana).toBeLessThan(60);
   expect(magic.skills.magic).toBeGreaterThan(0);
   expect(magic.monster.hp).toBeLessThan(50);
   await page.locator('[data-command="right"]').click();
-  await page.keyboard.down('F');
+  await handDown(page, 'right');
   await expect
-    .poll(async () => (await save(page)).kills, { timeout: 10000 })
+    .poll(
+      async () =>
+        page.evaluate(async () => {
+          const entry = (
+            document.querySelector(
+              'script[src*="/src/main.ts"]',
+            ) as HTMLScriptElement
+          ).src;
+          const { game } = await import(/* @vite-ignore */ entry);
+          return game.scene.getScene('world').store.state.kills;
+        }),
+      { timeout: 10000 },
+    )
     .toBe(1);
-  await page.keyboard.up('F');
+  await page.mouse.up({ button: 'right' });
   const won = await save(page);
   expect(won.kills).toBe(1);
   expect(won.skills.combat).toBeGreaterThan(0);
@@ -272,17 +308,21 @@ test('attacking a villager blocks trade until restitution', async ({
   s.player.y = 10;
   s.inventory.coin = 10;
   await seed(page, s);
-  await page.keyboard.press('F');
+  await handClick(page, 'right');
   await page.waitForTimeout(180);
   await page.keyboard.press('E');
   await expect(
     page.getByRole('heading', { name: 'A fair exchange' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Buy 3 grain' }).click();
-  await expect(page.locator('#toast')).toContainText('will not trade');
+  await expect(
+    page.getByRole('button', { name: 'Buy 3 grain' }),
+  ).toBeDisabled();
+  await expect(page.locator('.merchant-banner')).toContainText(
+    'Make things right',
+  );
   await page.getByRole('button', { name: 'Make amends' }).click();
   await page.getByRole('button', { name: 'Buy 3 grain' }).click();
-  await expect(page.locator('#res-grain')).toHaveText('3');
+  await expect.poll(() => resourceCount(page, 'grain')).toBe(3);
 });
 test('a family with no heir can start another lineage after death', async ({
   page,
@@ -311,9 +351,9 @@ test('corrupted saves leave the creation screen available with an explanation', 
     SAVE_KEY,
   );
   await page.goto('/');
-  await page.getByRole('button', { name: 'Continue saved lineage' }).click();
+  await page.getByRole('button', { name: 'Continue saved game' }).click();
   await expect(
-    page.getByRole('heading', { name: 'A life begins.' }),
+    page.getByRole('heading', { name: 'Make this life your own.' }),
   ).toBeVisible();
   await expect(page.locator('#toast')).toContainText('not valid JSON');
 });
@@ -394,7 +434,7 @@ test('melee and both casting hands play combat poses then return to movement', a
       const hero = game.scene.getScene('world').children.getByName('hero');
       return { texture: hero.texture.key, frame: Number(hero.frame.name) };
     });
-  await page.keyboard.down('F');
+  await handDown(page, 'right');
   await expect
     .poll(async () => (await pose()).texture)
     .toBe('adventurer-combat');
@@ -404,13 +444,13 @@ test('melee and both casting hands play combat poses then return to movement', a
     type: 'jpeg',
     quality: 75,
   });
-  await page.keyboard.up('F');
+  await page.mouse.up({ button: 'right' });
   await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
   await page.locator('[data-command="right"]').click();
-  await page.keyboard.down('F');
+  await handDown(page, 'right');
   await expect.poll(async () => (await pose()).frame).toBeGreaterThanOrEqual(8);
   expect((await pose()).texture).toBe('adventurer-combat');
-  await page.keyboard.up('F');
+  await page.mouse.up({ button: 'right' });
   await page.screenshot({
     path: 'test-results/ascension-casting.jpg',
     type: 'jpeg',
@@ -418,12 +458,12 @@ test('melee and both casting hands play combat poses then return to movement', a
   });
   await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
   await page.locator('[data-command="left"]').click();
-  await page.keyboard.down('D');
+  await handDown(page, 'left');
   await expect
     .poll(async () => (await pose()).texture)
     .toBe('adventurer-combat');
   expect((await pose()).frame).toBeGreaterThanOrEqual(8);
-  await page.keyboard.up('D');
+  await page.mouse.up({ button: 'left' });
   await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
 });
 
@@ -463,7 +503,7 @@ test('two distinct villager skins render and Mira gives advice with village cons
     type: 'jpeg',
     quality: 80,
   });
-  await page.keyboard.press('F');
+  await handClick(page, 'right');
   await expect(page.locator('#toast')).toContainText('Mira recoils');
   await page.keyboard.press('E');
   await expect(page.locator('#toast')).toContainText('Make amends with Toren');

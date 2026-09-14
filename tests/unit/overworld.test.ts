@@ -77,6 +77,11 @@ describe('expanded overworld', () => {
 
   it('loads existing saves with empty new resource entries and rejects corrupt new values', () => {
     const old = JSON.parse(JSON.stringify(newGame()));
+    old.version = 1;
+    delete old.storage;
+    delete old.equipment;
+    delete old.equipmentSlots;
+    delete old.nextEquipmentId;
     delete old.inventory.berries;
     delete old.inventory.herbs;
     delete old.inventory.copper;
