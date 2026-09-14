@@ -49,9 +49,9 @@ export const WORLD_SPRITES: Partial<Record<Fixture['kind'], WorldSprite>> = {
     labelOffset: -115,
   },
   workbench: {
-    file: 'workbench-isometric',
+    file: 'workbench-refined',
     width: 100,
-    originY: 0.72,
+    originY: 0.73,
     groundShadow: [78, 38],
     label: ['WORKBENCH', 'Armor care'],
     labelOffset: -110,
