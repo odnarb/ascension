@@ -4,7 +4,39 @@
 
 ## Current checkout boundary
 
-**September 24 complete POC:** current state is **version 8** under
+**September 24 map continuation:** current state is **version 9**, with
+**world revision 2**, under `ascension.save.v9`; encounter checkpoints use
+`ascension.checkpoint.v9`. [Map scope and critique](map-layout.md) owns this
+bounded expansion and its evidence. The v8 delivery below is historical.
+
+Discovery checks v9 through v1 keys in descending order. Recognized local
+v8/v7/v6/v5/v2/v1 schemas receive explicit conversion; a key suffix alone does
+not establish support. Before activation, preserve the exact source text at
+`<source-key>.backup.world-v9`, retain the original key and validate the result.
+Current v9/world-revision-2 loads are no-ops. Unknown schemas/world revisions,
+invalid newest saves and backup/commit failures block activation without
+falling back to an older story. Saving also validates an existing current main
+save before overwriting it; damaged data stays intact.
+
+The world upgrade validates original 30×30 coordinates before relocation.
+It preserves building IDs, condition, contents, possessions, resource IDs and
+deadlines, family and campaign progress. Decorative scenery yields to player
+parcels; only obstructed parcels move to deterministic nearby valid ground.
+Regional-boss positions and ordinary boar/remains follow their relocated
+habitats without resetting damage or loot. Safe overworld player and home-return
+positions stay unchanged; blocked positions receive safe connected destinations.
+Arena/refuge player coordinates remain local to those encounters. Necessary
+relocations are recorded once in history. Reload does not repeat them.
+
+Recognized v8/v7 checkpoints use the same exact-backup conversion on explicit
+retry, subject to the living-character, journey-identity and completed-milestone
+guards described below. The mandatory life summary exposes **Save** so a failed
+write can be retried before descendant confirmation without applying upkeep twice.
+The frozen `tests/fixtures/save-v8.json` covers the pre-expansion layout.
+
+## Previous local version 8
+
+**September 24 complete POC, before map expansion:** state was **version 8** under
 `ascension.save.v8`, with encounter checkpoints under `ascension.checkpoint.v8`.
 The additive journey record stores current encounter, frozen upkeep preview,
 resumable life summary, archived households, community reputation, AI objectives,
@@ -39,8 +71,9 @@ is durable until saving succeeds. Explicit regular-save loading still restores
 that snapshot rather than merging history.
 
 The earlier regional-only v7 release used `.backup.campaign-v7`. The v6 history
-below and recovered-format targets do not override current v8 discovery or its
-backup suffix. Unverified recovered layouts are still unsupported.
+below and recovered-format targets did not override v8 discovery or its backup
+suffix. The current v9 continuation above now supersedes this release boundary.
+Unverified recovered layouts are still unsupported.
 
 ## Previous local version 6
 

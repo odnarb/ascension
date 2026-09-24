@@ -6,6 +6,14 @@ This supersedes D009's regional-only delivery boundary, not the story's rules.
 The [decision register](decisions/README.md) distinguishes the user's scope from
 the assistant's provisional implementation choices below.
 
+The subsequent [map continuation](map-layout.md) expands the overworld and adds
+save version 9/world revision 2. The v8 decisions and test results below describe
+the original POC delivery; current save behavior is owned by
+[save compatibility](save-compatibility.md). The continuation also adds a Save
+retry inside the mandatory life summary and clarifies that building a personal
+forge adds the player's own workshop capacity in a civilization where ironworking
+already exists.
+
 ## First-pass decisions
 
 | ID   | Date       | Origin                                     | Decision / explanation                                                                                                                                      |

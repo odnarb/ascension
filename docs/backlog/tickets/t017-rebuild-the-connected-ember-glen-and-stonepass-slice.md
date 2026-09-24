@@ -8,7 +8,11 @@
 
 ## Current boundary
 
-The live map has the small village/craft yard; the recovered larger human region and canyon are not implemented.
+The [September 24 continuation](../../map-layout.md) expands the live village and
+resource/campaign routes to 45×40 tiles using existing assets. It advances the
+street-plan and access portion of this ticket. The recovered larger human region,
+Stonepass canyon, stairs and gate remain unimplemented; this bounded map change
+does not close their asset/terrain gates or the whole ticket.
 
 ## Implementation scope
 

@@ -12,6 +12,13 @@ Do not revise the master as a side effect of equipment, terrain, animation, or s
 
 ## Current checkout status
 
+**September 24 map continuation:** the home map is 45×40 tiles with connected
+village, gathering and campaign routes. Save version 9/world revision 2 migrates
+supported older local layouts while preserving holdings and progress. See
+[map scope and critique](map-layout.md) and [current save rules](save-compatibility.md).
+Recovered Stonepass, height/chunk terrain and broader regional production remain
+deferred. The historical 30×30 and v8 references below predate this continuation.
+
 **September 24 complete POC:** the [campaign implementation](campaign-poc.md)
 now covers regional liberation, three age guardians, resumable descendant
 handoffs/upkeep, AI, authored restitution, ascension, finite pursuit and final

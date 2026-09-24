@@ -28,7 +28,11 @@ function at(s: State, kind: 'smelter' | 'forge' | 'workbench') {
 describe('opening iron progression', () => {
   it('replaces the three copper deposits while retaining depletion identities', () => {
     const deposits = fixtures.filter((f) => f.kind === 'iron');
-    expect(deposits.map(({ id }) => id)).toEqual(['copper-6', 'copper-7', 'copper-8']);
+    expect(deposits.map(({ id }) => id)).toEqual([
+      'copper-6',
+      'copper-7',
+      'copper-8',
+    ]);
     expect(fixtures.some((f) => (f.kind as string) === 'copper')).toBe(false);
     let s = newGame();
     s.inventory.copper = 9;

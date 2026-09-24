@@ -76,7 +76,7 @@ async function bossView(page: Page) {
       distance: Math.hypot(boss.x - player.x, boss.y - player.y),
       cooldown: scene.cooldown,
       visible: scene.regionalBoss.image.visible,
-      routeBlocked: scene.blockedAt(9.5, 26),
+      routeBlocked: scene.blockedAt(12, 35.2),
     };
   });
 }

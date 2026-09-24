@@ -192,12 +192,26 @@ test('gather, trade, craft and place a field through game UI', async ({
     const { game } = await import(/* @vite-ignore */ entry);
     const scene = game.scene.getScene('world');
     const camera = scene.cameras.main;
-    const point = camera.matrix.transformPoint(
-      -240 - camera.scrollX,
-      440 - camera.scrollY,
-    );
     const rect = game.canvas.getBoundingClientRect();
-    return { x: rect.left + point.x, y: rect.top + point.y };
+    const p = scene.store.state.player;
+    const sites = [];
+    for (let x = Math.ceil(p.x - 4); x <= p.x + 4; x++)
+      for (let y = Math.ceil(p.y - 4); y <= p.y + 4; y++) {
+        if (!scene.validSite(x, y)) continue;
+        const point = camera.matrix.transformPoint(
+          (x - y) * 40 - camera.scrollX,
+          (x + y) * 20 - camera.scrollY,
+        );
+        if (point.x > 300 && point.x < 1100 && point.y > 340 && point.y < 650)
+          sites.push({
+            x: rect.left + point.x,
+            y: rect.top + point.y,
+            distance: Math.hypot(p.x - x, p.y - y),
+          });
+      }
+    sites.sort((a, b) => a.distance - b.distance);
+    if (!sites[0]) throw new Error('No visible legal field site');
+    return sites[0];
   });
   await page.mouse.click(fieldPoint.x, fieldPoint.y);
   await page.waitForTimeout(400);

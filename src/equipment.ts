@@ -131,7 +131,9 @@ export function stationAvailable(s: EquipmentState, station: Station) {
     station === 'hand' ||
     fixtures.some((f) => f.kind === station && distance(s.player, f) < 1.7) ||
     (station === 'forge' &&
-      !!s.buildings?.some((b) => b.kind === 'forge' && distance(s.player, b) < 1.7))
+      !!s.buildings?.some(
+        (b) => b.kind === 'forge' && distance(s.player, b) < 1.7,
+      ))
   );
 }
 // Opening access is limited to the currently obtainable material set.

@@ -30,8 +30,8 @@ test('build a cottage, store resources and equipped gear, then withdraw after re
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const s = newGame();
-  s.player.x = 7.1;
-  s.player.y = 13;
+  s.player.x = 21;
+  s.player.y = 32;
   s.inventory.wood = 20;
   s.inventory.stone = 12;
   s.equipment[0].quality = 'Superior';
@@ -39,9 +39,20 @@ test('build a cottage, store resources and equipped gear, then withdraw after re
   await seed(page, s);
   await page.keyboard.press('B');
   await page.locator('[data-build=cottage]').click();
-  await page
-    .locator('#game-canvas canvas')
-    .click({ position: { x: 760, y: 530 } });
+  const site = await page.evaluate(async () => {
+    const entry = (
+      document.querySelector('script[src*="/src/main.ts"]') as HTMLScriptElement
+    ).src;
+    const { game } = await import(/* @vite-ignore */ entry);
+    const camera = game.scene.getScene('world').cameras.main;
+    const rect = game.canvas.getBoundingClientRect();
+    const point = camera.matrix.transformPoint(
+      (23 - 33) * 40 - camera.scrollX,
+      (23 + 33) * 20 - camera.scrollY,
+    );
+    return { x: rect.left + point.x, y: rect.top + point.y };
+  });
+  await page.mouse.click(site.x, site.y);
   await expect.poll(async () => (await state(page)).buildings.length).toBe(1);
   expect((await state(page)).inventory.coin).toBe(0);
   await page.evaluate(async () => {
@@ -158,8 +169,8 @@ test('village cottage explains ownership instead of opening personal storage', a
   page,
 }) => {
   const s = newGame();
-  s.player.x = 7.2;
-  s.player.y = 7;
+  s.player.x = 13.2;
+  s.player.y = 12;
   await seed(page, s);
   await page.keyboard.press('E');
   await expect(page.locator('#toast')).toContainText('belongs to villagers');

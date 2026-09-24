@@ -4,6 +4,11 @@
 
 ## Current checkout: missing implementation and assets
 
+**September 24 map continuation:** the bounded 45×40 overworld and save version
+9/world revision 2 are described in [map scope and critique](map-layout.md).
+That review owns the remaining actionable findings and its final score; the
+older v8 and 30×30 evidence below must not be treated as current validation.
+
 **September 24 complete POC:** the full mechanical campaign path, continuity,
 restitution, ascension, pursuit and restoration are implemented, together with
 v8 persistence and the 20:1 active calendar. See [scope and evidence](campaign-poc.md).

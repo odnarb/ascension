@@ -45,3 +45,15 @@ For the September 24 complete POC's actual results and exact commands, see
 [campaign validation](campaign-poc.md#evidence--2026-09-24). The full-run browser
 test uses prepared possessions but earns its victories through player inputs;
 it does not substitute for a future fresh-character balance playtest.
+
+## Expanded-world coverage
+
+The [map continuation](map-layout.md#preservation-and-validation) owns its actual
+run results and critique scores. Unit checks cover rectangular bounds, connected
+interaction frontages, shared construction rules, stable resource identities,
+world-revision conversion and exact-backup/failure behavior. Large checks cover
+travel to moved services and campaign entrances, occupied-parcel continuity,
+reload in the expanded area and Save retry from the mandatory life summary.
+These are local tests; this expansion introduces no remote service or dedicated
+medium suite. Earlier campaign test counts remain historical evidence, not proof
+that a new map revision passed.

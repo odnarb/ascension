@@ -16,6 +16,12 @@ import {
   type State,
 } from '../../src/model';
 import v6 from '../fixtures/save-v6.json';
+import {
+  boarHome,
+  WORKS_SITE,
+  WOODLAND_BOSS_HOME,
+  staticPlacementBlocked,
+} from '../../src/world';
 
 function inArena() {
   const s = newGame();
@@ -133,10 +139,7 @@ describe('regional campaign rules', () => {
     const s = newGame();
     s.inventory.wood = 100;
     s.inventory.stone = 100;
-    for (const [x, y] of [
-      [9, 23],
-      [9, 26],
-    ])
+    for (const { x, y } of [WOODLAND_BOSS_HOME, WORKS_SITE])
       expect(
         applyAction(s, { type: 'build', kind: 'cottage', x, y }).state,
       ).toBe(s);
@@ -205,7 +208,21 @@ describe('campaign version 7 persistence', () => {
     const raw = JSON.stringify(v6, null, 2);
     const s = parseSave(raw);
     for (const [key, value] of Object.entries(v6))
-      if (key !== 'version') expect(s[key as keyof State]).toEqual(value);
+      if (!['version', 'buildings', 'monster', 'history'].includes(key))
+        expect(s[key as keyof State]).toEqual(value);
+    expect(s.monster).toEqual({ ...v6.monster, ...boarHome });
+    expect(s.history.slice(0, v6.history.length)).toEqual(v6.history);
+    expect(
+      s.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
+    ).toEqual(
+      v6.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
+    );
+    for (let i = 0; i < s.buildings.length; i++) {
+      const b = s.buildings[i];
+      expect(
+        staticPlacementBlocked(b.x, b.y, s.buildings.slice(0, i), true),
+      ).toBe(false);
+    }
     expect(s.version).toBe(9);
     expect(s.campaign.age).toBe('foundations');
     expect(s.campaign.legacyEra).toBe('bronze');

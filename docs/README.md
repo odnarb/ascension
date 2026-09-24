@@ -19,6 +19,12 @@ specific amends, ascension, four refuges and permanent victory/restoration. Its
 provisional implementation choices are attributed separately from user ideas.
 Major art, animation, character and level production remain deferred.
 
+**September 24 map continuation:** [the expanded overworld](map-layout.md) uses
+45×40 tiles, twice the former 30×30 area, with connected service and resource
+districts. Save version 9 adds world revision 2 and explicit parcel/position
+migration. The map document records the user's request, the assistant's dimension
+interpretation, and the independent critique loop separately from POC evidence.
+
 **September 14 implementation planning:** the [implementation backlog](backlog/README.md)
 contains 9 epics and 62 individually scoped tickets, with source links,
 dependencies, decision gates and acceptance criteria. Its
@@ -75,6 +81,10 @@ creating numbered passes, a second design source, or an archive of old docs.
 | [Implementation backlog](backlog/README.md)                 | Epics, individual delivery tickets, dependencies and acceptance criteria derived from the owning specs. |
 
 ## How to read status
+
+[Expanded overworld](map-layout.md) owns the current layout, dated map decisions
+and independent critique evidence; [world and regions](world-and-regions.md)
+continues to own broader geography and expansion proposals.
 
 - **Master rule:** settled story/progression direction.
 - **Retained requirement:** compatible subsystem behavior to preserve or rebuild.

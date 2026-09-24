@@ -25,7 +25,13 @@ import {
   wear,
 } from '../../src/equipment';
 import { ITEM_DEFS, RECIPES, type Recipe } from '../../src/items';
-import { fixtures } from '../../src/world';
+import {
+  boarHome,
+  distance,
+  fixtures,
+  staticPlacementBlocked,
+  water,
+} from '../../src/world';
 
 function act(s: State, action: Action) {
   const result = applyAction(s, action);
@@ -107,6 +113,34 @@ describe('equipment and crafting integration', () => {
       expect(result.state).toBe(s);
       expect(s).toEqual(before);
     }
+  });
+  it('uses a nearby owned forge, while remote forges and other property kinds cannot supply that station', () => {
+    const s = newGame();
+    s.buildings = [
+      { id: 'family-forge', kind: 'forge', x: 24, y: 32, condition: 100 },
+    ];
+    Object.assign(s.player, { x: 24, y: 31 });
+    s.inventory.ironIngot = 20;
+    s.inventory.leatherStrip = 20;
+    s.inventory.wood = 20;
+    const crafted = applyAction(s, {
+      type: 'craftRecipe',
+      recipeId: 'iron-axe',
+    });
+    expect(crafted.ok, crafted.message).toBe(true);
+    expect(crafted.state.equipment.at(-1)?.itemId).toBe('iron-axe');
+    for (const kind of ['cottage', 'field'] as const) {
+      const wrong = structuredClone(s);
+      wrong.buildings[0].kind = kind;
+      expect(
+        applyAction(wrong, { type: 'craftRecipe', recipeId: 'iron-axe' }).state,
+      ).toBe(wrong);
+    }
+    const remote = structuredClone(s);
+    remote.player.y = 28;
+    expect(
+      applyAction(remote, { type: 'craftRecipe', recipeId: 'iron-axe' }).state,
+    ).toBe(remote);
   });
   it('validates output and aggregated ingredient quantities before mutation', () => {
     const s = at(newGame(), 'tanningRack');
@@ -303,7 +337,6 @@ describe('equipment save compatibility', () => {
         'day',
         'age',
         'children',
-        'buildings',
         'resources',
         'xp',
         'greatness',
@@ -311,6 +344,21 @@ describe('equipment save compatibility', () => {
         'rightHand',
       ] as const)
         expect(s[key]).toEqual(old[key]);
+      expect(
+        s.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
+      ).toEqual(
+        old.buildings.map(({ id, kind, condition }) => ({
+          id,
+          kind,
+          condition,
+        })),
+      );
+      for (const b of s.buildings)
+        expect(staticPlacementBlocked(b.x, b.y, [], true)).toBe(false);
+      expect(s.monster.hp).toBe(old.monster.hp);
+      expect(distance(s.monster, boarHome)).toBeLessThanOrEqual(5);
+      expect(water(s.monster.x, s.monster.y)).toBe(false);
+      expect(s.history.slice(0, old.history.length)).toEqual(old.history);
       expect(s.skills.building).toBe(27);
       expect(s.skills.crafting).toBe(0);
       expect(s.monster.looted).toBe(old.version === 1);
@@ -352,7 +400,7 @@ describe('equipment save compatibility', () => {
       edit(s);
       expect(() => parseSave(JSON.stringify(s))).toThrow();
     }
-    for (const version of [3, 4, 9, 999])
+    for (const version of [3, 4, 10, 999])
       expect(() =>
         parseSave(JSON.stringify({ ...newGame(), version })),
       ).toThrow();

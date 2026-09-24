@@ -18,4 +18,8 @@ Rebuild shared terrain/navigation and a connected region while keeping large-sca
 
 ## Epic acceptance
 
+The [45×40 map continuation](../../map-layout.md) advances T017's village-flow
+portion using existing art. Stonepass, shared elevation, terrain chunks and the
+broader regional proposals remain governed by their individual gates above.
+
 Every child ticket's acceptance criteria must be satisfied, and integrated behavior must preserve the owning specification's rules. Decision-blocked or missing-art tickets remain open; fixtures or a single appearance cannot establish campaign, region or whole-cast completion. Reuse implemented foundations listed in the [baseline](../README.md#verified-baseline) and apply the [completion contract](../README.md#completion-contract).

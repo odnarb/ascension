@@ -1,44 +1,35 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import v6 from '../fixtures/save-v6.json';
-import v7 from '../fixtures/save-v7.json';
-import { CHECKPOINT_KEY, GameStore, SAVE_KEY, newGame, parseSave } from '../../src/model';
+import v8 from '../fixtures/save-v8.json';
+import {
+  CHECKPOINT_KEY,
+  GameStore,
+  SAVE_KEY,
+  newGame,
+  parseSave,
+} from '../../src/model';
 import { ARENA } from '../../src/encounters';
 import { FIRST_REGIONAL_BOSS } from '../../src/campaign';
-import { LAND_MAX_X, LAND_MAX_Y, MAP_WIDTH, MAP_HEIGHT, SPAWN, boarHome, distance, fixtures, fixturesForBuildings, staticPlacementBlocked } from '../../src/world';
+import {
+  LAND_MAX_X,
+  LAND_MAX_Y,
+  MAP_WIDTH,
+  MAP_HEIGHT,
+  SPAWN,
+  boarHome,
+  distance,
+  fixtures,
+  fixturesForBuildings,
+  staticPlacementBlocked,
+} from '../../src/world';
 
-// Frozen version-eight shape: do not generate legacy state with newGame().
-const v8 = {
-  ...v7,
-  version: 8,
-  journey: {
-    calendarSeconds: 1265,
-    ageDays: 10,
-    location: 'home',
-    home: { x: 11, y: 10 },
-    encounter: null,
-    plan: null,
-    summary: null,
-    lives: [],
-    communityReputation: -15,
-    ai: [],
-    aurenMet: false,
-    ascended: false,
-    obligations: [],
-    refuge: 0,
-    entryDestroyed: false,
-    escapeDestroyed: false,
-    forwardOpen: false,
-    wounds: [],
-    victory: false,
-    restored: false,
-    cityVisited: false,
-    departure: null,
-  },
-};
 function storage(entries: Record<string, string> = {}) {
   const data = new Map(Object.entries(entries));
   const setItem = vi.fn((key: string, value: string) => data.set(key, value));
-  vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null, setItem });
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem,
+  });
   return { data, setItem };
 }
 afterEach(() => vi.unstubAllGlobals());
@@ -50,11 +41,35 @@ describe('expanded world migration (unit; no network)', () => {
     const s = parseSave(JSON.stringify(legacy));
     expect(s.version).toBe(9);
     expect(s.worldRevision).toBe(2);
-    for (const key of ['inventory', 'storage', 'equipment', 'equipmentSlots', 'resources', 'skills', 'children', 'spouse', 'generation', 'clock', 'day', 'monsterDefeatedAt'] as const)
+    for (const key of [
+      'inventory',
+      'storage',
+      'equipment',
+      'equipmentSlots',
+      'resources',
+      'skills',
+      'children',
+      'spouse',
+      'generation',
+      'clock',
+      'day',
+      'monsterDefeatedAt',
+    ] as const)
       expect(s[key]).toEqual(legacy[key]);
-    expect(s.campaign).toEqual({ ...legacy.campaign, regionalBoss: { ...FIRST_REGIONAL_BOSS.home, hp: 71 } });
+    expect(s.campaign).toEqual({
+      ...legacy.campaign,
+      regionalBoss: { ...FIRST_REGIONAL_BOSS.home, hp: 71 },
+    });
     expect(s.monster).toEqual({ ...boarHome, hp: 0, looted: false });
-    expect(s.buildings.map(({ id, kind, condition }) => ({ id, kind, condition }))).toEqual(legacy.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })));
+    expect(
+      s.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
+    ).toEqual(
+      legacy.buildings.map(({ id, kind, condition }) => ({
+        id,
+        kind,
+        condition,
+      })),
+    );
     expect(s.history.slice(0, legacy.history.length)).toEqual(legacy.history);
     expect(s.history.join(' ')).toContain('45×40');
     expect(parseSave(JSON.stringify(s))).toEqual(s);
@@ -62,16 +77,43 @@ describe('expanded world migration (unit; no network)', () => {
   });
 
   it('creates earlier campaigns at their new home once and preserves newer local arena coordinates', () => {
-    expect(parseSave(JSON.stringify(v6)).campaign.regionalBoss).toEqual({ ...FIRST_REGIONAL_BOSS.home, hp: FIRST_REGIONAL_BOSS.maxHp });
+    expect(parseSave(JSON.stringify(v6)).campaign.regionalBoss).toEqual({
+      ...FIRST_REGIONAL_BOSS.home,
+      hp: FIRST_REGIONAL_BOSS.maxHp,
+    });
     const legacy = {
       ...structuredClone(v8),
       player: { ...v8.player, ...ARENA.spawn },
-      campaign: { ...v8.campaign, defeatedBosses: ['woodland-anchor'], liberatedRegions: ['woodland-approach'], veyrWeakening: 1, regionalBoss: { ...v8.campaign.regionalBoss, hp: 0 } },
+      campaign: {
+        ...v8.campaign,
+        defeatedBosses: ['woodland-anchor'],
+        liberatedRegions: ['woodland-approach'],
+        veyrWeakening: 1,
+        regionalBoss: { ...v8.campaign.regionalBoss, hp: 0 },
+      },
       journey: {
         ...structuredClone(v8.journey),
         location: 'arena',
         encounter: { id: 'intake-guardian', hp: 123, ...ARENA.boss },
-        plan: { from: 'foundations', to: 'mechanization', years: 111, cap: 9, spent: 9, successor: 'Rowan', generation: 5, lines: [{ id: 'cottage', kind: 'building', label: 'cottage', need: 10, paid: 9, loss: 2 }] },
+        plan: {
+          from: 'foundations',
+          to: 'mechanization',
+          years: 111,
+          cap: 9,
+          spent: 9,
+          successor: 'Rowan',
+          generation: 5,
+          lines: [
+            {
+              id: 'cottage',
+              kind: 'building',
+              label: 'cottage',
+              need: 10,
+              paid: 9,
+              loss: 2,
+            },
+          ],
+        },
       },
     };
     const s = parseSave(JSON.stringify(legacy));
@@ -82,13 +124,23 @@ describe('expanded world migration (unit; no network)', () => {
   });
 
   it('preserves a clear old parcel and lets scenery yield instead of deleting its storage', () => {
-    const scenery = fixtures.find((f) => ['tree', 'rock', 'iron', 'herbs', 'berries'].includes(f.kind) && f.x <= 27 && f.y <= 27 && !staticPlacementBlocked(f.x, f.y, [], true));
+    const scenery = fixtures.find(
+      (f) =>
+        ['tree', 'rock', 'iron', 'herbs', 'berries'].includes(f.kind) &&
+        f.x <= 27 &&
+        f.y <= 27 &&
+        !staticPlacementBlocked(f.x, f.y, [], true),
+    );
     expect(scenery).toBeDefined();
     const legacy = structuredClone(v8);
-    legacy.buildings = [{ ...legacy.buildings[0], x: scenery!.x, y: scenery!.y }];
+    legacy.buildings = [
+      { ...legacy.buildings[0], x: scenery!.x, y: scenery!.y },
+    ];
     const s = parseSave(JSON.stringify(legacy));
     expect(s.buildings).toEqual(legacy.buildings);
-    expect(fixturesForBuildings(s.buildings).some((f) => f.id === scenery!.id)).toBe(false);
+    expect(
+      fixturesForBuildings(s.buildings).some((f) => f.id === scenery!.id),
+    ).toBe(false);
     expect(s.storage).toEqual(legacy.storage);
   });
 
@@ -104,11 +156,15 @@ describe('expanded world migration (unit; no network)', () => {
     expect(s.buildings[0]).not.toEqual(legacy.buildings[0]);
     for (let i = 0; i < s.buildings.length; i++) {
       const b = s.buildings[i];
-      expect(staticPlacementBlocked(b.x, b.y, s.buildings.slice(0, i), true)).toBe(false);
+      expect(
+        staticPlacementBlocked(b.x, b.y, s.buildings.slice(0, i), true),
+      ).toBe(false);
     }
     expect(distance(s.player, market)).toBeGreaterThan(0.8);
     expect(distance(s.journey.home, market)).toBeGreaterThan(0.8);
-    expect(s.resources['harvest:field']).toBe(legacy.resources['harvest:field']);
+    expect(s.resources['harvest:field']).toBe(
+      legacy.resources['harvest:field'],
+    );
     expect(s.storage).toEqual(legacy.storage);
     expect(s.history.join(' ')).toContain('cottage moved');
     expect(parseSave(JSON.stringify(legacy))).toEqual(s);
@@ -116,17 +172,45 @@ describe('expanded world migration (unit; no network)', () => {
 
   it('rejects out-of-bounds legacy coordinates before they can be repaired or accepted by a larger map', () => {
     for (const mutate of [
-      (s: typeof v8) => { s.player.x = 31; },
-      (s: typeof v8) => { s.player.y = -1; },
-      (s: typeof v8) => { s.monster.x = 31; },
-      (s: typeof v8) => { s.buildings[0].y = 28; },
-      (s: typeof v8) => { s.journey.home.x = 31; },
-      (s: typeof v8) => { s.campaign.regionalBoss.y = 26; },
+      (s: typeof v8) => {
+        s.player.x = 31;
+      },
+      (s: typeof v8) => {
+        s.player.y = -1;
+      },
+      (s: typeof v8) => {
+        s.monster.x = 31;
+      },
+      (s: typeof v8) => {
+        s.buildings[0].y = 28;
+      },
+      (s: typeof v8) => {
+        s.journey.home.x = 31;
+      },
+      (s: typeof v8) => {
+        s.campaign.regionalBoss.y = 26;
+      },
     ]) {
       const legacy = structuredClone(v8);
       mutate(legacy);
       expect(() => parseSave(JSON.stringify(legacy))).toThrow(/coordinates/);
     }
+  });
+
+  it('reserves later valid parcels before relocating an earlier obstructed property', () => {
+    const legacy = structuredClone(v8);
+    // The cottage conflicts with the new market. Its nearest replacement would
+    // be the field's (20,10) parcel if migration processed one asset at a time.
+    Object.assign(legacy.buildings[0], { x: 21, y: 11 });
+    Object.assign(legacy.buildings[1], { x: 20, y: 10 });
+    expect(staticPlacementBlocked(20, 10, [], true)).toBe(false);
+    const s = parseSave(JSON.stringify(legacy));
+    expect(s.buildings[1]).toEqual(legacy.buildings[1]);
+    expect(s.buildings[2]).toEqual(legacy.buildings[2]);
+    expect(s.buildings[0]).not.toEqual(legacy.buildings[0]);
+    expect(distance(s.buildings[0], s.buildings[1])).toBeGreaterThan(1.5);
+    expect(s.storage).toEqual(legacy.storage);
+    expect(s.resources).toEqual(legacy.resources);
   });
 
   it('accepts new rectangular bounds while rejecting unknown world revisions', () => {
@@ -138,8 +222,12 @@ describe('expanded world migration (unit; no network)', () => {
     s.player.y = MAP_HEIGHT + 0.1;
     expect(() => parseSave(JSON.stringify(s))).toThrow();
     for (const revision of [undefined, 1, 3, '2'])
-      expect(() => parseSave(JSON.stringify({ ...newGame(), worldRevision: revision }))).toThrow(/world revision/);
-    expect(() => parseSave(JSON.stringify({ ...v8, worldRevision: 2 }))).toThrow(/world revision/);
+      expect(() =>
+        parseSave(JSON.stringify({ ...newGame(), worldRevision: revision })),
+      ).toThrow(/world revision/);
+    expect(() =>
+      parseSave(JSON.stringify({ ...v8, worldRevision: 2 })),
+    ).toThrow(/world revision/);
   });
 
   it('backs up exact v8 save text before activation, preserves originals and reloads without rewriting', () => {
@@ -147,7 +235,10 @@ describe('expanded world migration (unit; no network)', () => {
     const { data, setItem } = storage({ 'ascension.save.v8': raw });
     const store = new GameStore();
     expect(store.load()).toBe(true);
-    expect(setItem.mock.calls.map(([key]) => key)).toEqual(['ascension.save.v8.backup.world-v9', SAVE_KEY]);
+    expect(setItem.mock.calls.map(([key]) => key)).toEqual([
+      'ascension.save.v8.backup.world-v9',
+      SAVE_KEY,
+    ]);
     expect(data.get('ascension.save.v8.backup.world-v9')).toBe(raw);
     expect(data.get('ascension.save.v8')).toBe(raw);
     setItem.mockClear();
@@ -158,8 +249,16 @@ describe('expanded world migration (unit; no network)', () => {
   it('does not activate a migration when backup writing fails or a different exact original already exists', () => {
     const raw = JSON.stringify(v8);
     for (const conflict of [false, true]) {
-      const { data, setItem } = storage({ 'ascension.save.v8': raw, ...(conflict ? { 'ascension.save.v8.backup.world-v9': 'another original' } : {}) });
-      if (!conflict) setItem.mockImplementation(() => { throw new Error('Quota exceeded'); });
+      const { data, setItem } = storage({
+        'ascension.save.v8': raw,
+        ...(conflict
+          ? { 'ascension.save.v8.backup.world-v9': 'another original' }
+          : {}),
+      });
+      if (!conflict)
+        setItem.mockImplementation(() => {
+          throw new Error('Quota exceeded');
+        });
       const store = new GameStore();
       const state = store.state;
       const original = new Map(data);

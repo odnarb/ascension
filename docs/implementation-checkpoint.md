@@ -1,7 +1,15 @@
 # Recovery checkpoint · 2026-09-24
 
 User requested this checkpoint commit after repeated Codex interruptions, then
-continuation of the existing map and critique task. This is work in progress.
+continuation of the existing map and critique task. Recovery checkpoint
+**`475b6f1` was committed and pushed to `origin/main`** before work resumed.
+
+**Continuation completed September 24:** the expanded map and campaign passed
+the independent review at **9.1/10 in Round 2**, up from 8.2/10. All 137 unit
+and 63 distinct large tests passed, along with typecheck, lint and build. The
+[map record](map-layout.md#final-validation--2026-09-24) owns the final evidence,
+fixes and remaining scope. The original pending checklist below is historical;
+do not restart it as unfinished work.
 
 ## Active request
 
@@ -13,9 +21,10 @@ or report the final score and unresolved critiques after round five.
 
 The [map record](map-layout.md) owns layout decisions and the critique ledger.
 The implementation uses 45×40 tiles, exactly twice the former 30×30 area, as the
-documented assistant interpretation. No numbered review has completed yet.
+documented assistant interpretation. At checkpoint time, no numbered review
+had completed; the continuation finished two rounds and met the stopping rule.
 
-## Saved work and remaining verification
+## Checkpoint contents and then-pending verification
 
 - The complete mechanical campaign POC, its approved decisions and implementation
   backlog are included. Major art/animation/level production remains deferred.

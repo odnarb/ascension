@@ -6,6 +6,8 @@ A single-player isometric fantasy RPG built with TypeScript, Phaser and Vite.
 technological ages, ascension and the final victory over Veyr. It uses existing
 art and compact encounter spaces. Major animation, character, asset, level and
 effects design remain future work. [Scope and provisional rules](docs/campaign-poc.md).
+The overworld is now 45×40 tiles, twice its former area, with connected village,
+crafting, gathering and campaign routes. [Map scope and critique](docs/map-layout.md).
 
 ## Run locally
 
@@ -49,7 +51,7 @@ AI objectives, restitution, ascension and the finite Veyr pursuit. Active home
 and guardian play uses the 20:1 calendar; menus pause simulation.
 
 Save manually with **Save** or the pause menu. The surviving client uses
-`ascension.save.v8` in browser localStorage. Verified older local saves are
+`ascension.save.v9` in browser localStorage, with world revision 2. Verified older local saves are
 converted with exact original backups. Keep existing saves when rebuilding
 features; follow the [compatibility requirements](docs/save-compatibility.md).
 
@@ -70,7 +72,7 @@ See [UI review and remaining issues](docs/fantasy-ui-review.md) for independent 
 
 ## First campaign encounter
 
-Follow the woodland approach south of Ember Glen and press **E** to challenge
+Follow the woodland approach southwest of Ember Glen and press **E** to challenge
 the Veyr-bound boar. Dodge its charge and sweep, then attack during recovery.
 Victory permanently opens the approach and grants stamina and supplies.
 
@@ -86,8 +88,9 @@ the final restoration complete the campaign. The optional celebration returns
 you to a permanently freed home. **J → Campaign** tracks the current objective.
 
 Death offers checkpoint/save reload, never a new descendant. Critical campaign
-actions save progress. v8 migration preserves exact originals and supported v7
-checkpoints. See [save compatibility](docs/save-compatibility.md), the
+actions save progress. v9 migration preserves exact originals and supported v8/v7
+checkpoints. The mandatory life summary also offers **Save** to retry a failed
+write before continuing. See [save compatibility](docs/save-compatibility.md), the
 [decision register](docs/decisions/README.md) and [POC rules](docs/campaign-poc.md).
 Use the documented [test sizes](docs/testing.md) for validation.
 

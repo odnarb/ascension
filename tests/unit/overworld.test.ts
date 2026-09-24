@@ -78,6 +78,8 @@ describe('expanded overworld', () => {
   it('loads existing saves with empty new resource entries and rejects corrupt new values', () => {
     const old = JSON.parse(JSON.stringify(newGame()));
     old.version = 1;
+    old.monster.x = 22;
+    old.monster.y = 18;
     delete old.worldRevision;
     delete old.campaign;
     delete old.journey;
@@ -100,8 +102,8 @@ describe('expanded overworld', () => {
     s.inventory.wood = 20;
     s.inventory.stone = 20;
     for (const [x, y] of [
-      [24, 22],
-      [29, 10],
+      [36, 30],
+      [44, 10],
     ])
       expect(applyAction(s, { type: 'build', kind: 'cottage', x, y }).ok).toBe(
         false,
@@ -109,12 +111,12 @@ describe('expanded overworld', () => {
     const built = applyAction(s, {
       type: 'build',
       kind: 'cottage',
-      x: 26,
-      y: 26,
+      x: 40,
+      y: 33,
     });
     expect(built.ok).toBe(true);
-    built.state.player.x = 26;
-    built.state.player.y = 25;
+    built.state.player.x = 39;
+    built.state.player.y = 33;
     expect(parseSave(JSON.stringify(built.state))).toEqual(built.state);
   });
 });

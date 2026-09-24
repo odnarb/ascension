@@ -99,6 +99,7 @@ export class WorldScene extends Phaser.Scene {
     Phaser.GameObjects.Container | Phaser.GameObjects.Image
   >();
   private ground!: Phaser.GameObjects.Graphics;
+  private groundSurface?: Phaser.GameObjects.RenderTexture;
   private preview!: Phaser.GameObjects.Graphics;
   private fire!: Phaser.GameObjects.Graphics;
   private marker!: Phaser.GameObjects.Ellipse;
@@ -442,8 +443,16 @@ export class WorldScene extends Phaser.Scene {
     // Resolve a safe home independently of the saved position on every reload.
     // A grandfathered cottage must not trap the return path forever.
     if (this.blockedAt(this.bossMotion.home.x, this.bossMotion.home.y)) {
-      for (let x = WOODLAND_ARENA.minX + 0.5; x <= WOODLAND_ARENA.maxX - 0.5; x += 0.5) {
-        for (let y = WOODLAND_ARENA.minY + 0.5; y <= WOODLAND_ARENA.maxY - 0.5; y += 0.5) {
+      for (
+        let x = WOODLAND_ARENA.minX + 0.5;
+        x <= WOODLAND_ARENA.maxX - 0.5;
+        x += 0.5
+      ) {
+        for (
+          let y = WOODLAND_ARENA.minY + 0.5;
+          y <= WOODLAND_ARENA.maxY - 0.5;
+          y += 0.5
+        ) {
           if (!this.blockedAt(x, y)) {
             this.bossMotion = newBossMotion({ x, y });
             break;
@@ -474,8 +483,9 @@ export class WorldScene extends Phaser.Scene {
       Object.assign(this.store.state.monster, this.boarPos);
     }
     for (const animal of this.wildlife) {
-      animal.x = animal.home.x;
-      animal.y = animal.home.y;
+      const home = this.safeWildlifeHome(animal.home);
+      animal.x = home.x;
+      animal.y = home.y;
       animal.target = { x: animal.x, y: animal.y };
       animal.timer = animal.phase;
       const q = iso(animal.x, animal.y);
@@ -488,15 +498,14 @@ export class WorldScene extends Phaser.Scene {
     this.cooldown = 0;
     this.facing = { x: 1, y: 0 };
     this.setHeroFrame(3, false);
-    this.boar.image.setVisible(
-      this.store.state.monster.hp > 0,
-    );
+    this.boar.image.setVisible(this.store.state.monster.hp > 0);
     this.boar.shadow.setVisible(this.boar.image.visible);
     this.cameras.main.centerOn(point.x, point.y);
     this.building = null;
     this.cancelGathering();
     this.preview.clear();
     this.syncBuildings();
+    this.drawMinimap();
     this.resetKeys();
     if (this.lastEra !== this.store.state.era) {
       this.lastEra = this.store.state.era;
@@ -596,9 +605,15 @@ export class WorldScene extends Phaser.Scene {
   }
   private drawGround() {
     const g = this.ground;
+    g.setVisible(true);
     g.clear();
     g.fillGradientStyle(0x213d3b, 0x1e3735, 0x132526, 0x142828, 1);
-    g.fillRect(-MAP_HEIGHT * 50, -300, (MAP_WIDTH + MAP_HEIGHT) * 50, (MAP_WIDTH + MAP_HEIGHT) * 20 + 800);
+    g.fillRect(
+      -MAP_HEIGHT * 50,
+      -300,
+      (MAP_WIDTH + MAP_HEIGHT) * 50,
+      (MAP_WIDTH + MAP_HEIGHT) * 20 + 800,
+    );
     for (let x = 0; x < MAP_WIDTH; x++)
       for (let y = 0; y < MAP_HEIGHT; y++) {
         const p = iso(x, y),
@@ -666,6 +681,22 @@ export class WorldScene extends Phaser.Scene {
     g.lineStyle(1, 0xc1af78, 0.25);
     g.strokeEllipse(center.x, center.y, 125, 62);
     g.setDepth(-10000);
+    // Rasterize static terrain once instead of submitting thousands of grass
+    // and road commands again on every moving frame.
+    const left = -MAP_HEIGHT * 40 - 80,
+      top = -300;
+    this.groundSurface?.destroy();
+    this.groundSurface = this.add
+      .renderTexture(
+        left,
+        top,
+        (MAP_WIDTH + MAP_HEIGHT) * 40 + 160,
+        (MAP_WIDTH + MAP_HEIGHT) * 20 + 800,
+      )
+      .setOrigin(0, 0)
+      .setDepth(-10000);
+    this.groundSurface.draw(g, -left, -top);
+    g.setVisible(false);
   }
   private groundShadow(x: number, y: number, width: number, height: number) {
     return this.add
@@ -694,7 +725,10 @@ export class WorldScene extends Phaser.Scene {
     if (sprite) {
       if (sprite.groundShadow) {
         const [width, height] = sprite.groundShadow;
-        this.fixtureShadows.set(f.id, this.groundShadow(p.x, p.y, width, height));
+        this.fixtureShadows.set(
+          f.id,
+          this.groundShadow(p.x, p.y, width, height),
+        );
       }
       const image = this.add
         .image(p.x, p.y, 'world-' + sprite.file)
@@ -724,12 +758,15 @@ export class WorldScene extends Phaser.Scene {
             : 3;
     const grounding = ATLAS_GROUNDING[frame];
     const width = 512 * f.scale;
-    this.fixtureShadows.set(f.id, this.groundShadow(
-      p.x,
-      p.y,
-      width * grounding.shadow[0],
-      width * grounding.shadow[1],
-    ));
+    this.fixtureShadows.set(
+      f.id,
+      this.groundShadow(
+        p.x,
+        p.y,
+        width * grounding.shadow[0],
+        width * grounding.shadow[1],
+      ),
+    );
     this.fixtureImages.set(
       f.id,
       this.add
@@ -801,7 +838,8 @@ export class WorldScene extends Phaser.Scene {
         2 * inverseZoom;
       label.name.setVisible(false);
       label.subtitle.setVisible(false);
-      if (label.owner && !this.fixtureImages.get(label.owner)?.visible) continue;
+      if (label.owner && !this.fixtureImages.get(label.owner)?.visible)
+        continue;
       const distance = Math.hypot(label.x - p.x, label.y - p.y);
       if (distance > 4.5 || visible.length >= 3) continue;
       const bounds = Phaser.Geom.Rectangle.Clone(label.name.getBounds());
@@ -885,7 +923,9 @@ export class WorldScene extends Phaser.Scene {
     this.building = kind;
   }
   private mapFixtures() {
-    const key = JSON.stringify(this.store.state.buildings.map(({ id, x, y }) => [id, x, y]));
+    const key = JSON.stringify(
+      this.store.state.buildings.map(({ id, x, y }) => [id, x, y]),
+    );
     if (key !== this.fixtureCacheKey) {
       this.fixtureCacheKey = key;
       this.effectiveFixtures = fixturesForBuildings(this.store.state.buildings);
@@ -1514,7 +1554,10 @@ export class WorldScene extends Phaser.Scene {
         ny = s.player.y + movement.y;
       const canWalk = (x: number, y: number) =>
         s.journey.ascended
-          ? x >= 0.5 && x <= MAP_WIDTH - 0.5 && y >= 0.5 && y <= MAP_HEIGHT - 0.5
+          ? x >= 0.5 &&
+            x <= MAP_WIDTH - 0.5 &&
+            y >= 0.5 &&
+            y <= MAP_HEIGHT - 0.5
           : !this.blockedAt(x, y);
       if (canWalk(nx, s.player.y)) s.player.x = nx;
       if (canWalk(s.player.x, ny)) s.player.y = ny;
@@ -1705,7 +1748,8 @@ export class WorldScene extends Phaser.Scene {
   }
   private boarProtected(x: number, y: number) {
     return (
-      protectedSettlement(x, y) || roadAt(x, y) ||
+      protectedSettlement(x, y) ||
+      roadAt(x, y) ||
       this.store.state.buildings.some((b) => distance({ x, y }, b) < 2)
     );
   }
@@ -1721,7 +1765,9 @@ export class WorldScene extends Phaser.Scene {
     for (let x = boarHome.x - 4; x <= boarHome.x + 4; x += 0.5)
       for (let y = boarHome.y - 4; y <= boarHome.y + 4; y += 0.5)
         if (this.boarCanOccupy(x, y)) candidates.push({ x, y });
-    return candidates.sort((a, b) => distance(a, boarHome) - distance(b, boarHome))[0];
+    return candidates.sort(
+      (a, b) => distance(a, boarHome) - distance(b, boarHome),
+    )[0];
   }
   private moveBoarToward(
     target: { x: number; y: number },
@@ -1764,9 +1810,14 @@ export class WorldScene extends Phaser.Scene {
     if (!this.boar.image.visible) {
       const home = this.safeBoarHome();
       const projected = home && iso(home.x, home.y);
-      if (s.monster.looted && s.clock - s.monsterDefeatedAt >= 35 && home &&
-          distance(s.player, home) > 5 && projected &&
-          !this.cameras.main.worldView.contains(projected.x, projected.y)) {
+      if (
+        s.monster.looted &&
+        s.clock - s.monsterDefeatedAt >= 35 &&
+        home &&
+        distance(s.player, home) > 5 &&
+        projected &&
+        !this.cameras.main.worldView.contains(projected.x, projected.y)
+      ) {
         this.boarHp = 50;
         this.boarRest = home;
         this.boarPos = { ...home };
@@ -1794,7 +1845,10 @@ export class WorldScene extends Phaser.Scene {
       this.boarWarn = 0;
       this.boar.image.clearTint();
     }
-    if (this.boarMood === 'return' && distance(this.boarPos, this.boarRest) < 0.2) {
+    if (
+      this.boarMood === 'return' &&
+      distance(this.boarPos, this.boarRest) < 0.2
+    ) {
       this.boarMood = 'idle';
       this.boarWanderTime = 2;
       this.boarTarget = { ...this.boarRest };
@@ -1863,9 +1917,46 @@ export class WorldScene extends Phaser.Scene {
       looted: s.monster.looted,
     };
   }
+  private wildlifeCanOccupy(
+    home: { x: number; y: number },
+    x: number,
+    y: number,
+  ) {
+    return (
+      distance(home, { x, y }) <= 4.5 &&
+      !protectedSettlement(x, y) &&
+      !this.blockedAt(x, y) &&
+      this.store.state.buildings.every((b) => distance(b, { x, y }) >= 1.5)
+    );
+  }
+  private safeWildlifeHome(home: { x: number; y: number }) {
+    const clear = (x: number, y: number) =>
+      [
+        [0, 0],
+        [0.35, 0],
+        [-0.35, 0],
+        [0, 0.35],
+        [0, -0.35],
+      ].every(([dx, dy]) => this.wildlifeCanOccupy(home, x + dx, y + dy));
+    if (clear(home.x, home.y)) return home;
+    const candidates: { x: number; y: number }[] = [];
+    for (let x = home.x - 4; x <= home.x + 4; x += 0.5)
+      for (let y = home.y - 4; y <= home.y + 4; y += 0.5)
+        if (clear(x, y)) candidates.push({ x, y });
+    return (
+      candidates.sort((a, b) => distance(a, home) - distance(b, home))[0] ??
+      home
+    );
+  }
   private updateWildlife(dt: number) {
     const s = this.store.state;
     for (const animal of this.wildlife) {
+      if (!this.wildlifeCanOccupy(animal.home, animal.x, animal.y)) {
+        const home = this.safeWildlifeHome(animal.home);
+        Object.assign(animal, home);
+        animal.target = { ...home };
+        animal.timer = 0;
+      }
       animal.timer -= dt;
       const near =
         distance(animal, s.player) < (animal.home.kind === 'rabbit' ? 2.4 : 3);
@@ -1896,11 +1987,11 @@ export class WorldScene extends Phaser.Scene {
         const dy = ((animal.target.y - animal.y) / d) * step;
         const before = iso(animal.x, animal.y);
         // Slide along obstacles; neither wildlife nor players can cross water.
-        if (!this.blockedAt(animal.x + dx, animal.y)) {
+        if (this.wildlifeCanOccupy(animal.home, animal.x + dx, animal.y)) {
           animal.x += dx;
           moved = true;
         }
-        if (!this.blockedAt(animal.x, animal.y + dy)) {
+        if (this.wildlifeCanOccupy(animal.home, animal.x, animal.y + dy)) {
           animal.y += dy;
           moved = true;
         }
@@ -1932,12 +2023,14 @@ export class WorldScene extends Phaser.Scene {
         const p = point(x, y);
         ctx.fillStyle = water(x, y)
           ? '#294945'
-          : roadAt(x, y) ? '#b09b73' : {
-              woodland: '#54705a',
-              meadow: '#83925b',
-              upland: '#888c7a',
-              wetland: '#59766a',
-            }[terrainAt(x, y)];
+          : roadAt(x, y)
+            ? '#b09b73'
+            : {
+                woodland: '#54705a',
+                meadow: '#83925b',
+                upland: '#888c7a',
+                wetland: '#59766a',
+              }[terrainAt(x, y)];
         ctx.fillRect(p.x, p.y, 3, 2);
       }
     for (const f of this.mapFixtures()) {

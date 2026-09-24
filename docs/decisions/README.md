@@ -40,6 +40,15 @@ slice. [U003 and P001–P005](../campaign-poc.md#first-pass-decisions) record th
 new request and separate provisional assistant-authored implementation choices.
 This supersedes D009's regional-only priority; D001–D008 still govern the story.
 
+## Map continuation
+
+[U004–U005 and M001–M003](../map-layout.md#scope-and-decisions) record the
+**2026-09-24** request to double the map area, improve its arrangement and run
+up to five independent critiques, stopping at 9/10 or higher. The exact 45×40
+dimensions are the assistant's interpretation of doubling the former 30×30
+area, not a separately confirmed user-selected dimension. The owning document
+keeps that distinction and records the implementation choices and review results.
+
 ## Existing authority and attribution limits
 
 | Reference                                                                                                    | Evidence date                                                      | Origin                                                                           | Treatment                                                                                                                                                                                                                        |

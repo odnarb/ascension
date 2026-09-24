@@ -48,14 +48,12 @@ export function transitionDialog(ui: GameUI) {
       `<p>Your family freed the ${r.to === 'mechanization' ? 'mountain workshops' : r.to === 'electrification' ? 'power grid' : 'knowledge relay'}. Civilization develops the breakthrough over the generations.</p><p>${r.familyFormedLater ? 'The remainder of this life includes the family that carries your legacy.' : 'Your established household is remembered in the family record.'} The continuing soul returns through a later adult descendant.</p>${planMarkup(r)}<p>All six practiced skills retain their mastery. Community standing continues separately from this new person's relationships.</p><label class="field-label" for="descendant-name">Descendant name</label><input id="descendant-name" maxlength="24" value="${esc(r.successor)}"><button class="primary full" id="continue-descendant">Continue into ${AGE_NAMES[r.to]}</button><button class="secondary full" id="save-transition">Save life summary</button><p id="transition-save-status" role="status" aria-live="polite"></p><p class="muted">This summary is retained in the current session and saves automatically. If saving fails, retry Save before leaving; reload resumes the last successful save.</p>`,
     true,
   );
-  document
-    .querySelector('#save-transition')!
-    .addEventListener('click', () => {
-      const saved = ui.store.save();
-      document.querySelector('#transition-save-status')!.textContent = saved
-        ? 'Life summary saved. You can continue when ready.'
-        : 'Saving failed. Progress remains in this session; retry before leaving.';
-    });
+  document.querySelector('#save-transition')!.addEventListener('click', () => {
+    const saved = ui.store.save();
+    document.querySelector('#transition-save-status')!.textContent = saved
+      ? 'Life summary saved. You can continue when ready.'
+      : 'Saving failed. Progress remains in this session; retry before leaving.';
+  });
   document
     .querySelector('#continue-descendant')!
     .addEventListener('click', () =>
@@ -81,6 +79,11 @@ export function openCampaign(ui: GameUI) {
     next = ageEncounter(s.campaign.age),
     nearWorks = j.location === 'home' && distance(s.player, WORKS_SITE) < 1.9,
     nearAuren = j.location === 'home' && distance(s.player, AUREN_SITE) < 2;
+  const worldChanges = s.history.filter(
+    (entry) =>
+      entry.startsWith('The world expanded to ') ||
+      entry.includes(' moved from ('),
+  );
   const actions: { id: string; action: JourneyAction; close?: boolean }[] = [];
   let controls = '';
   const add = (
@@ -170,7 +173,7 @@ export function openCampaign(ui: GameUI) {
   ui.show(
     'campaign',
     ui.heading('THE CONTINUING SOUL', 'Your campaign') +
-      `<div class="campaign-layout"><section><h3>${esc(objective.title)}</h3><p>${esc(objective.detail)}</p><p class="intro">${esc(objective.direction)}</p>${controls || '<p>Follow the marked route and interact with E.</p>'}<h3>Responsibility</h3>${obligations || '<p>No significant unresolved harm is recorded. Ordinary reputation changes do not invent an obligation.</p>'}</section><aside><h3>What endures</h3><p>${AGE_NAMES[s.campaign.age]} · incarnation ${s.generation}<br>Community standing: ${Math.round(j.communityReputation)}<br>Permanent stamina: ${s.campaign.defeatedBosses.includes(FIRST_REGIONAL_BOSS.id) ? '+10' : 'not yet earned'}</p><ul>${s.campaign.defeatedBosses.map((id) => `<li>✓ ${id === FIRST_REGIONAL_BOSS.id ? 'Woodland approach liberated' : id === 'ai-breakthrough' ? 'AI breakthrough' : esc(encounterDefinition(id)?.name ?? id)}</li>`).join('') || '<li>Your first liberation lies ahead.</li>'}</ul>${j.refuge ? `<h3>Finite routes</h3><p>Entry: ${j.entryDestroyed ? 'destroyed' : 'open'}<br>Escape: ${j.escapeDestroyed ? 'destroyed' : 'open'}<br>Forward: ${j.forwardOpen ? 'reopened' : 'dormant'}<br>Veyr’s persistent wounds: ${j.wounds.length}/3</p>` : ''}<h3>Family record</h3>${j.lives.map((l) => `<p>${esc(l.name)} → ${AGE_NAMES[l.to]}<br>${l.years} years · ${l.spent} coin preserved the family holdings</p>`).join('') || '<p>This life is still being written.</p>'}</aside></div>`,
+      `<div class="campaign-layout"><section><h3>${esc(objective.title)}</h3><p>${esc(objective.detail)}</p><p class="intro">${esc(objective.direction)}</p>${controls || '<p>Follow the marked route and interact with E.</p>'}<h3>Responsibility</h3>${obligations || '<p>No significant unresolved harm is recorded. Ordinary reputation changes do not invent an obligation.</p>'}</section><aside><h3>What endures</h3><p>${AGE_NAMES[s.campaign.age]} · incarnation ${s.generation}<br>Community standing: ${Math.round(j.communityReputation)}<br>Permanent stamina: ${s.campaign.defeatedBosses.includes(FIRST_REGIONAL_BOSS.id) ? '+10' : 'not yet earned'}</p><ul>${s.campaign.defeatedBosses.map((id) => `<li>✓ ${id === FIRST_REGIONAL_BOSS.id ? 'Woodland approach liberated' : id === 'ai-breakthrough' ? 'AI breakthrough' : esc(encounterDefinition(id)?.name ?? id)}</li>`).join('') || '<li>Your first liberation lies ahead.</li>'}</ul>${j.refuge ? `<h3>Finite routes</h3><p>Entry: ${j.entryDestroyed ? 'destroyed' : 'open'}<br>Escape: ${j.escapeDestroyed ? 'destroyed' : 'open'}<br>Forward: ${j.forwardOpen ? 'reopened' : 'dormant'}<br>Veyr’s persistent wounds: ${j.wounds.length}/3</p>` : ''}<h3>Family record</h3>${worldChanges.length ? `<details id="world-changes"><summary>World changes</summary><ul>${worldChanges.map((entry) => `<li>${esc(entry)}</li>`).join('')}</ul></details>` : ''}${j.lives.map((l) => `<p>${esc(l.name)} → ${AGE_NAMES[l.to]}<br>${l.years} years · ${l.spent} coin preserved the family holdings</p>`).join('') || '<p>This life is still being written.</p>'}</aside></div>`,
     true,
   );
   for (const entry of actions)

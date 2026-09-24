@@ -154,7 +154,12 @@ describe('regional boss movement and disengagement (unit, no network)', () => {
     expect(approaching.motion.x).toBe(home.x);
     expect(approaching.motion.y).toBe(home.y);
     const displaced = { ...newBossMotion(home), x: 13.0 };
-    const returning = stepBoss(displaced, { x: 14.5, y: 31.7 }, 0.5, () => false);
+    const returning = stepBoss(
+      displaced,
+      { x: 14.5, y: 31.7 },
+      0.5,
+      () => false,
+    );
     expect(returning.motion.x).toBe(13);
     expect(returning.motion.phase).toBe('return');
   });
@@ -198,7 +203,11 @@ describe('regional boss movement and disengagement (unit, no network)', () => {
   });
 
   it('freezes movement, windups and damage when paused and leaves caller state untouched', () => {
-    const motion = step(newBossMotion(home), { x: 12.5, y: 31.7 }, 1 / 60).motion;
+    const motion = step(
+      newBossMotion(home),
+      { x: 12.5, y: 31.7 },
+      1 / 60,
+    ).motion;
     const before = structuredClone(motion);
     for (const dt of [0, -1, Number.NaN, Infinity]) {
       expect(step(motion, { x: 14.5, y: 31.7 }, dt)).toEqual({

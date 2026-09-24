@@ -1,12 +1,31 @@
 # World and Regions
 
-**Status:** documented playable scope, retained world-design requirements, and labeled expansion proposals. The [master](story-and-progression.md) governs setting and progression. The larger map is not represented as implemented.
+**Status:** current bounded overworld, retained world-design requirements, and labeled expansion proposals. The [master](story-and-progression.md) governs setting and progression. The much larger recovered region and regional proposals remain future scope.
+
+## Current overworld — September 24, 2026
+
+The live home map is **45×40 tiles**, or 1,800 tiles: exactly twice the former
+30×30 area. Tile and character scale remain unchanged. [Map decisions and review](map-layout.md)
+attribute the request and dimension interpretation separately. `src/world.ts`
+owns the rectangular bounds, service coordinates, roads and campaign landmarks.
+
+The western residential lane connects to a central market/hearth and eastern
+craft yard. Smelting and tanning occupy the yard's outer edge. Woodland, the
+northeastern iron/stone district and southern homestead clearings sit outside
+the working village. The southwestern route reaches the regional boss and
+mountain works; the legacy stone remains southeast of the village. Encounter
+and refuge spaces retain their own local coordinates.
+
+World revision 2 and save version 9 preserve existing progress through the
+[world migration contract](save-compatibility.md#current-checkout-boundary).
+This local expansion does not deliver the recovered Stonepass canyon, additional
+settlements, height/chunk rendering or the 10× proposal below.
 
 ## Setting and scope
 
 The player begins poor in an established, relatively modest civilization. Metalworking, farming, masonry, trade, and ordinary institutions exist; iron is known. Existing towns, cities, governments, and racial capitals can belong to the opening setting. A small cottage, basic tool, or local ruin does not define the whole world's technological age.
 
-The documented playable slice contains one coherent human region and a dwarven canyon approach. Map bounds are **−20 through 61**; the stated dry-land envelope is **−18 through 59**. Not every point inside that envelope is necessarily reachable land. The full expansion, populated racial capitals, dungeon roster, and boss campaign remain content work.
+The recovered playable-slice specification describes one coherent human region and a dwarven canyon approach, with bounds **−20 through 61** and a stated dry-land envelope of **−18 through 59**. These are historical specification bounds, not the current runtime map. Not every point inside that envelope is necessarily reachable land. Its populated racial capitals and broader dungeon/region content remain future work; the bounded [campaign POC](campaign-poc.md) now supplies the mechanical boss path.
 
 The design priority is a convincing connected region before populating the entire settlement network. The master does not authorize replacing the rendering engine; technical assumptions in this pack describe the supplied prototype only.
 
@@ -24,7 +43,7 @@ Position structures by occupied footprint, door, frontage, and yard, not sprite 
 
 Documented roads connect Ember Glen, Brackenwood, Sunmead, Tinwater, and the mountain approach. Signs identify the quarry road, forest trail, farms, and Stonepass approach. Streams follow eastern low ground and a tributary gully, with bridge crossings where roads cross water.
 
-For the current playable map, the three former copper deposits now supply iron in the same locations, supporting iron weapons and armor after leather. There is no live copper or tin deposit supply. The broader regional plan previously proposed copper in northeastern hills and tin in the southeastern valley; those future districts do not override this opening decision. Stone is concentrated near rocky districts, quarries, outcrops, and streambeds. Timber and plants occupy woodland and meadow margins. Modest accessible wood and loose stone remain near the starting settlement.
+For the current playable map, the three former copper deposits supply iron, supporting iron weapons and armor after leather. The expansion moves them into the iron district while retaining their stable legacy IDs and saved recovery state. There is no live copper or tin deposit supply. The broader regional plan previously proposed copper in northeastern hills and tin in the southeastern valley; those future districts do not override this opening decision. Stone is concentrated near rocky districts, quarries, outcrops, and streambeds. Timber and plants occupy woodland and meadow margins. Modest accessible wood and loose stone remain near the starting settlement.
 
 Resource placement is gameplay-oriented geography, not a mineral simulation. The current opening iron source is the replaced deposits, with processing at the public smelter and crafting at the public forge. Broader mineral districts and access remain future planning; they are not campaign rules that civilization has yet to discover a metal.
 

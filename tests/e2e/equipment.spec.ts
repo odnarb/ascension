@@ -176,8 +176,8 @@ test('actual hand attacks wear equipment and broken weapons use unarmed damage',
   page,
 }) => {
   const s = newGame();
-  s.player.x = 21;
-  s.player.y = 18;
+  s.player.x = 34;
+  s.player.y = 27;
   s.equipment[0].itemId = 'stone-axe';
   s.equipment[0].condition = 0;
   s.axe = true;

@@ -23,6 +23,14 @@ See [POC rules and evidence](../campaign-poc.md), [test sizes](../testing.md),
 and the individual tickets below. The 9 epics and 62 ticket IDs are retained;
 no external issues have been published.
 
+**Map continuation · September 24, 2026:** [U004/U005](../map-layout.md#scope-and-decisions)
+authorize the bounded expansion and critique loop. The 45×40 layout, v9/world
+revision 2 migration and shared placement rules advance T003 and the village-flow
+portion of T017. Validation and critique evidence live in [the map record](../map-layout.md),
+not the older POC counts above. T003 is complete for the bounded local v9 layout
+with its documented habitat mapping; recovered Stonepass, height/chunk rendering and large regional
+proposals remain deferred or gated. The older 30×30 baseline below is historical.
+
 The [story master](../story-and-progression.md) governs intended behavior. The [open-decision register](../open-decisions.md) governs unresolved details. Explicit later user decisions take precedence: iron is the next implemented armor material after leather; Basic → Fine requires 20 crafting XP; early armor repair costs one leather sheet; cottages need no land purchase; character age is retained internally without broadcasting it; current fixed controls remain and remapping is deferred.
 
 This is an execution index, not a second specification. Ticket ordering, decomposition and suggested module boundaries are implementation recommendations. Source links on each ticket identify the actual requirement. Existing numerical rules retain their documented provisional-balance status; this backlog does not approve new numbers.
@@ -111,7 +119,7 @@ B01 is already resolved. B04 later-tool bonuses and B06 automatic broken-item re
 
 ## Deliberately outside this approved backlog
 
-No land-purchase system, personal stations, standalone chests, two-handed restrictions, spear reach, equipped-outfit swaps, enchanting/alchemy crafting, mounts, fuel/batch/processing-time systems, accounts/cloud saves/sync, fog of war, fast travel, overlapping walkable levels, playable underground city, institution-control simulation, full distant economy, unrestricted time travel or mandatory endless dimensions is authorized by these tickets. These remain deferred or undecided in the source docs. Large-map dimensions, cultural territory counts, travel times and 12-tile wildlife buffers remain proposals behind explicit gates. Deliberate cosmological mysteries do not become implementation blockers.
+No land-purchase system, additional personal station types beyond the existing forge, standalone chests, two-handed restrictions, spear reach, equipped-outfit swaps, enchanting/alchemy crafting, mounts, fuel/batch/processing-time systems, accounts/cloud saves/sync, fog of war, fast travel, overlapping walkable levels, playable underground city, institution-control simulation, full distant economy, unrestricted time travel or mandatory endless dimensions is authorized by these tickets. These remain deferred or undecided in the source docs. Larger regional-map dimensions beyond the bounded 45×40 continuation, cultural territory counts, travel times and 12-tile wildlife buffers remain proposals behind explicit gates. Deliberate cosmological mysteries do not become implementation blockers.
 
 ## Completion contract
 

@@ -22,6 +22,8 @@ import {
 import { preservationPlan } from '../../src/continuity';
 import { advanceCalendar, outstandingHarms } from '../../src/journey';
 import { createEquipment } from '../../src/equipment';
+import { FIRST_REGIONAL_BOSS } from '../../src/campaign';
+import { trader } from '../../src/world';
 import v7 from '../fixtures/save-v7.json';
 
 function act(s: State, a: Action) {
@@ -253,7 +255,7 @@ describe('responsibility and material breakthrough', () => {
     expect(applyAction(s, { type: 'ascend' }).ok).toBe(false);
     s = act(s, { type: 'trade', offer: 'restitution' });
     expect(outstandingHarms(s)).toHaveLength(1);
-    Object.assign(s.player, { x: 12.1, y: 10.7 });
+    Object.assign(s.player, { x: trader.x, y: trader.y + 0.8 });
     const id = s.journey.obligations[0].id;
     s = act(s, { type: 'supplyAmends', id });
     expect(s.inventory.herbs).toBe(0);
@@ -425,8 +427,30 @@ describe('v8 migration and checkpoint progression', () => {
     expect(store.load()).toBe(true);
     expect(store.state.version).toBe(9);
     for (const [key, value] of Object.entries(v7))
-      if (key !== 'version')
+      if (
+        !['version', 'history', 'monster', 'buildings', 'campaign'].includes(
+          key,
+        )
+      )
         expect(store.state[key as keyof State]).toEqual(value);
+    expect(store.state.history.slice(0, v7.history.length)).toEqual(v7.history);
+    expect(store.state.monster).toEqual({ ...v7.monster, x: 35, y: 27 });
+    expect(store.state.campaign).toEqual({
+      ...v7.campaign,
+      regionalBoss: {
+        ...FIRST_REGIONAL_BOSS.home,
+        hp: v7.campaign.regionalBoss.hp,
+      },
+    });
+    expect(
+      store.state.buildings.map(({ id, kind, condition }) => ({
+        id,
+        kind,
+        condition,
+      })),
+    ).toEqual(
+      v7.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
+    );
     expect(data.get('ascension.save.v7.backup.world-v9')).toBe(raw);
     expect(data.get('ascension.save.v7')).toBe(raw);
     expect(parseSave(data.get(SAVE_KEY)!)).toEqual(store.state);

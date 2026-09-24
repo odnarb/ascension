@@ -170,12 +170,14 @@ describe('version 5 to storage migration', () => {
       storage: _storage,
       campaign: _campaign,
       journey: _journey,
+      worldRevision: _worldRevision,
       ...old
     } = s;
     void _storage;
     void _campaign;
     void _journey;
-    return { ...old, version: 5 };
+    void _worldRevision;
+    return { ...old, monster: { ...old.monster, x: 22, y: 18 }, version: 5 };
   }
   it('backs up the exact source and preserves the existing cottage, gear and all other fields', () => {
     const old = oldSave();
@@ -189,7 +191,12 @@ describe('version 5 to storage migration', () => {
     const store = new GameStore();
     expect(store.load()).toBe(true);
     for (const [k, v] of Object.entries(old))
-      if (k !== 'version') expect(store.state[k as keyof State]).toEqual(v);
+      if (!['version', 'history', 'monster'].includes(k))
+        expect(store.state[k as keyof State]).toEqual(v);
+    expect(store.state.history.slice(0, old.history.length)).toEqual(
+      old.history,
+    );
+    expect(store.state.monster).toEqual({ ...old.monster, x: 35, y: 27 });
     expect(data.get('ascension.save.v5')).toBe(raw);
     expect(data.get('ascension.save.v5.backup.world-v9')).toBe(raw);
     expect(store.state.storage.equipment).toEqual([]);

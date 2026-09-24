@@ -26,9 +26,9 @@ function village() {
   for (let i = 0; i < 6; i++) s = act(s, { type: 'trade', offer: 'wood' });
   s = act(s, { type: 'trade', offer: 'grain' });
   s = act(s, { type: 'trade', offer: 'grain' });
-  s = act(s, { type: 'build', kind: 'field', x: 11, y: 15 });
-  s = act(s, { type: 'build', kind: 'cottage', x: 7, y: 10 });
-  s = act(s, { type: 'build', kind: 'forge', x: 15, y: 10 });
+  s = act(s, { type: 'build', kind: 'field', x: 23, y: 33 });
+  s = act(s, { type: 'build', kind: 'cottage', x: 23, y: 35 });
+  s = act(s, { type: 'build', kind: 'forge', x: 20, y: 33 });
   s = act(s, { type: 'trade', offer: 'donate' });
   s.clock += 26;
   s = act(s, { type: 'harvest', id: 'field' });
@@ -58,7 +58,7 @@ describe('Ascension rules', () => {
     let s = newGame();
     s.inventory.wood = 4;
     s.inventory.grain = 2;
-    s = act(s, { type: 'build', kind: 'field', x: 11, y: 15 });
+    s = act(s, { type: 'build', kind: 'field', x: 23, y: 33 });
     expect(applyAction(s, { type: 'harvest', id: 'field' }).ok).toBe(false);
     s.clock += 25;
     s = act(s, { type: 'harvest', id: 'field' });

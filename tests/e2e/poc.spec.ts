@@ -557,7 +557,14 @@ test('frozen local v7 save upgrades in the browser with the exact original and e
   expect(s.version).toBe(9);
   expect(s.equipment).toEqual(v7.equipment);
   expect(s.storage).toEqual(v7.storage);
-  expect(s.campaign).toEqual({ ...v7.campaign, regionalBoss: { ...v7.campaign.regionalBoss, x: v7.campaign.regionalBoss.x + 2.5, y: v7.campaign.regionalBoss.y + 8 } });
+  expect(s.campaign).toEqual({
+    ...v7.campaign,
+    regionalBoss: {
+      ...v7.campaign.regionalBoss,
+      x: v7.campaign.regionalBoss.x + 2.5,
+      y: v7.campaign.regionalBoss.y + 8,
+    },
+  });
   expect(
     await page.evaluate(() =>
       localStorage.getItem('ascension.save.v7.backup.world-v9'),
