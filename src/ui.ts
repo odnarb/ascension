@@ -49,6 +49,7 @@ import {
   attackProfile,
   SPELLS,
   selectedSpell,
+  VITAL_RECOVERY,
   type SpellId,
 } from './player-combat';
 import {
@@ -1558,7 +1559,7 @@ export class GameUI {
     this.show(
       'magic',
       `<header class="page-heading"><h2 id="dialog-title">Magic in your hands</h2></header>
-      <p class="mechanics-note">${s.skills.magic} magic XP. Land offensive spells or let Ward prevent a hostile hit to gain practice. Readying a spell keeps your physical gear assigned; the hand buttons switch back to it. Switching never resets attack recovery.</p>
+      <p class="mechanics-note">${s.skills.magic} magic XP. Land offensive spells or let Ward prevent a hostile hit to gain practice. Mana recovers at ${VITAL_RECOVERY.mana} per second when you are not guarding or recovering from an attack. Readying a spell keeps your physical gear assigned; the hand buttons switch back to it. Switching never resets attack recovery.</p>
       <div class="spell-readiness">${(['leftHand', 'rightHand'] as const).map((hand) => `<p><strong>${SLOT_LABELS[hand]}</strong> ${s[hand] === 'ember' ? esc(SPELLS[selectedSpell(s, hand)].name) + ' ready' : esc(itemDefinition(activeEquipment(s, hand)?.itemId ?? '')?.name ?? 'Unarmed') + ' ready'} · ${esc(SPELLS[selectedSpell(s, hand)].name)} assigned</p>`).join('')}</div>
       <div class="spell-list">${Object.values(SPELLS)
         .map((spell) => {
@@ -1575,7 +1576,7 @@ export class GameUI {
             spell.id === 'ward'
               ? `The next hostile hit within ${spell.duration + perkBonus(s, 'wardDuration')} active seconds deals 40% less damage. Consumed on that hit; cannot be stacked.`
               : spell.id === 'rime'
-                ? `${attack.damage} damage; slows the target's approach and return movement by 50% for ${spell.duration + perkBonus(s, 'rimeDuration')} active seconds. Charges and warnings keep their timing.`
+                ? `${attack.damage} damage; slows the target's approach and return movement by 50% for ${spell.duration + perkBonus(s, 'rimeDuration')} active seconds. Cast from a distance before the enemy commits to its attack. Charges and warnings keep their timing.`
                 : `${attack.damage} direct damage. Aim at a hostile target with a clear path.`;
           return `<article class="spell-choice"><div><h3>${spell.name}</h3><p>${effect}</p><p>${attack.cost} mana · ${attack.cooldown.toFixed(2)}s recovery${attack.range ? ` · ${attack.range} tiles reach` : ' · Self'}</p><small>${unlocked ? 'Learned' : `${spell.requiredXp} magic XP required · ${spell.requiredXp - s.skills.magic} to go`}</small></div><div class="spell-hand-actions">${(
             ['leftHand', 'rightHand'] as const

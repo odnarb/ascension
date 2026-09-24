@@ -63,6 +63,11 @@ request, implementation recommendations and pending design choices.
 
 ## Existing authority and attribution limits
 
+The subsequent [U008 balance continuation](../combat-balance.md#decisions-and-provenance)
+records the user's request to keep going and use a critique helper, separately
+from assistant-authored pacing targets, measured numeric refinements and XP
+boundary corrections. U007's approvals and historical review scores remain intact.
+
 | Reference                                                                                                    | Evidence date                                                      | Origin                                                                           | Treatment                                                                                                                                                                                                                        |
 | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Story master](../story-and-progression.md)                                                                  | Working draft dated 2026-09-08; original decision dates unverified | Existing documented rules; original authorship unverified                        | Regional versus age bosses, one incarnation per age, continuing soul, Auren's gate, finite rifts and permanent restoration predate this approval. Keep those rules; do not relabel them as newly invented by either participant. |

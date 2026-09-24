@@ -8,9 +8,12 @@ import {
 import { journeyDamageBonus } from './journey';
 import { iso, fixturesForBuildings, fixtureRadius } from './world';
 import { perkBonus } from './mastery';
+import { awardPractice } from './experience';
+import { SPELLS, type SpellId } from './spells';
 
 export type CombatHand = 'leftHand' | 'rightHand';
-export type SpellId = 'ember' | 'ward' | 'rime';
+export const VITAL_RECOVERY = { mana: 6, stamina: 15 } as const;
+export { SPELLS, type SpellId } from './spells';
 export type SpellAssignments = Record<CombatHand, SpellId>;
 export type CombatEffects = {
   ward: number;
@@ -18,38 +21,6 @@ export type CombatEffects = {
   regionalSlow: number;
   encounterSlow: number;
 };
-export const SPELLS = {
-  ember: {
-    id: 'ember',
-    name: 'Ember',
-    requiredXp: 0,
-    damage: 20,
-    cost: 15,
-    cooldown: 0.6,
-    range: 3.6,
-    duration: 0,
-  },
-  ward: {
-    id: 'ward',
-    name: 'Ward',
-    requiredXp: 20,
-    damage: 0,
-    cost: 22,
-    cooldown: 0.8,
-    range: 0,
-    duration: 3,
-  },
-  rime: {
-    id: 'rime',
-    name: 'Rime',
-    requiredXp: 40,
-    damage: 10,
-    cost: 18,
-    cooldown: 0.8,
-    range: 3.2,
-    duration: 3,
-  },
-} as const;
 export const defaultSpellAssignments = (): SpellAssignments => ({
   leftHand: 'ember',
   rightHand: 'ember',
@@ -203,8 +174,7 @@ export function awardMagicHit(s: State, beforeHp: number, afterHp: number) {
     afterHp >= beforeHp
   )
     return false;
-  s.skills.magic++;
-  s.xp += s.race === 'human' ? 2 : 1;
+  awardPractice(s, 'magic', 1);
   return true;
 }
 
@@ -318,6 +288,12 @@ export function tickCombatVitals(
     s.player.stamina = Math.max(0, s.player.stamina - dt * 5);
     return;
   }
-  s.player.mana = Math.min(options.manaMax, s.player.mana + dt * 3);
-  s.player.stamina = Math.min(options.staminaMax, s.player.stamina + dt * 15);
+  s.player.mana = Math.min(
+    options.manaMax,
+    s.player.mana + dt * VITAL_RECOVERY.mana,
+  );
+  s.player.stamina = Math.min(
+    options.staminaMax,
+    s.player.stamina + dt * VITAL_RECOVERY.stamina,
+  );
 }

@@ -37,6 +37,7 @@ import {
   type PerkId,
 } from './mastery';
 import { equipmentTradeAction, type EquipmentTradeAction } from './trading';
+import { awardPractice } from './experience';
 import {
   newCampaign,
   legacyRunId,
@@ -416,9 +417,8 @@ export function masterySafetyFailure(s: State) {
     : '';
 }
 function earn(s: State, skill: Skill, amount: number, greatness: number) {
-  s.skills[skill] += amount;
-  s.xp += Math.ceil(amount * (s.race === 'human' ? 1.15 : 1));
-  s.greatness += greatness;
+  awardPractice(s, skill, amount);
+  s.greatness = Math.min(1e9, s.greatness + greatness);
 }
 function family(s: State) {
   if (s.greatness >= 12 && !s.spouse) {
@@ -554,7 +554,7 @@ export function applyAction(original: State, action: Action): Outcome {
         s.combatEffects.encounterSlow =
           SPELLS.rime.duration + perkBonus(s, 'rimeDuration');
       if (action.type === 'repairBuilding')
-        s.skills.building = Math.min(1e9, s.skills.building + 2);
+        awardPractice(s, 'building', 2, false);
       if (
         [
           'enterEncounter',
@@ -775,7 +775,7 @@ export function applyAction(original: State, action: Action): Outcome {
       s.inventory.grain += amount;
       s.civ.food += 2;
       earn(s, 'gathering', 4, 2);
-      s.skills.building = Math.min(1e9, s.skills.building + 1);
+      awardPractice(s, 'building', 1, false);
       return done(`Harvested ${amount} grain. The village stores 2 food.`);
     }
     case 'harvestRemains':
@@ -955,8 +955,7 @@ export function applyAction(original: State, action: Action): Outcome {
         if (amount > 0 && action.hostile && s.combatEffects.ward > 0) {
           amount *= 0.6;
           s.combatEffects.ward = 0;
-          s.skills.magic = Math.min(1e9, s.skills.magic + 1);
-          s.xp = Math.min(1e9, s.xp + (s.race === 'human' ? 2 : 1));
+          awardPractice(s, 'magic', 1);
         }
         if (amount > 0) {
           for (const slot of [

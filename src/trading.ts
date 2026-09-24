@@ -109,13 +109,12 @@ export function equipmentTradeAction(
     return fail('Equipment trades transfer exactly one piece.');
   if (!validCount(s.inventory.coin))
     return fail('The coin total is outside the supported range.');
-  // The parent reducer applies these rewards after this helper succeeds.
-  const rewardFits = (value: number, amount: number) =>
-    Number.isFinite(value) && value >= 0 && value + amount <= MAX_COUNT;
+  // XP saturates in the parent reducer; the transaction count still needs room.
   if (
-    !rewardFits(s.xp, s.race === 'human' ? 2 : 1) ||
-    !rewardFits(s.skills.trade, 1) ||
-    !rewardFits(s.trades, 1)
+    !validCount(s.xp) ||
+    !validCount(s.skills.trade) ||
+    !validCount(s.trades) ||
+    s.trades >= MAX_COUNT
   )
     return fail(
       'The trade rewards would exceed the supported progression totals.',

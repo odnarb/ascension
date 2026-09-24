@@ -1,0 +1,279 @@
+import { expect, type Page } from '@playwright/test';
+import { maxHp, type State } from '../../src/model';
+import { attackProfile } from '../../src/player-combat';
+import { aimAt, readState } from './gameplay-helpers';
+
+export type EarnedBuild = 'melee' | 'caster';
+export type EarnedFightMetrics = {
+  encounter: string;
+  activeSeconds: number | null;
+  wallSeconds: number;
+  damageReceived: number;
+  minimumHp: number;
+  minimumMana: number;
+  minimumStamina: number;
+  physicalInputs: number;
+  emberInputs: number;
+  rimeInputs: number;
+  successfulRimeEffects: number;
+  evadeInputs: number;
+  healingPotions: number;
+  manaPotions: number;
+  retries: number;
+};
+
+// The driver reads the same telegraph geometry visible to the player. It never
+// dispatches reducers, changes positions, grants resources, or accelerates time.
+// Precise automated reactions establish feasibility, not human difficulty.
+export async function fightEarnedCampaign(
+  page: Page,
+  build: EarnedBuild,
+  metrics: EarnedFightMetrics[],
+  regional = false,
+) {
+  let previous = await readState(page);
+  const enemy = regional
+    ? previous.campaign.regionalBoss
+    : previous.journey.encounter;
+  expect(enemy, 'An encounter was entered through player input').toBeTruthy();
+  const metric: EarnedFightMetrics = {
+    encounter: regional ? 'woodland-anchor' : previous.journey.encounter!.id,
+    activeSeconds: previous.journey.location === 'refuge' ? null : 0,
+    wallSeconds: 0,
+    damageReceived: 0,
+    minimumHp: previous.player.hp,
+    minimumMana: previous.player.mana,
+    minimumStamina: previous.player.stamina,
+    physicalInputs: 0,
+    emberInputs: 0,
+    rimeInputs: 0,
+    successfulRimeEffects: 0,
+    evadeInputs: 0,
+    healingPotions: 0,
+    manaPotions: 0,
+    retries: 0,
+  };
+  metrics.push(metric);
+  const startedAt = Date.now();
+  const deadline = startedAt + 240000;
+  while (Date.now() < deadline) {
+    const state = await readState(page);
+    const activeDelta = state.clock - previous.clock;
+    // Checkpoint restores move the clock backward. Count actual observed time
+    // across attempts; do not subtract an unsuccessful attempt from the result.
+    metric.wallSeconds = (Date.now() - startedAt) / 1000;
+    if (metric.activeSeconds !== null && activeDelta >= 0 && activeDelta < 10)
+      metric.activeSeconds += activeDelta;
+    metric.damageReceived += Math.max(0, previous.player.hp - state.player.hp);
+    metric.minimumHp = Math.min(metric.minimumHp, state.player.hp);
+    metric.minimumMana = Math.min(metric.minimumMana, state.player.mana);
+    metric.minimumStamina = Math.min(
+      metric.minimumStamina,
+      state.player.stamina,
+    );
+    const slowKey = regional ? 'regionalSlow' : 'encounterSlow';
+    if (state.combatEffects[slowKey] > previous.combatEffects[slowKey] + 0.1)
+      metric.successfulRimeEffects++;
+    previous = state;
+    if (state.dead) {
+      expect(
+        metric.retries,
+        'At most two earned checkpoint retries',
+      ).toBeLessThan(2);
+      await expect(page.locator('#retry-checkpoint')).toBeEnabled();
+      metric.retries++;
+      await page.locator('#retry-checkpoint').click();
+      continue;
+    }
+    const boss = regional
+      ? state.campaign.regionalBoss
+      : state.journey.encounter;
+    if (!boss || boss.hp <= 0) return metric;
+    const consumable =
+      state.player.hp < maxHp(state) * 0.45 && state.inventory.healingPotion > 0
+        ? 'healingPotion'
+        : build === 'caster' &&
+            state.player.mana < attackProfile(state, 'leftHand').cost &&
+            state.inventory.manaPotion > 0
+          ? 'manaPotion'
+          : null;
+    if (consumable) {
+      await page.keyboard.press('I');
+      await page.locator(`[data-item="${consumable}"]`).click();
+      await page.locator('#drink-potion').click();
+      await page.keyboard.press('Escape');
+      if (consumable === 'healingPotion') metric.healingPotions++;
+      else metric.manaPotions++;
+      continue;
+    }
+    const decision = await page.evaluate(
+      async ({ regional, build }) => {
+        const entry = (
+          document.querySelector(
+            'script[src*="/src/main.ts"]',
+          ) as HTMLScriptElement
+        ).src;
+        const { game } = await import(/* @vite-ignore */ entry);
+        const { encounterAttackGeometry, attackContains } = await import(
+          /* @vite-ignore */ new URL('./encounter-combat.ts', entry).href
+        );
+        const { bossAttackGeometry } = await import(
+          /* @vite-ignore */ new URL('./regional-boss.ts', entry).href
+        );
+        const { carrySpeed } = await import(
+          /* @vite-ignore */ new URL('./equipment.ts', entry).href
+        );
+        const { attackProfile } = await import(
+          /* @vite-ignore */ new URL('./player-combat.ts', entry).href
+        );
+        const scene = game.scene.getScene(regional ? 'world' : 'campaign');
+        const s = scene.store.state;
+        const enemy = regional ? s.campaign.regionalBoss : s.journey.encounter;
+        if (!enemy)
+          return {
+            keys: [] as string[],
+            evade: false,
+            cooldown: 1,
+            phase: '',
+            threatened: false,
+          };
+        const motion = regional ? scene.bossMotion : scene.motion;
+        const shape = regional
+          ? bossAttackGeometry(
+              motion,
+              (x: number, y: number) => !scene.blockedAt(x, y),
+            )
+          : encounterAttackGeometry(motion, enemy.id);
+        const danger = (q: { x: number; y: number }) =>
+          !!shape &&
+          attackContains({ ...shape, radius: shape.radius + 0.25 }, q);
+        const clear = (q: { x: number; y: number }) =>
+          regional
+            ? q.x > 10.2 &&
+              q.x < 13.8 &&
+              q.y > 29.1 &&
+              q.y < 32.9 &&
+              !scene.blockedAt(q.x, q.y)
+            : q.x > 10.2 && q.x < 19.8 && q.y > 10.2 && q.y < 19.8;
+        const distance = (q: { x: number; y: number }) =>
+          Math.hypot(q.x - enemy.x, q.y - enemy.y);
+        const profile = attackProfile(
+          s,
+          build === 'melee' ? 'rightHand' : 'leftHand',
+        );
+        const desiredRange = Math.max(
+          0.5,
+          profile.range - (build === 'melee' ? 0.3 : 1),
+        );
+        const threatened = danger(s.player);
+        const speed = 145 * carrySpeed(s) * (s.journey.ascended ? 1.65 : 1);
+        const keys = [
+          ['d'],
+          ['d', 's'],
+          ['s'],
+          ['a', 's'],
+          ['a'],
+          ['a', 'w'],
+          ['w'],
+          ['d', 'w'],
+        ];
+        const choices = keys
+          .map((keys, i) => {
+            const sx = Math.cos((i * Math.PI) / 4) * speed * 0.16;
+            const sy = Math.sin((i * Math.PI) / 4) * speed * 0.16;
+            const q = {
+              x: s.player.x + sx / 80 + sy / 40,
+              y: s.player.y + sy / 40 - sx / 80,
+            };
+            return {
+              keys,
+              q,
+              score:
+                (danger(q) ? 100 : 0) + Math.abs(distance(q) - desiredRange),
+            };
+          })
+          .filter((choice) => clear(choice.q))
+          .sort((a, b) => a.score - b.score);
+        return {
+          keys:
+            !threatened && Math.abs(distance(s.player) - desiredRange) < 0.25
+              ? []
+              : (choices[0]?.keys ?? []),
+          evade:
+            threatened &&
+            motion.remaining < 0.3 &&
+            String(motion.phase).endsWith('Warning'),
+          cooldown: scene.cooldown,
+          phase: motion.phase,
+          threatened,
+        };
+      },
+      { regional, build },
+    );
+    if (decision.evade && state.player.stamina >= 15) {
+      await page.keyboard.press('Space');
+      metric.evadeInputs++;
+    }
+    for (const key of decision.keys) await page.keyboard.down(key);
+    const distance = Math.hypot(
+      boss.x - state.player.x,
+      boss.y - state.player.y,
+    );
+    const primary = attackProfile(
+      state,
+      build === 'melee' ? 'rightHand' : 'leftHand',
+    );
+    const rime = attackProfile(state, 'rightHand');
+    // Rime is used for a real approach window once earned. It is never forced
+    // during a fixed warning, charge, or recovery that its slow does not affect.
+    const useRime =
+      build === 'caster' &&
+      rime.spell === 'rime' &&
+      decision.phase === 'approach' &&
+      state.combatEffects[slowKey] <= 0 &&
+      state.player.mana >= rime.cost &&
+      distance < rime.range - 0.1;
+    const profile = useRime ? rime : primary;
+    if (
+      decision.cooldown <= 0 &&
+      distance < profile.range - 0.1 &&
+      state.player[profile.vital] >= profile.cost
+    ) {
+      await aimAt(page, boss);
+      const button = build === 'melee' || useRime ? 'right' : 'left';
+      await page.mouse.down({ button });
+      await page.waitForTimeout(30);
+      await page.mouse.up({ button });
+      if (build === 'melee') metric.physicalInputs++;
+      else if (useRime) metric.rimeInputs++;
+      else metric.emberInputs++;
+    }
+    await page.waitForTimeout(decision.keys.length ? 130 : 80);
+    for (const key of decision.keys) await page.keyboard.up(key);
+  }
+  throw new Error(
+    'Earned campaign encounter exceeded four minutes: ' +
+      JSON.stringify({ metric, state: await readState(page) }),
+  );
+}
+
+export function earnedSnapshot(s: State) {
+  return {
+    clock: s.clock,
+    day: s.day,
+    generation: s.generation,
+    age: s.campaign.age,
+    location: s.journey.location,
+    xp: s.xp,
+    skills: s.skills,
+    vitals: { hp: s.player.hp, mana: s.player.mana, stamina: s.player.stamina },
+    inventory: s.inventory,
+    equipment: s.equipment,
+    equipmentSlots: s.equipmentSlots,
+    mastery: s.mastery,
+    defeatedBosses: s.campaign.defeatedBosses,
+    lives: s.journey.lives,
+    wounds: s.journey.wounds,
+    restored: s.journey.restored,
+  };
+}

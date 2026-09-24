@@ -117,7 +117,7 @@ describe('shared combat resources', () => {
       damage: 10,
       cost: 18,
       cooldown: 0.8,
-      range: 3.2,
+      range: 5.5,
     });
     expect(spendAttack(s, attackProfile(s, 'leftHand'))).toBe(true);
     expect(s.skills.magic).toBe(40);
@@ -545,7 +545,7 @@ describe('shared combat resources', () => {
     expect(s.player.mana).toBe(10);
     tickCombatVitals(s, 1, { ...limits, guarding: false, recovering: false });
     expect(s.player.stamina).toBe(15);
-    expect(s.player.mana).toBe(13);
+    expect(s.player.mana).toBe(16);
     tickCombatVitals(s, 100, { ...limits, guarding: false, recovering: false });
     expect(s.player.stamina).toBe(limits.staminaMax);
     expect(s.player.mana).toBe(limits.manaMax);

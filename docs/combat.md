@@ -2,7 +2,7 @@
 
 The [mechanics quality review](mechanics-quality.md) owns the dated request and
 review evidence. These refinements were authored by the assistant on 2026-09-24
-under U006 and the U007 continuation below. Numerical changes are provisional tuning, not separately approved
+under U006, U007 and the [U008 balance continuation](combat-balance.md). Numerical changes are provisional tuning, not separately approved
 user numbers. [Equipment](items-and-equipment.md) owns item statistics, quality,
 condition, armor mitigation and wear. [Campaign](campaign-poc.md) owns victories,
 rewards, retries and continuity.
@@ -17,7 +17,8 @@ rewards, retries and continuity.
 | Jump / dodge    | 15 stamina; 0.65 seconds                                                  | The first 0.5 seconds evade enemy hits; the final 0.15 seconds are vulnerable recovery. Same rule for wildlife, regional and campaign encounters.                                                                                   |
 
 Guard and attack recovery suspend both mana and stamina regeneration. Outside
-those states, mana recovers at 3/second and stamina at 15/second. Menus pause
+those states, mana recovers at 6/second and stamina at 15/second. U008 increased
+mana recovery from 3/second after controlled comparisons; stamina is unchanged. Menus pause
 simulation. Consumables retain the current paused-inventory use policy; this
 review does not silently introduce cooldowns or an active drinking animation.
 Insufficient-resource actions spend nothing and show a throttled reason.
@@ -110,11 +111,13 @@ animation follows the same committed duration instead of silently ending early.
 | ----- | -------------- | ----------: | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ember | Starting spell |          20 | 15 / 0.6 s / 3.6 tiles  | Existing direct damage and character bonuses.                                                                                                               |
 | Ward  | 20 magic XP    |           0 | 22 / 0.8 s / self       | The next positive hostile hit within 3 active seconds deals 60% of its otherwise mitigated damage; consume the ward. No stacking or recasting while active. |
-| Rime  | 40 magic XP    |          10 | 18 / 0.8 s / 3.2 tiles  | A damaging hit slows that enemy's approach/return movement by 50% for 3 active seconds. Repeated successful hits refresh, never stack, the duration.        |
+| Rime  | 40 magic XP    |          10 | 18 / 0.8 s / 5.5 tiles  | A damaging hit slows that enemy's approach/return movement by 50% for 3 active seconds. Repeated successful hits refresh, never stack, the duration.        |
 
 Selected mastery perks can adjust costs and durations as documented in the
 mastery table. Rime leaves committed charges, strike geometry, warnings and
-recovery timers unchanged. Ward is damage prevention, not healing. It awards one
+recovery timers unchanged. U008 increased its reach from 3.2 to 5.5 tiles so it
+can slow an approaching guardian before that guardian commits to an attack.
+The shared spell definition also governs campaign hit validation. Ward is damage prevention, not healing. It awards one
 magic practice and the corresponding existing general XP only when a hostile
 hit actually consumes it and prevents damage. Ward casts/expiration give no XP;
 Ember/Rime practice still requires actual damage to a living hostile target.
@@ -130,3 +133,9 @@ remaining durations, but explicit save/checkpoint restoration clears transient
 effects. Encounter transitions and descendant continuation also clear them.
 No new character art or major animation/effects production is required for this
 mechanical implementation.
+
+Earned skill and general XP saturate at the existing save-format limit of one
+billion. Ordinary practice, offensive hits, Ward prevention and boss victories
+retain their existing rewards and race rounding below that limit. Reaching the
+limit cannot invalidate an otherwise valid save or prevent equipment trading;
+other transaction limits continue to apply.

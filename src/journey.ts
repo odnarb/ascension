@@ -1,4 +1,6 @@
 import type { State } from './model';
+import { awardPractice } from './experience';
+import { SPELLS } from './spells';
 import {
   CAMPAIGN_AGES,
   FIRST_REGIONAL_BOSS,
@@ -237,7 +239,7 @@ export function journeyAction(
         !Number.isFinite(a.amount) ||
         a.amount <= 0 ||
         !inEncounterArena(s.player) ||
-        distance(s.player, fight) > (a.spell === 'rime' ? 3.2 : 3.6)
+        distance(s.player, fight) > SPELLS[a.spell ?? 'ember'].range
       )
         return fail('The encounter target is out of reach.');
       const def = encounterDefinition(fight.id)!;
@@ -278,8 +280,7 @@ export function journeyAction(
         if (j.refuge === 4) j.victory = true;
       }
       j.encounter = null;
-      s.skills.combat += 20;
-      s.xp += s.race === 'human' ? 23 : 20;
+      awardPractice(s, 'combat', 20);
       return ok(def.breakthrough);
     }
     case 'continueLineage': {

@@ -325,13 +325,13 @@ describe('identity-safe equipment transactions (unit; no network)', () => {
     });
   });
 
-  it('reserves room for the parent reducer rewards before committing either transaction', () => {
+  it('accepts saturated XP but rejects invalid progression and full transaction counts before committing', () => {
     const cases: ((s: State) => void)[] = [
       (s) => {
-        s.xp = 1e9 - 1;
+        s.xp = 1e9 + 1;
       },
       (s) => {
-        s.skills.trade = 1e9;
+        s.skills.trade = -1;
       },
       (s) => {
         s.trades = 1e9;
@@ -351,11 +351,11 @@ describe('identity-safe equipment transactions (unit; no network)', () => {
       });
     }
     const maximum = customer();
-    maximum.xp = 1e9 - 2;
-    maximum.skills.trade = 1e9 - 1;
+    maximum.xp = 1e9;
+    maximum.skills.trade = 1e9;
     maximum.trades = 1e9 - 1;
     expect(equipmentTradeAction(maximum, buy).ok).toBe(true);
-    expect(maximum.xp).toBe(1e9 - 2);
-    expect(maximum.skills.trade).toBe(1e9 - 1);
+    expect(maximum.xp).toBe(1e9);
+    expect(maximum.skills.trade).toBe(1e9);
   });
 });
