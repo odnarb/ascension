@@ -1,7 +1,7 @@
 import { handDown, handClick } from './controls-helpers';
 import { test, expect, type Page } from '@playwright/test';
-import { newGame, applyAction, SAVE_KEY, type State } from '../../src/model';
-import { fixtures } from '../../src/world';
+import { newGame, SAVE_KEY, type State } from '../../src/model';
+import { fixtures, wildlifeHomes } from '../../src/world';
 async function seed(page: Page, state: State) {
   await page.addInitScript(
     ({ key, value }) => localStorage.setItem(key, value),
@@ -58,8 +58,8 @@ for (const kind of ['berries', 'herbs', 'iron'] as const) {
 test('expanded overworld: Toren buys new resources', async ({ page }) => {
   const s = newGame();
   s.started = true;
-  s.player.x = 12;
-  s.player.y = 10;
+  s.player.x = 20;
+  s.player.y = 12.8;
   s.inventory.berries = s.inventory.herbs = s.inventory.copper = 3;
   await seed(page, s);
   await page.keyboard.press('E');
@@ -75,8 +75,8 @@ test('expanded overworld: six wildlife sprites flee and freeze while paused', as
 }) => {
   const s = newGame();
   s.started = true;
-  s.player.x = 12.5;
-  s.player.y = 22;
+  s.player.x = wildlifeHomes[0].x - 0.5;
+  s.player.y = wildlifeHomes[0].y;
   await seed(page, s);
   const animals = () =>
     page.evaluate(async () => {
@@ -164,8 +164,9 @@ test('gather, trade, craft and place a field through game UI', async ({
 }) => {
   const s = newGame();
   s.started = true;
-  s.player.x = 7.1;
-  s.player.y = 13;
+  const rock = fixtures.find((fixture) => fixture.kind === 'rock')!;
+  s.player.x = rock.x + 0.9;
+  s.player.y = rock.y;
   s.inventory = {
     ...s.inventory,
     wood: 15,
@@ -175,6 +176,7 @@ test('gather, trade, craft and place a field through game UI', async ({
     leatherStrip: 1,
   };
   await seed(page, s);
+  await expect(page.locator('#context')).toContainText('Gather stone');
   await page.keyboard.press('E');
   await expect.poll(() => resourceCount(page, 'stone')).toBe(12);
   await page.waitForTimeout(7200);
@@ -183,9 +185,21 @@ test('gather, trade, craft and place a field through game UI', async ({
   await page.locator('#craft-axe').click();
   await expect(page.locator('#craft-axe')).toBeDisabled();
   await page.locator('[data-build=field]').click();
-  await page
-    .locator('#game-canvas canvas')
-    .click({ position: { x: 760, y: 530 } });
+  const fieldPoint = await page.evaluate(async () => {
+    const entry = (
+      document.querySelector('script[src*="/src/main.ts"]') as HTMLScriptElement
+    ).src;
+    const { game } = await import(/* @vite-ignore */ entry);
+    const scene = game.scene.getScene('world');
+    const camera = scene.cameras.main;
+    const point = camera.matrix.transformPoint(
+      -240 - camera.scrollX,
+      440 - camera.scrollY,
+    );
+    const rect = game.canvas.getBoundingClientRect();
+    return { x: rect.left + point.x, y: rect.top + point.y };
+  });
+  await page.mouse.click(fieldPoint.x, fieldPoint.y);
   await page.waitForTimeout(400);
   const built = await save(page);
   expect(built.buildings.some((b) => b.kind === 'field')).toBe(true);
@@ -200,7 +214,7 @@ test('trade transaction and trust consequences are reflected in the UI', async (
 }) => {
   const s = newGame();
   s.started = true;
-  s.player = { ...s.player, x: 12, y: 10 };
+  s.player = { ...s.player, x: 20, y: 12.8 };
   s.inventory.wood = 6;
   await seed(page, s);
   await page.keyboard.press('E');
@@ -217,12 +231,15 @@ test('trade transaction and trust consequences are reflected in the UI', async (
   expect(result.civ.food).toBe(3);
   expect(result.relations.affection).toBeGreaterThan(s.relations.affection);
 });
-test('old-age death offers heirs and the earned Bronze transition', async ({
+test('death with an heir and prototype readiness cannot advance the age', async ({
   page,
 }) => {
-  let s = newGame();
+  const s = newGame();
   s.started = true;
-  s.age = 99;
+  s.age = 100;
+  s.dead = true;
+  s.player.hp = 0;
+  s.deathReason = 'This incarnation ended before the age barrier was overcome.';
   s.greatness = 50;
   s.player.x = 10;
   s.player.y = 11;
@@ -234,21 +251,27 @@ test('old-age death offers heirs and the earned Bronze transition', async ({
     { id: 'field', kind: 'field', x: 11, y: 15, condition: 100 },
     { id: 'forge', kind: 'forge', x: 15, y: 10, condition: 100 },
   ];
-  s = applyAction(s, { type: 'rest', years: 1 }).state;
   await seed(page, s);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).not.toContainText(
+    'Enter the Bronze Age',
+  );
   await expect(
-    page.getByRole('heading', { name: 'A name becomes a legacy.' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Enter the Bronze Age' }),
-  ).toBeEnabled();
-  await page.getByRole('button', { name: 'Enter the Bronze Age' }).click();
-  await expect(page.locator('#era-label')).toHaveText('BRONZE & CITIES');
-  await expect(page.locator('#character-name')).toHaveText('Rowan');
-  const after = await save(page);
-  expect(after.generation).toBe(2);
-  expect(after.age).toBe(18);
-  expect(after.greatness).toBe(0);
+    page.getByRole('button', { name: /continue as|successor|heir/i }),
+  ).toHaveCount(0);
+  await expect(page.locator('#era-label')).toHaveText('FOUNDATIONS');
+  await expect(page.locator('#character-name')).toHaveText(s.name);
+  const after = await page.evaluate(async () => {
+    const entry = (
+      document.querySelector('script[src*="/src/main.ts"]') as HTMLScriptElement
+    ).src;
+    const { game } = await import(/* @vite-ignore */ entry);
+    return structuredClone(game.scene.getScene('world').store.state);
+  });
+  expect(after.generation).toBe(1);
+  expect(after.age).toBe(100);
+  expect(after.greatness).toBe(50);
+  expect(after.campaign.defeatedBosses).toEqual([]);
 });
 
 test('guarding mitigates damage, magic uses mana, and weapon attacks defeat monsters', async ({
@@ -258,9 +281,9 @@ test('guarding mitigates damage, magic uses mana, and weapon attacks defeat mons
   s.started = true;
   s.axe = true;
   s.equipment[0].itemId = 'stone-axe';
-  s.player.x = 20.9;
-  s.player.y = 18;
-  s.monster = { x: 22, y: 18, hp: 50, looted: false };
+  s.player.x = 33.9;
+  s.player.y = 27;
+  s.monster = { x: 35, y: 27, hp: 50, looted: false };
   await seed(page, s);
   await handDown(page, 'left');
   await expect(page.locator('#health-value')).not.toHaveText('100 / 100', {
@@ -304,8 +327,8 @@ test('attacking a villager blocks trade until restitution', async ({
 }) => {
   const s = newGame();
   s.started = true;
-  s.player.x = 11.3;
-  s.player.y = 10;
+  s.player.x = 19.3;
+  s.player.y = 12.1;
   s.inventory.coin = 10;
   await seed(page, s);
   await handClick(page, 'right');
@@ -320,11 +343,11 @@ test('attacking a villager blocks trade until restitution', async ({
   await expect(page.locator('.merchant-banner')).toContainText(
     'Make things right',
   );
-  await page.getByRole('button', { name: 'Make amends' }).click();
+  await page.getByRole('button', { name: 'Rebuild trading trust' }).click();
   await page.getByRole('button', { name: 'Buy 3 grain' }).click();
   await expect.poll(() => resourceCount(page, 'grain')).toBe(3);
 });
-test('a family with no heir can start another lineage after death', async ({
+test('a dead save without a checkpoint offers an explicit new game, not succession', async ({
   page,
 }) => {
   const s = newGame();
@@ -333,9 +356,10 @@ test('a family with no heir can start another lineage after death', async ({
   s.player.hp = 0;
   s.deathReason = 'Your journey ended in the wilds.';
   await seed(page, s);
-  await expect(
-    page.getByRole('heading', { name: 'The last of your line.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).not.toContainText(
+    /Enter the Bronze Age|Continue as/,
+  );
   await page
     .getByRole('button', { name: 'Begin a new lineage', exact: true })
     .click();
@@ -472,8 +496,8 @@ test('two distinct villager skins render and Mira gives advice with village cons
 }) => {
   const s = newGame();
   s.started = true;
-  s.player.x = 8.5;
-  s.player.y = 9.6;
+  s.player.x = 14;
+  s.player.y = 14.6;
   await seed(page, s);
   const skins = await page.evaluate(async () => {
     const entry = (

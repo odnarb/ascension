@@ -12,6 +12,22 @@ Do not revise the master as a side effect of equipment, terrain, animation, or s
 
 ## Current checkout status
 
+**September 24 complete POC:** the [campaign implementation](campaign-poc.md)
+now covers regional liberation, three age guardians, resumable descendant
+handoffs/upkeep, AI, authored restitution, ascension, finite pursuit and final
+restoration. v8 migration retains supported saves and checkpoints. Active play
+uses the 20:1 calendar. Major presentation and world expansion are deferred.
+The [decision register](decisions/README.md) separates approvals from provisional
+implementation choices. Historical checkout notes below are superseded for
+these delivered mechanics.
+
+**September 14 planning baseline:** use the source-checked
+[backlog baseline](backlog/README.md#verified-baseline) and
+[implementation tickets](backlog/README.md#epics) for current delivery planning.
+The September 12/13 notes below are historical: iron crafting, cottage storage,
+food consumption, timed gathering, boar aggression and current fixed controls
+have since been implemented. The backlog is not a replacement design authority.
+
 **September 13 equipment update:** the Items and Saves rows of the historical
 table below are superseded. The current game has `src/items.ts` and
 `src/equipment.ts`, unique equipment/slots, quality/condition stats, crafting,
@@ -58,7 +74,9 @@ The supplied documents identify the following paths. They are references to insp
 
 The supplied documentation describes inventory/equipment/crafting/trading, local gathering/construction/hunting, a 20:1 calendar, Ember Glen/Stonepass terrain, chunked rendering, and local save migration. It also records animation defects. These claims need repository verification before code work.
 
-The supplied documentation does **not establish implementation** of the multi-age boss campaign, new opening-access model, final preservation formula, cross-age skill mapping, restitution gate, AI threshold, ascension, finite rift pursuit, restoration, or ascended-city reunion. These remain intended rules and content, not completed features created by this pack.
+The supplied documentation does **not establish implementation** of the multi-age boss campaign, new opening-access model, final preservation formula, cross-age skill mapping, restitution gate, AI threshold, ascension, finite rift pursuit, restoration, or ascended-city reunion. That was the recovered documentation boundary. The September 24 POC above
+now implements these mechanics; production art, transformed skills, businesses
+and a fully authored ascended city remain outside this delivery.
 
 ## Suggested task discipline
 

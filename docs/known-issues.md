@@ -4,6 +4,22 @@
 
 ## Current checkout: missing implementation and assets
 
+**September 24 complete POC:** the full mechanical campaign path, continuity,
+restitution, ascension, pursuit and restoration are implemented, together with
+v8 persistence and the 20:1 active calendar. See [scope and evidence](campaign-poc.md).
+Remaining work includes balance/playtesting, distinct guardian/Veyr appearances,
+major animation/effects, expanded region/age level design, a real ascended-city
+level and named reunion guests. Transformed skills, businesses and active
+construction projects remain future systems. The POC reuses existing sprites,
+landmarks and compact arenas; it does not claim production presentation.
+
+**September 14 correction:** iron supply/crafting, cottage storage, food use,
+timed gathering and the single-boar aggression loop are now present. Use the
+[source-checked backlog baseline](backlog/README.md#verified-baseline) and
+linked epics/tickets for remaining work; the historical reconstruction notes
+below do not reopen those delivered features. This documentation pass ran no
+gameplay tests and does not close the broader animation or performance gaps.
+
 The September 13 equipment reconstruction now provides unique equipment,
 condition/quality, crafting and maintenance, combat/gathering integration,
 carrying penalties, and local save migration. Equipment trading, storage,

@@ -10,11 +10,11 @@ The current playable recipe subset includes handcrafting, tanning, leather equip
 
 Workbench/grindstone actions validate proximity, materials, full repair, quality limits, and improvement XP in the model. Creation grants 5 crafting XP, processing grants none, and maintenance grants 2. The build menu exposes handcrafting and the catalog-correct stone axe; clubs and knives avoid a leather-dependent first weapon. Combat uses derived damage/armor and condition wear; carrying and matching-tool gathering use the documented formulas. The existing shield guard factor of `3 / 14` is retained from the surviving combat code, alongside armor mitigation; it is not newly settled balance.
 
-Existing resource identifiers are preserved. Legacy rough-stone/shield/axe hand representations migrate to unique equipment, with exact save backups; see [save compatibility](save-compatibility.md). Spells remain separate hand modes, suspending a readied physical item's contribution until switched back. The prototype succession action now retains inventory, equipment, and skills rather than resetting them; campaign transitions and upkeep remain separate unfinished work.
+Existing resource identifiers are preserved. Legacy rough-stone/shield/axe hand representations migrate to unique equipment, with exact save backups; see [save compatibility](save-compatibility.md). Spells remain separate hand modes, suspending a readied physical item's contribution until switched back. The September 24 campaign POC now retains possessions and mastery through boss-driven descendants and applies the documented provisional upkeep once. Death-driven prototype succession is disabled.
 
 Cottage storage and food consumption are now implemented. Use E near a player-built cottage to transfer resource quantities or individual equipment; deposited equipment is unequipped, keeps its identity/quality/condition, and no longer contributes carried weight. Withdrawn equipment returns to the satchel. Grain, berries, and meat each restore up to 15 stamina from inventory; full stamina rejects consumption without spending food.
 
-Equipment trading, potion consumption, final recipe/shop access, and the campaign remain outside this reconstruction. Construction still uses the existing instant placement action; the documented active-construction stages remain unfinished. The following sections continue to describe the broader intended subsystem, not a claim that every feature is delivered.
+The September 24 continuation adds potion consumption and the campaign POC. Equipment trading and final recipe/shop access remain unfinished. Construction still uses instant placement; active-construction stages remain future work. The following sections describe the broader intended subsystem, not a claim that every feature is delivered.
 
 ## Role in progression
 
@@ -127,7 +127,8 @@ One hide can become one leather sheet **or** four strips, not both. One sheet ca
 
 A completed player cottage provides storage through E near its entrance. The village cottage belongs to villagers and does not unlock the player's storage. House storage is separate from carried inventory, has quantity transfers, and is unlimited in the documented one-house prototype. Standalone chests remain future work.
 
-Family possessions and applicable mastery carry forward under [progression and continuity](progression-and-continuity.md). Preservation may spend wealth and reduce item/property condition; exact spending limits remain open. Storage destruction/loss, incomplete projects, and multi-property business management need explicit rules. Save upgrades must preserve existing records rather than silently deleting them.
+Family possessions and applicable mastery carry forward under [progression and continuity](progression-and-continuity.md). Preservation spends wealth and may reduce item/property condition under the
+[provisional POC upkeep rules](campaign-poc.md#continuity). Storage destruction/loss, incomplete projects, and multi-property business management need explicit rules. Save upgrades must preserve existing records rather than silently deleting them.
 
 ## Trading
 
@@ -150,6 +151,11 @@ Inventory/trade dialogs have a fixed viewport height. Trade panes scroll indepen
 ## Shop roles and consumables
 
 Toren is the general merchant for grain, timber, stone, hides, and herbs. Eira sells herbs, berries, and grain. Sigrid sells healing and mana potions. Borin supplies tools, weapons, and leatherworking materials. The exact opening metal stock and its access conditions are not finalized.
+
+**September 24 POC:** inventory potion consumption is implemented. Toren
+temporarily stocks the documented healing/mana potions at 15/18 coin so the
+campaign has an accessible resupply loop; the specialist-shop rollout remains
+separate.
 
 Herbal potions weigh 0.5 lb. Healing restores up to 35 HP and mana restores up to 35 mana without exceeding the respective maximum. Base values are 12 and 14 coin; documented purchase prices are 15 and 18. Consumption at the respective full stat is rejected without spending the potion. Alchemy crafting remains future work.
 

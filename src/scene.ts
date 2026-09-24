@@ -13,6 +13,7 @@ import { CombatAnimation } from './combat-animation';
 import {
   GameStore,
   maxMana,
+  maxStamina,
   clamp,
   type BuildingKind,
   type Gatherable,
@@ -28,12 +29,32 @@ import {
   grower,
   villagers,
   boarHome,
-  MAP_SIZE,
+  MAP_WIDTH,
+  MAP_HEIGHT,
+  SPAWN,
+  WOODLAND_APPROACH,
+  WOODLAND_ARENA,
+  WORKS_SITE,
+  WORKS_WARD,
+  roadAt,
+  protectedSettlement,
+  fixtureRadius,
+  fixturesForBuildings,
+  staticPlacementBlocked,
   terrainAt,
   wildlifeHomes,
   type Fixture,
 } from './world';
 import type { GameUI } from './ui';
+import { FIRST_REGIONAL_BOSS } from './campaign';
+import { advanceCalendar, journeyDamageBonus } from './journey';
+import { AI_SITES, AUREN_SITE } from './encounters';
+import {
+  newBossMotion,
+  stepBoss,
+  bossInArena,
+  type BossMotion,
+} from './regional-boss';
 type Actor = {
   image: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Ellipse;
@@ -52,6 +73,13 @@ export class WorldScene extends Phaser.Scene {
   private movementAnimation = new MovementAnimation();
   private combatAnimation = new CombatAnimation();
   private boar!: Actor;
+  private regionalBoss!: Actor;
+  private bossMotion!: BossMotion;
+  private bossEngaged = false;
+  private bossFeedback!: Phaser.GameObjects.Graphics;
+  private bossCaption!: Phaser.GameObjects.Text;
+  private ward!: Phaser.GameObjects.Graphics;
+  private approachLabel!: Phaser.GameObjects.Text;
   private wildlife: (Actor & {
     home: (typeof wildlifeHomes)[number];
     x: number;
@@ -63,6 +91,9 @@ export class WorldScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private mouseHands = { leftHand: false, rightHand: false };
   private fixtureImages = new Map<string, Phaser.GameObjects.Image>();
+  private fixtureShadows = new Map<string, Phaser.GameObjects.Container>();
+  private fixtureCacheKey = '';
+  private effectiveFixtures = fixtures;
   private built = new Map<
     string,
     Phaser.GameObjects.Container | Phaser.GameObjects.Image
@@ -76,7 +107,9 @@ export class WorldScene extends Phaser.Scene {
   private gatherBar!: Phaser.GameObjects.Graphics;
   private gatherLabel!: Phaser.GameObjects.Text;
   private activeGather: ActiveGather | null = null;
+  private activeAmends: string | null = null;
   private boarPos = { ...boarHome };
+  private boarRest = { ...boarHome };
   private boarHp = 50;
   private boarAttack = 0;
   private boarWarn = 0;
@@ -156,6 +189,38 @@ export class WorldScene extends Phaser.Scene {
     this.hero.image.setName('hero');
     this.setHeroFrame(3, false);
     this.boar = this.actor(boarHome.x, boarHome.y, 5, 0.19);
+    this.regionalBoss = this.actor(
+      FIRST_REGIONAL_BOSS.home.x,
+      FIRST_REGIONAL_BOSS.home.y,
+      5,
+      0.23,
+    );
+    this.regionalBoss.image.setName('regional-boss').setTint(0xb3a0cf);
+    this.bossMotion = newBossMotion(FIRST_REGIONAL_BOSS.home);
+    this.bossFeedback = this.add.graphics();
+    this.ward = this.add.graphics();
+    this.bossCaption = this.add
+      .text(0, 0, '', {
+        fontFamily: 'Arial',
+        fontSize: '12px',
+        color: '#fff0d0',
+        backgroundColor: '#211a29e8',
+        padding: { x: 6, y: 4 },
+      })
+      .setResolution(2)
+      .setOrigin(0.5, 1);
+    const approach = iso(WOODLAND_APPROACH.x, WOODLAND_APPROACH.y);
+    this.approachLabel = this.add
+      .text(approach.x, approach.y - 15, 'WOODLAND APPROACH', {
+        fontFamily: 'Arial',
+        fontSize: '12px',
+        color: '#f1dfb4',
+        backgroundColor: '#16261feb',
+        padding: { x: 5, y: 3 },
+      })
+      .setResolution(2)
+      .setOrigin(0.5)
+      .setDepth(approach.y + 200);
     this.wildlife = wildlifeHomes.map((home, i) => {
       const actor = this.actor(home.x, home.y, 5, 1);
       const frame = { doe: 0, buck: 1, rabbit: 2, fox: 3 }[home.kind];
@@ -312,10 +377,10 @@ export class WorldScene extends Phaser.Scene {
     });
     this.scale.on('resize', () => this.resize());
     this.cameras.main.setBounds(
-      -MAP_SIZE * 40 - 250,
+      -MAP_HEIGHT * 40 - 250,
       -200,
-      MAP_SIZE * 80 + 500,
-      MAP_SIZE * 40 + 550,
+      (MAP_WIDTH + MAP_HEIGHT) * 40 + 500,
+      (MAP_WIDTH + MAP_HEIGHT) * 20 + 550,
     );
     this.resize();
     this.ready = true;
@@ -362,6 +427,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.ready) return;
     this.lastStarted = this.store.state.started;
     this.lastClock = this.store.state.clock;
+    this.activeAmends = null;
     const p = this.store.state.player,
       point = iso(p.x, p.y);
     this.hero.image.setPosition(point.x, point.y);
@@ -371,17 +437,40 @@ export class WorldScene extends Phaser.Scene {
       y: this.store.state.monster.y,
     };
     this.boarHp = this.store.state.monster.hp;
+    const savedBoss = this.store.state.campaign.regionalBoss;
+    this.bossMotion = newBossMotion(FIRST_REGIONAL_BOSS.home);
+    // Resolve a safe home independently of the saved position on every reload.
+    // A grandfathered cottage must not trap the return path forever.
+    if (this.blockedAt(this.bossMotion.home.x, this.bossMotion.home.y)) {
+      for (let x = WOODLAND_ARENA.minX + 0.5; x <= WOODLAND_ARENA.maxX - 0.5; x += 0.5) {
+        for (let y = WOODLAND_ARENA.minY + 0.5; y <= WOODLAND_ARENA.maxY - 0.5; y += 0.5) {
+          if (!this.blockedAt(x, y)) {
+            this.bossMotion = newBossMotion({ x, y });
+            break;
+          }
+        }
+        if (!this.blockedAt(this.bossMotion.x, this.bossMotion.y)) break;
+      }
+    }
+    if (!this.blockedAt(savedBoss.x, savedBoss.y)) {
+      this.bossMotion.x = savedBoss.x;
+      this.bossMotion.y = savedBoss.y;
+    }
+    Object.assign(savedBoss, { x: this.bossMotion.x, y: this.bossMotion.y });
+    this.bossEngaged = false;
+    this.drawRegionalBoss();
     this.boarWarn = 0;
     this.boarAttack = 0;
     this.boarMood = 'idle';
-    this.boarTarget = { ...boarHome };
+    this.boarRest = this.safeBoarHome() ?? { ...boarHome };
+    this.boarTarget = { ...this.boarRest };
     this.boarWanderTime = 0;
     // Older saves placed the living boar inside the village. Keep remains intact.
     if (
       this.boarHp > 0 &&
       !this.boarCanOccupy(this.boarPos.x, this.boarPos.y)
     ) {
-      this.boarPos = { ...boarHome };
+      this.boarPos = { ...this.boarRest };
       Object.assign(this.store.state.monster, this.boarPos);
     }
     for (const animal of this.wildlife) {
@@ -400,8 +489,7 @@ export class WorldScene extends Phaser.Scene {
     this.facing = { x: 1, y: 0 };
     this.setHeroFrame(3, false);
     this.boar.image.setVisible(
-      this.store.state.monster.hp > 0 &&
-        this.store.state.clock - this.store.state.monsterDefeatedAt >= 35,
+      this.store.state.monster.hp > 0,
     );
     this.boar.shadow.setVisible(this.boar.image.visible);
     this.cameras.main.centerOn(point.x, point.y);
@@ -510,9 +598,9 @@ export class WorldScene extends Phaser.Scene {
     const g = this.ground;
     g.clear();
     g.fillGradientStyle(0x213d3b, 0x1e3735, 0x132526, 0x142828, 1);
-    g.fillRect(-MAP_SIZE * 50, -300, MAP_SIZE * 100, MAP_SIZE * 40 + 800);
-    for (let x = 0; x < MAP_SIZE; x++)
-      for (let y = 0; y < MAP_SIZE; y++) {
+    g.fillRect(-MAP_HEIGHT * 50, -300, (MAP_WIDTH + MAP_HEIGHT) * 50, (MAP_WIDTH + MAP_HEIGHT) * 20 + 800);
+    for (let x = 0; x < MAP_WIDTH; x++)
+      for (let y = 0; y < MAP_HEIGHT; y++) {
         const p = iso(x, y),
           r = randomAt(x, y);
         if (water(x, y)) {
@@ -526,15 +614,7 @@ export class WorldScene extends Phaser.Scene {
           water(x + 1, y) ||
           water(x, y - 1) ||
           water(x, y + 1);
-        const path =
-          (Math.abs(x - 10) < 0.6 && y >= 6 && y <= 17) ||
-          (Math.abs(y - 10) < 0.6 && x >= 7 && x <= 17) ||
-          (x === 12 && y >= 17 && y <= 23) ||
-          (y === 12 && x >= 13 && x <= 25) ||
-          (x === 16 && y >= 6 && y <= 14) ||
-          (y === 8 && x >= 13 && x <= 18) ||
-          (y === 13 && x >= 14 && x <= 18) ||
-          (x >= 11 && x <= 13 && y >= 9 && y <= 11);
+        const path = roadAt(x, y);
         const terrain = terrainAt(x, y);
         const base = shore
           ? [0x65725a, 0x737b61, 0x69745a]
@@ -581,19 +661,10 @@ export class WorldScene extends Phaser.Scene {
           }
         }
       }
-    const center = iso(10, 10);
+    const hearth = fixtures.find((f) => f.kind === 'camp')!;
+    const center = iso(hearth.x, hearth.y);
     g.lineStyle(1, 0xc1af78, 0.25);
     g.strokeEllipse(center.x, center.y, 125, 62);
-    if (this.store.state.era === 'bronze')
-      for (let x = 8; x < 16; x++) {
-        const p = iso(x, 10);
-        this.poly(
-          g,
-          [p.x, p.y - 16, p.x + 30, p.y, p.x, p.y + 16, p.x - 30, p.y],
-          0xa39b7a,
-          0.5,
-        );
-      }
     g.setDepth(-10000);
   }
   private groundShadow(x: number, y: number, width: number, height: number) {
@@ -607,7 +678,7 @@ export class WorldScene extends Phaser.Scene {
   private drawFixture(f: Fixture) {
     const p = iso(f.x, f.y);
     if (f.kind === 'iron') {
-      this.groundShadow(p.x, p.y, 76, 32);
+      this.fixtureShadows.set(f.id, this.groundShadow(p.x, p.y, 76, 32));
       this.fixtureImages.set(
         f.id,
         this.add
@@ -623,7 +694,7 @@ export class WorldScene extends Phaser.Scene {
     if (sprite) {
       if (sprite.groundShadow) {
         const [width, height] = sprite.groundShadow;
-        this.groundShadow(p.x, p.y, width, height);
+        this.fixtureShadows.set(f.id, this.groundShadow(p.x, p.y, width, height));
       }
       const image = this.add
         .image(p.x, p.y, 'world-' + sprite.file)
@@ -639,6 +710,7 @@ export class WorldScene extends Phaser.Scene {
           sprite.label[0],
           sprite.label[1],
           sprite.labelOffset ?? -80,
+          f.id,
         );
       return;
     }
@@ -652,12 +724,12 @@ export class WorldScene extends Phaser.Scene {
             : 3;
     const grounding = ATLAS_GROUNDING[frame];
     const width = 512 * f.scale;
-    this.groundShadow(
+    this.fixtureShadows.set(f.id, this.groundShadow(
       p.x,
       p.y,
       width * grounding.shadow[0],
       width * grounding.shadow[1],
-    );
+    ));
     this.fixtureImages.set(
       f.id,
       this.add
@@ -669,6 +741,7 @@ export class WorldScene extends Phaser.Scene {
     );
   }
   private worldLabels: {
+    owner?: string;
     x: number;
     y: number;
     name: Phaser.GameObjects.Text;
@@ -680,6 +753,7 @@ export class WorldScene extends Phaser.Scene {
     name: string,
     subtitle: string,
     offset: number,
+    owner?: string,
   ) {
     const p = iso(x, y);
     const heading = this.add
@@ -707,7 +781,7 @@ export class WorldScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(p.y + 500)
       .setVisible(false);
-    this.worldLabels.push({ x, y, name: heading, subtitle: detail });
+    this.worldLabels.push({ x, y, name: heading, subtitle: detail, owner });
   }
   private updateWorldLabels() {
     const p = this.store.state.player;
@@ -727,6 +801,7 @@ export class WorldScene extends Phaser.Scene {
         2 * inverseZoom;
       label.name.setVisible(false);
       label.subtitle.setVisible(false);
+      if (label.owner && !this.fixtureImages.get(label.owner)?.visible) continue;
       const distance = Math.hypot(label.x - p.x, label.y - p.y);
       if (distance > 4.5 || visible.length >= 3) continue;
       const bounds = Phaser.Geom.Rectangle.Clone(label.name.getBounds());
@@ -746,6 +821,11 @@ export class WorldScene extends Phaser.Scene {
   }
   private syncBuildings() {
     const s = this.store.state;
+    const active = new Set(this.mapFixtures().map((f) => f.id));
+    for (const [id, image] of this.fixtureImages) {
+      image.setVisible(active.has(id));
+      this.fixtureShadows.get(id)?.setVisible(active.has(id));
+    }
     for (const [id, obj] of this.built)
       if (!s.buildings.some((b) => b.id === id)) {
         obj.destroy();
@@ -804,21 +884,23 @@ export class WorldScene extends Phaser.Scene {
     this.resetMouseHands();
     this.building = kind;
   }
+  private mapFixtures() {
+    const key = JSON.stringify(this.store.state.buildings.map(({ id, x, y }) => [id, x, y]));
+    if (key !== this.fixtureCacheKey) {
+      this.fixtureCacheKey = key;
+      this.effectiveFixtures = fixturesForBuildings(this.store.state.buildings);
+    }
+    return this.effectiveFixtures;
+  }
   private blockedAt(x: number, y: number, ignore?: string) {
     if (water(x, y)) return true;
+    if (this.wardBlocks(x, y)) return true;
     if (
-      fixtures.some(
+      this.mapFixtures().some(
         (f) =>
           f.id !== ignore &&
           f.kind !== 'camp' &&
-          distance({ x, y }, f) <
-            (f.kind === 'tree'
-              ? 0.36
-              : f.kind === 'rock' || f.kind === 'iron'
-                ? 0.43
-                : f.kind === 'berries' || f.kind === 'herbs'
-                  ? 0.22
-                  : 0.72),
+          distance({ x, y }, f) < fixtureRadius(f),
       )
     )
       return true;
@@ -828,19 +910,17 @@ export class WorldScene extends Phaser.Scene {
   }
   private validSite(x: number, y: number) {
     return (
-      !water(x, y) &&
-      !this.blockedAt(x, y) &&
-      distance({ x, y }, this.store.state.player) > 1 &&
-      villagers.every((npc) => distance({ x, y }, npc) > 1.5) &&
-      fixtures.every((f) => distance({ x, y }, f) > 1.4) &&
-      this.store.state.buildings.every((b) => distance({ x, y }, b) > 1.5)
+      !staticPlacementBlocked(x, y, this.store.state.buildings) &&
+      distance({ x, y }, this.store.state.player) > 1
     );
   }
   private nearest() {
     const p = this.store.state.player;
     return [
-      ...fixtures.map((f) => ({ ...f, type: f.kind })),
+      ...this.mapFixtures().map((f) => ({ ...f, type: f.kind })),
       ...this.store.state.buildings.map((b) => ({ ...b, type: b.kind })),
+      { id: 'woodland-approach', type: 'bossApproach', ...WOODLAND_APPROACH },
+      { id: 'mountain-works', type: 'worksApproach', ...WORKS_SITE },
       { id: 'trader', kind: 'stall', type: 'trader', ...trader, scale: 1 },
       { id: 'grower', kind: 'cottage', type: 'grower', ...grower, scale: 1 },
       ...(this.store.state.monster.hp <= 0 && !this.store.state.monster.looted
@@ -951,8 +1031,36 @@ export class WorldScene extends Phaser.Scene {
   interact() {
     if (this.ui.blocked || this.store.state.dead || this.building) return;
     const target = this.nearest();
+    const state = this.store.state;
+    if (
+      state.campaign.age === 'intelligence' &&
+      ((state.campaign.finalThreshold &&
+        distance(state.player, AUREN_SITE) < 2) ||
+        (!state.campaign.finalThreshold &&
+          AI_SITES.some((site) => distance(state.player, site) < 2)))
+    ) {
+      this.ui.campaignMenu();
+      return;
+    }
     if (!target) {
       this.ui.toast('Move closer to a resource, trader, field, or hearth.');
+      return;
+    }
+    if (target.type === 'bossApproach') {
+      if (this.store.state.campaign.regionalBoss.hp <= 0) {
+        this.ui.toast(
+          'The woodland approach is free. Your family retains the stamina boon.',
+        );
+      } else this.beginRegionalEncounter();
+      return;
+    }
+    if (target.type === 'worksApproach') {
+      if (this.store.state.campaign.regionalBoss.hp <= 0)
+        this.ui.campaignMenu();
+      else
+        this.ui.toast(
+          'Veyr’s woodland anchor seals this approach. Defeat the Veyr-bound boar.',
+        );
       return;
     }
     const resourceKinds: Partial<Record<string, Gatherable>> = {
@@ -985,7 +1093,7 @@ export class WorldScene extends Phaser.Scene {
       )
     )
       this.ui.crafting(target.type);
-    else if (target.type === 'ruin') this.ui.legacy();
+    else if (target.type === 'ruin') this.ui.campaignMenu();
     else if (target.type === 'cottage') {
       if (
         this.store.state.buildings.some(
@@ -1027,8 +1135,16 @@ export class WorldScene extends Phaser.Scene {
   }
   safe() {
     return (
-      !this.boar.image.visible ||
-      distance(this.store.state.player, this.boarPos) > 4
+      (!this.boar.image.visible ||
+        distance(this.store.state.player, this.boarPos) > 4) &&
+      (this.store.state.campaign.regionalBoss.hp <= 0 ||
+        distance(this.store.state.player, this.bossMotion) > 4)
+    );
+  }
+  beginAmends(id: string) {
+    this.activeAmends = id;
+    this.ui.toast(
+      'Stay beside the affected household while helping with recovery. Moving interrupts the work.',
     );
   }
   private attack(magic: boolean, hand: 'rightHand' | 'leftHand' = 'rightHand') {
@@ -1043,6 +1159,23 @@ export class WorldScene extends Phaser.Scene {
       this.ui.toast('Catch your breath. Stamina is low.');
       return;
     }
+    const range = magic ? 3.6 : 1.5;
+    const ahead = (target: { x: number; y: number }) => {
+      const screen = iso(target.x - s.player.x, target.y - s.player.y),
+        len = Math.hypot(screen.x, screen.y);
+      return (
+        len < 1 ||
+        (screen.x * this.facing.x + screen.y * this.facing.y) / len >
+          (magic ? -0.1 : -0.2)
+      );
+    };
+    const targetsBoss =
+      s.campaign.regionalBoss.hp > 0 &&
+      bossInArena(s.player) &&
+      distance(s.player, this.bossMotion) < range &&
+      ahead(this.bossMotion);
+    if (targetsBoss && !this.bossEngaged && !this.beginRegionalEncounter())
+      return;
     const weaponDamage = attackDamage(s, hand);
     if (!magic) wear(activeEquipment(s, hand), 0.8);
     this.cooldown = magic ? 0.6 : 0.35;
@@ -1078,26 +1211,46 @@ export class WorldScene extends Phaser.Scene {
       duration: 250,
       onComplete: () => effect.destroy(),
     });
-    const range = magic ? 3.6 : 1.5;
-    const ahead = (target: { x: number; y: number }) => {
-      const screen = iso(target.x - s.player.x, target.y - s.player.y),
-        len = Math.hypot(screen.x, screen.y);
-      return (
-        len < 1 ||
-        (screen.x * this.facing.x + screen.y * this.facing.y) / len >
-          (magic ? -0.1 : -0.2)
-      );
-    };
-    if (
+    if (targetsBoss) {
+      const damage =
+        (magic
+          ? 20
+          : weaponDamage +
+            (s.race === 'orc' ? 4 : 0) +
+            Math.floor(s.skills.combat / 30) * 2) + journeyDamageBonus(s);
+      const result = this.store.act({
+        type: 'damageRegionalBoss',
+        amount: damage,
+      });
+      if (result.ok) {
+        this.floatText(
+          this.bossMotion.x,
+          this.bossMotion.y,
+          String(damage),
+          magic ? 0xffba5d : 0xf2e4c3,
+        );
+        if (result.state.campaign.regionalBoss.hp <= 0) {
+          this.bossEngaged = false;
+          const saved = this.store.save();
+          this.ui.toast(
+            saved
+              ? 'Woodland liberated! +10 maximum stamina · +20 coin · +4 timber · +2 iron ore. Progress saved.'
+              : `Woodland liberated. ${this.store.message} Keep this session open and retry Save.`,
+          );
+        }
+        this.drawRegionalBoss();
+      }
+    } else if (
       this.boar.image.visible &&
       distance(s.player, this.boarPos) < range &&
       ahead(this.boarPos)
     ) {
-      const damage = magic
-        ? 20
-        : weaponDamage +
-          (s.race === 'orc' ? 4 : 0) +
-          Math.floor(s.skills.combat / 30) * 2;
+      const damage =
+        (magic
+          ? 20
+          : weaponDamage +
+            (s.race === 'orc' ? 4 : 0) +
+            Math.floor(s.skills.combat / 30) * 2) + journeyDamageBonus(s);
       this.boarHp -= damage;
       s.monster.hp = Math.max(0, this.boarHp);
       this.floatText(
@@ -1118,14 +1271,160 @@ export class WorldScene extends Phaser.Scene {
         .filter((npc) => distance(s.player, npc) < range && ahead(npc))
         .sort((a, b) => distance(s.player, a) - distance(s.player, b))[0];
       if (target) {
-        this.store.act({ type: 'harmNpc', name: target.name });
-        this.floatText(target.x, target.y, 'Trust −30', 0xf2a497);
+        const result = this.store.act({ type: 'harmNpc', name: target.name });
+        if (result.ok)
+          this.floatText(
+            target.x,
+            target.y,
+            'Injury recorded · Trust −30',
+            0xf2a497,
+          );
       }
     }
     this.store.emit();
   }
+  private wardBlocks(x: number, y: number) {
+    const s = this.store.state;
+    return (
+      s.campaign.regionalBoss.hp > 0 &&
+      x >= WORKS_WARD.minX &&
+      x <= WORKS_WARD.maxX &&
+      y >= WORKS_WARD.minY &&
+      y <= WORKS_WARD.maxY
+    );
+  }
+  private beginRegionalEncounter() {
+    if (this.bossEngaged) return true;
+    if (!this.store.saveCheckpoint()) {
+      this.ui.toast(this.store.message);
+      return false;
+    }
+    this.bossEngaged = true;
+    this.ui.toast(
+      'Veyr-bound boar: step aside from its charge and strike during recovery. Checkpoint saved.',
+    );
+    return true;
+  }
+  private updateRegionalBoss(
+    dt: number,
+    guard: boolean,
+    shieldHand?: 'leftHand' | 'rightHand',
+  ) {
+    const s = this.store.state;
+    if (s.campaign.regionalBoss.hp > 0 && this.bossEngaged) {
+      const next = stepBoss(
+        this.bossMotion,
+        s.player,
+        dt,
+        (x, y) => !this.blockedAt(x, y),
+      );
+      this.bossMotion = next.motion;
+      Object.assign(s.campaign.regionalBoss, {
+        x: next.motion.x,
+        y: next.motion.y,
+      });
+      if (next.damage > 0 && this.jumpTime <= 0.15) {
+        this.cancelGathering('Gathering interrupted.');
+        const blocked = guard && s.player.stamina > 8;
+        this.store.act({
+          type: 'damage',
+          amount: next.damage,
+          blocked,
+          shieldHand,
+        });
+        this.floatText(
+          s.player.x,
+          s.player.y,
+          blocked ? 'Blocked' : 'Hit',
+          0xf2a497,
+        );
+      }
+    }
+    this.drawRegionalBoss();
+  }
+  private drawRegionalBoss() {
+    if (!this.regionalBoss) return;
+    const s = this.store.state,
+      boss = s.campaign.regionalBoss;
+    const alive = boss.hp > 0,
+      p = iso(this.bossMotion.x, this.bossMotion.y);
+    this.regionalBoss.image
+      .setPosition(p.x, p.y)
+      .setDepth(p.y)
+      .setVisible(alive);
+    this.regionalBoss.shadow
+      .setPosition(p.x, p.y)
+      .setDepth(p.y - 0.5)
+      .setVisible(alive);
+    const labels: Record<string, string> = {
+      idle: 'E at the approach to challenge',
+      approach: 'Closing in',
+      chargeWarning: 'CHARGE — step aside',
+      charge: 'CHARGING',
+      sweepWarning: 'SWEEP — move back',
+      sweep: 'SWEEP',
+      recover: 'RECOVERING — strike',
+      return: 'Returning to the clearing',
+    };
+    this.bossCaption
+      .setPosition(p.x, p.y - 92)
+      .setDepth(p.y + 500)
+      .setVisible(alive && distance(s.player, this.bossMotion) < 6)
+      .setText(
+        `VEYR-BOUND BOAR · ${Math.ceil(boss.hp)} / ${FIRST_REGIONAL_BOSS.maxHp} HP\n${labels[this.bossMotion.phase] ?? ''}`,
+      );
+    this.regionalBoss.image.setTint(
+      this.bossMotion.phase.includes('Warning') ? 0xffb36f : 0xb3a0cf,
+    );
+    this.bossFeedback.clear().setDepth(p.y - 0.2);
+    if (alive && this.bossEngaged) {
+      this.bossFeedback.lineStyle(3, 0xedaf65, 0.9);
+      if (
+        this.bossMotion.phase === 'chargeWarning' ||
+        this.bossMotion.phase === 'charge'
+      ) {
+        const end = iso(
+          this.bossMotion.x + this.bossMotion.direction.x * 4,
+          this.bossMotion.y + this.bossMotion.direction.y * 4,
+        );
+        this.bossFeedback.lineBetween(p.x, p.y, end.x, end.y);
+      }
+      if (
+        this.bossMotion.phase === 'sweepWarning' ||
+        this.bossMotion.phase === 'sweep'
+      )
+        this.bossFeedback.strokeEllipse(p.x, p.y, 145, 72);
+    }
+    this.ward.clear();
+    const closed = this.wardBlocks(WORKS_SITE.x, WORKS_SITE.y);
+    const corners = [
+      [WORKS_WARD.minX, WORKS_WARD.minY],
+      [WORKS_WARD.maxX, WORKS_WARD.minY],
+      [WORKS_WARD.maxX, WORKS_WARD.maxY],
+      [WORKS_WARD.minX, WORKS_WARD.maxY],
+    ].flatMap(([x, y]) => {
+      const q = iso(x, y);
+      return [q.x, q.y];
+    });
+    this.poly(
+      this.ward,
+      corners,
+      closed ? 0x71437f : 0xc7b67e,
+      closed ? 0.5 : 0.15,
+    );
+    this.ward.setDepth(iso(WORKS_SITE.x, WORKS_WARD.minY).y - 2);
+    this.approachLabel.setText(
+      alive
+        ? 'WOODLAND APPROACH · E TO CHALLENGE'
+        : 'WOODLAND APPROACH · LIBERATED',
+    );
+  }
   update(_time: number, delta: number) {
     if (!this.ready) return;
+    if (this.store.state.journey.location !== 'home') {
+      this.ui.syncGame();
+      return;
+    }
     const dt = Math.min(delta / 1000, 0.05),
       s = this.store.state;
     const active = s.started && !this.ui.blocked && !s.dead;
@@ -1147,17 +1446,17 @@ export class WorldScene extends Phaser.Scene {
     }
     this.lastClock = s.clock;
     if (active) {
-      const beforeYear = Math.floor(s.clock / 90);
       s.clock += dt;
-      if (Math.floor(s.clock / 90) > beforeYear) {
-        this.store.act({ type: 'year' });
+      advanceCalendar(s, dt);
+      if (s.dead) {
+        this.store.emit();
         return;
       }
       this.cooldown = Math.max(0, this.cooldown - dt);
       this.combatAnimation.advance(dt);
       this.boarAttack = Math.max(0, this.boarAttack - dt);
       s.player.mana = clamp(s.player.mana + dt * 3, 0, maxMana(s));
-      s.player.stamina = clamp(s.player.stamina + dt * 15);
+      s.player.stamina = clamp(s.player.stamina + dt * 15, 0, maxStamina(s));
       if (this.consume('build')) this.ui.build();
       if (this.consume('legacy')) this.ui.legacy();
       if (this.consume('inventory')) this.ui.inventory();
@@ -1180,6 +1479,12 @@ export class WorldScene extends Phaser.Scene {
           Number(this.keys.up.isDown || this.keys.arrowUp.isDown);
       const len = Math.hypot(sx, sy);
       if (len) {
+        if (this.activeAmends) {
+          this.activeAmends = null;
+          this.ui.toast(
+            'Recovery work interrupted. Your completed work is retained.',
+          );
+        }
         if (this.activeGather) this.cancelGathering('Gathering interrupted.');
         sx /= len;
         sy /= len;
@@ -1201,13 +1506,18 @@ export class WorldScene extends Phaser.Scene {
           145 *
           (s.race === 'beastkin' ? 1.15 : 1) *
           carrySpeed(s) *
+          (s.journey.ascended ? 1.65 : 1) *
           (guard ? 0.6 : 1),
         movement = uniso(sx * speed * dt, sy * speed * dt);
       const previous = iso(s.player.x, s.player.y);
       const nx = s.player.x + movement.x,
         ny = s.player.y + movement.y;
-      if (!this.blockedAt(nx, s.player.y)) s.player.x = nx;
-      if (!this.blockedAt(s.player.x, ny)) s.player.y = ny;
+      const canWalk = (x: number, y: number) =>
+        s.journey.ascended
+          ? x >= 0.5 && x <= MAP_WIDTH - 0.5 && y >= 0.5 && y <= MAP_HEIGHT - 0.5
+          : !this.blockedAt(x, y);
+      if (canWalk(nx, s.player.y)) s.player.x = nx;
+      if (canWalk(s.player.x, ny)) s.player.y = ny;
       if (
         rightTap ||
         leftTap ||
@@ -1220,7 +1530,9 @@ export class WorldScene extends Phaser.Scene {
       if (shieldHand !== 'leftHand' && (leftTap || this.mouseHands.leftHand))
         this.attack(s.leftHand === 'ember', 'leftHand');
       this.jumpTime = Math.max(0, this.jumpTime - dt);
-      const jump = Math.sin((this.jumpTime / 0.65) * Math.PI) * 33,
+      const jump =
+          Math.sin((this.jumpTime / 0.65) * Math.PI) * 33 +
+          (s.journey.ascended ? 12 : 0),
         p = iso(s.player.x, s.player.y);
       const pose = this.movementAnimation.sample(
         p.x - previous.x,
@@ -1253,7 +1565,25 @@ export class WorldScene extends Phaser.Scene {
         Phaser.Math.Linear(current.y, p.y - 20, 0.07),
       );
       this.updateBoar(dt, guard, shieldHand);
+      if (!this.store.state.dead)
+        this.updateRegionalBoss(dt, guard, shieldHand);
       this.updateGathering(dt);
+      if (this.activeAmends) {
+        const result = this.store.act({
+          type: 'workAmends',
+          id: this.activeAmends,
+          seconds: dt,
+        });
+        if (
+          !result.ok ||
+          result.state.journey.obligations.find(
+            (o) => o.id === this.activeAmends,
+          )?.resolved
+        ) {
+          this.activeAmends = null;
+          if (result.ok) this.store.save();
+        }
+      }
       this.updateWildlife(dt);
       const focus = this.nearest();
       const focusedSprite =
@@ -1322,6 +1652,11 @@ export class WorldScene extends Phaser.Scene {
             workbench: 'Use workbench',
             grindstone: 'Use grindstone',
             boarRemains: 'Harvest boar remains',
+            bossApproach:
+              s.campaign.regionalBoss.hp > 0
+                ? 'Challenge the woodland anchor'
+                : 'Inspect liberated approach',
+            worksApproach: 'Inspect mountain works approach',
           };
         const harvestReadyAt =
           target?.type === 'field'
@@ -1356,7 +1691,7 @@ export class WorldScene extends Phaser.Scene {
     } else {
       this.focusRing.setVisible(false);
       if (!s.started) {
-        const p = iso(11, 10);
+        const p = iso(SPAWN.x, SPAWN.y);
         this.cameras.main.centerOn(p.x, p.y - 20);
       }
     }
@@ -1370,7 +1705,7 @@ export class WorldScene extends Phaser.Scene {
   }
   private boarProtected(x: number, y: number) {
     return (
-      (x >= 6 && x <= 20 && y >= 5 && y <= 16) ||
+      protectedSettlement(x, y) || roadAt(x, y) ||
       this.store.state.buildings.some((b) => distance({ x, y }, b) < 2)
     );
   }
@@ -1380,6 +1715,13 @@ export class WorldScene extends Phaser.Scene {
       !this.boarProtected(x, y) &&
       !this.blockedAt(x, y)
     );
+  }
+  private safeBoarHome() {
+    const candidates: { x: number; y: number }[] = [];
+    for (let x = boarHome.x - 4; x <= boarHome.x + 4; x += 0.5)
+      for (let y = boarHome.y - 4; y <= boarHome.y + 4; y += 0.5)
+        if (this.boarCanOccupy(x, y)) candidates.push({ x, y });
+    return candidates.sort((a, b) => distance(a, boarHome) - distance(b, boarHome))[0];
   }
   private moveBoarToward(
     target: { x: number; y: number },
@@ -1420,9 +1762,14 @@ export class WorldScene extends Phaser.Scene {
   ) {
     const s = this.store.state;
     if (!this.boar.image.visible) {
-      if (s.clock - s.monsterDefeatedAt >= 35) {
+      const home = this.safeBoarHome();
+      const projected = home && iso(home.x, home.y);
+      if (s.monster.looted && s.clock - s.monsterDefeatedAt >= 35 && home &&
+          distance(s.player, home) > 5 && projected &&
+          !this.cameras.main.worldView.contains(projected.x, projected.y)) {
         this.boarHp = 50;
-        this.boarPos = { ...boarHome };
+        this.boarRest = home;
+        this.boarPos = { ...home };
         this.boar.image.setVisible(true);
         this.boar.shadow.setVisible(true);
         this.boarMood = 'idle';
@@ -1432,6 +1779,12 @@ export class WorldScene extends Phaser.Scene {
         s.monster.looted = false;
       } else return;
     }
+    if (!this.boarCanOccupy(this.boarRest.x, this.boarRest.y)) {
+      const home = this.safeBoarHome();
+      if (home) this.boarRest = home;
+    }
+    if (!this.boarCanOccupy(this.boarPos.x, this.boarPos.y))
+      this.boarPos = { ...this.boarRest };
     const playerInTerritory =
       distance(s.player, boarHome) < 5 &&
       !this.boarProtected(s.player.x, s.player.y);
@@ -1441,10 +1794,10 @@ export class WorldScene extends Phaser.Scene {
       this.boarWarn = 0;
       this.boar.image.clearTint();
     }
-    if (this.boarMood === 'return' && distance(this.boarPos, boarHome) < 0.2) {
+    if (this.boarMood === 'return' && distance(this.boarPos, this.boarRest) < 0.2) {
       this.boarMood = 'idle';
       this.boarWanderTime = 2;
-      this.boarTarget = { ...boarHome };
+      this.boarTarget = { ...this.boarRest };
     }
     if (this.boarMood === 'idle' && playerInTerritory && d < 3) {
       this.boarMood = 'chase';
@@ -1452,7 +1805,7 @@ export class WorldScene extends Phaser.Scene {
     }
     let moved = false;
     if (this.boarMood === 'return') {
-      moved = this.moveBoarToward(boarHome, 1.25, dt);
+      moved = this.moveBoarToward(this.boarRest, 1.25, dt);
     } else if (this.boarMood === 'chase') {
       if (this.boarWarn <= 0 && d > 1)
         moved = this.moveBoarToward(s.player, 1.35, dt);
@@ -1461,8 +1814,8 @@ export class WorldScene extends Phaser.Scene {
       if (this.boarWanderTime <= 0) {
         const angle = randomAt(Math.floor(s.clock), 73) * Math.PI * 2;
         this.boarTarget = {
-          x: boarHome.x + Math.cos(angle) * 1.2,
-          y: boarHome.y + Math.sin(angle) * 1.2,
+          x: this.boarRest.x + Math.cos(angle) * 1.2,
+          y: this.boarRest.y + Math.sin(angle) * 1.2,
         };
         this.boarWanderTime = 5;
       }
@@ -1571,15 +1924,15 @@ export class WorldScene extends Phaser.Scene {
     if (!canvas || !ctx) return;
     ctx.clearRect(0, 0, 144, 112);
     const point = (x: number, y: number) => ({
-      x: 72 + (x - y) * (60 / MAP_SIZE),
-      y: 4 + (x + y) * (50 / MAP_SIZE),
+      x: 12 + ((x - y + MAP_HEIGHT) / (MAP_WIDTH + MAP_HEIGHT)) * 120,
+      y: 4 + ((x + y) / (MAP_WIDTH + MAP_HEIGHT)) * 100,
     });
-    for (let x = 0; x < MAP_SIZE; x++)
-      for (let y = 0; y < MAP_SIZE; y++) {
+    for (let x = 0; x < MAP_WIDTH; x++)
+      for (let y = 0; y < MAP_HEIGHT; y++) {
         const p = point(x, y);
         ctx.fillStyle = water(x, y)
           ? '#294945'
-          : {
+          : roadAt(x, y) ? '#b09b73' : {
               woodland: '#54705a',
               meadow: '#83925b',
               upland: '#888c7a',
@@ -1587,7 +1940,7 @@ export class WorldScene extends Phaser.Scene {
             }[terrainAt(x, y)];
         ctx.fillRect(p.x, p.y, 3, 2);
       }
-    for (const f of fixtures) {
+    for (const f of this.mapFixtures()) {
       const p = point(f.x, f.y);
       ctx.fillStyle =
         f.kind === 'tree'
@@ -1615,6 +1968,11 @@ export class WorldScene extends Phaser.Scene {
       const b = point(this.boarPos.x, this.boarPos.y);
       ctx.fillStyle = '#d18570';
       ctx.fillRect(b.x, b.y, 3, 3);
+    }
+    if (this.store.state.campaign.regionalBoss.hp > 0) {
+      const b = point(this.bossMotion.x, this.bossMotion.y);
+      ctx.fillStyle = '#c49ae0';
+      ctx.fillRect(b.x - 1, b.y - 1, 5, 5);
     }
   }
 }

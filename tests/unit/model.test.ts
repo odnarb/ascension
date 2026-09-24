@@ -72,28 +72,20 @@ describe('Ascension rules', () => {
     expect(result.state).toEqual(before);
     expect(s).toEqual(before);
   });
-  it('supports a resource-to-village-to-next-age loop without free materials', () => {
-    let s = village();
-    expect(canAdvance(s)).toBe(true);
+  it('keeps earned village achievements without using them as an age gate', () => {
+    const s = village();
+    expect(canAdvance(s)).toBe(false);
     expect(s.spouse).toBe('Mira');
     expect(s.children).toHaveLength(1);
-    const possessions = structuredClone(s.inventory),
-      equipment = structuredClone(s.equipment),
-      skills = structuredClone(s.skills);
-    for (let i = 0; i < 9; i++) s = act(s, { type: 'rest', years: 10 });
-    expect(s.dead).toBe(true);
-    s = act(s, { type: 'succeed', advance: true });
-    expect(s.era).toBe('bronze');
-    expect(s.generation).toBe(2);
-    expect(s.greatness).toBe(0);
-    expect(s.inventory).toEqual(possessions);
-    expect(s.equipment).toEqual(equipment);
-    expect(s.skills).toEqual(skills);
+    expect(applyAction(s, { type: 'rest', years: 10 }).state).toBe(s);
+    expect(applyAction(s, { type: 'succeed', advance: true }).state).toBe(s);
+    expect(s.campaign.age).toBe('foundations');
+    expect(s.generation).toBe(1);
     expect(s.buildings).toHaveLength(3);
-    expect(s.blessing).toBe(1);
+    expect(s.blessing).toBe(0);
     expect(s.dead).toBe(false);
   });
-  it('blocks advancement after destructive behavior, but supports restitution', () => {
+  it('blocks trade after destructive behavior, but supports restitution', () => {
     let s = village();
     s.inventory.coin = 20;
     s = act(s, { type: 'harmNpc' });
@@ -124,10 +116,10 @@ describe('Ascension rules', () => {
     expect(applyAction(s, { type: 'succeed', advance: false }).ok).toBe(false);
     s = act(s, { type: 'damage', amount: 1000 });
     expect(applyAction(s, { type: 'succeed', advance: true }).ok).toBe(false);
-    s = act(s, { type: 'succeed', advance: false });
+    expect(applyAction(s, { type: 'succeed', advance: false }).state).toBe(s);
     expect(s.era).toBe('stone');
     expect(s.age).toBe(18);
-    expect(s.generation).toBe(2);
+    expect(s.generation).toBe(1);
   });
   it('ends the family with no surviving children and allows the saved state to restore it', () => {
     const original = newGame();
@@ -140,12 +132,13 @@ describe('Ascension rules', () => {
     expect(parseSave(saved).dead).toBe(false);
     expect(parseSave(saved).player.hp).toBe(100);
   });
-  it('kills at the 100-year cap during both rest and ordinary time', () => {
+  it('keeps the internal lifespan cap without allowing long skips or succession', () => {
     const s = newGame();
     s.age = 99;
     expect(act(s, { type: 'year' }).dead).toBe(true);
-    expect(act(s, { type: 'rest', years: 10 }).age).toBe(100);
-    expect(act(s, { type: 'rest', years: 10 }).dead).toBe(true);
+    expect(applyAction(s, { type: 'rest', years: 10 }).state).toBe(s);
+    expect(act(s, { type: 'sleep' }).age).toBe(99);
+    expect(act(s, { type: 'sleep' }).dead).toBe(false);
   });
   it('preserves world resources, monster state, family and buildings through saving', () => {
     const s = village();

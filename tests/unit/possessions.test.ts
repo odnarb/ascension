@@ -158,9 +158,7 @@ describe('food and age announcements', () => {
     expect(result.state.age).toBe(s.age + 1);
     expect(result.message).toBe('');
     expect(result.state.log).toEqual(s.log);
-    expect(applyAction(s, { type: 'rest', years: 1 }).message).not.toMatch(
-      /aged|19/,
-    );
+    expect(applyAction(s, { type: 'sleep' }).message).not.toMatch(/aged|19/);
   });
 });
 
@@ -168,8 +166,15 @@ afterEach(() => vi.unstubAllGlobals());
 describe('version 5 to storage migration', () => {
   function oldSave() {
     const s = atHome();
-    const { storage: _storage, ...old } = s;
+    const {
+      storage: _storage,
+      campaign: _campaign,
+      journey: _journey,
+      ...old
+    } = s;
     void _storage;
+    void _campaign;
+    void _journey;
     return { ...old, version: 5 };
   }
   it('backs up the exact source and preserves the existing cottage, gear and all other fields', () => {
@@ -186,7 +191,7 @@ describe('version 5 to storage migration', () => {
     for (const [k, v] of Object.entries(old))
       if (k !== 'version') expect(store.state[k as keyof State]).toEqual(v);
     expect(data.get('ascension.save.v5')).toBe(raw);
-    expect(data.get('ascension.save.v5.backup.storage-v6')).toBe(raw);
+    expect(data.get('ascension.save.v5.backup.world-v9')).toBe(raw);
     expect(store.state.storage.equipment).toEqual([]);
     expect(
       Object.values(store.state.storage.inventory).every((n) => n === 0),

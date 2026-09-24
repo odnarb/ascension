@@ -2,9 +2,10 @@
 
 A single-player isometric fantasy RPG built with TypeScript, Phaser and Vite.
 
-**Current state:** this checkout is the surviving early prototype. The newer
-WSL implementation was lost. The recovered [design documentation](docs/README.md)
-is the intended direction, not a claim that those features already run here.
+**Current state:** a playable campaign POC, from Ember Glen through four
+technological ages, ascension and the final victory over Veyr. It uses existing
+art and compact encounter spaces. Major animation, character, asset, level and
+effects design remain future work. [Scope and provisional rules](docs/campaign-poc.md).
 
 ## Run locally
 
@@ -41,13 +42,14 @@ npm run preview
 | Left-click in build mode  | Place the improvement on clear ground.              |
 | Right-click in build mode | Cancel placement.                                   |
 
-Begin as a human adventurer in Ember Glen. This prototype includes gathering,
-basic crafting and building, trading, combat, farming, family milestones and
-an early Stone-to-Bronze progression. Its progression and timing differ from
-the current design.
+Begin in Ember Glen during Foundations. The playable slice includes gathering,
+crafting, building, trading, combat, farming, family milestones and the first
+regional liberation encounter, three age guardians, descendant continuity,
+AI objectives, restitution, ascension and the finite Veyr pursuit. Active home
+and guardian play uses the 20:1 calendar; menus pause simulation.
 
 Save manually with **Save** or the pause menu. The surviving client uses
-`ascension.save.v6` in browser localStorage. Verified older local saves are
+`ascension.save.v8` in browser localStorage. Verified older local saves are
 converted with exact original backups. Keep existing saves when rebuilding
 features; follow the [compatibility requirements](docs/save-compatibility.md).
 
@@ -59,11 +61,35 @@ Menus pause the world. A valid existing save loads automatically; save manually 
 
 Build a family cottage on clear ground with **B**, then press **E** nearby to deposit or withdraw materials and equipment. No land purchase is required. Stored gear retains quality and condition and is removed from carried weight. Select grain, berries, or meat in **I → Inventory** to eat one for up to 15 stamina. Character age is no longer displayed or announced; existing age progression is retained internally.
 
-Inventory now tracks individual equipment, quality, condition, and carried weight. Select equipment to equip either compatible hand or ring slot. **B → Handcrafting** includes clubs and knives that need no leather. Use **E** near the public forge to craft leather and iron equipment, the tanning rack or smelter to process materials, and the workbench/grindstone to repair and improve gear. Basic → Fine requires 20 crafting XP; early armor repair costs one leather sheet. Equipped gear wears through use, broken weapons fall back to unarmed damage, and overloading slows movement. Mine iron at the three outcrops and smelt two ore into one ingot to craft iron weapons and armor. Broader metal access, equipment trading, and potion use remain unfinished.
+Inventory now tracks individual equipment, quality, condition, and carried weight. Select equipment to equip either compatible hand or ring slot. **B → Handcrafting** includes clubs and knives that need no leather. Use **E** near the public forge to craft leather and iron equipment, the tanning rack or smelter to process materials, and the workbench/grindstone to repair and improve gear. Basic → Fine requires 20 crafting XP; early armor repair costs one leather sheet. Equipped gear wears through use, broken weapons fall back to unarmed damage, and overloading slows movement. Mine iron at the three outcrops and smelt two ore into one ingot to craft iron weapons and armor. Toren sells healing and mana potions for 15 and 18 coin; use them in inventory
+for up to 35 HP or mana. Broader metal access and equipment trading remain unfinished.
 
 Menus use locally bundled illustrated wood/metal frames, leather, parchment, painted navigation icons, and workshop/market scenes. Text and controls stay live and keyboard accessible. Art prompts and asset details are in [UI art provenance](docs/fantasy-ui-art-prompts.md).
 
 See [UI review and remaining issues](docs/fantasy-ui-review.md) for independent critic scores, evidence, and validation.
+
+## First campaign encounter
+
+Follow the woodland approach south of Ember Glen and press **E** to challenge
+the Veyr-bound boar. Dodge its charge and sweep, then attack during recovery.
+Victory permanently opens the approach and grants stamina and supplies.
+
+Continue south to the mountain works. The campaign journal previews each age
+guardian and the family upkeep before entry. Each guardian victory saves a life
+summary, then hands control to an adult descendant in the next age. Skills,
+possessions, storage and owned buildings carry forward; condition reflects upkeep.
+
+In Intelligence, secure archives at the legacy stone, power at the smelter and
+computing at the workbench. Meet Auren, resolve any recorded harms, ascend and
+enter the four-refuge pursuit. Three direct Veyr fights, irreversible routes and
+the final restoration complete the campaign. The optional celebration returns
+you to a permanently freed home. **J → Campaign** tracks the current objective.
+
+Death offers checkpoint/save reload, never a new descendant. Critical campaign
+actions save progress. v8 migration preserves exact originals and supported v7
+checkpoints. See [save compatibility](docs/save-compatibility.md), the
+[decision register](docs/decisions/README.md) and [POC rules](docs/campaign-poc.md).
+Use the documented [test sizes](docs/testing.md) for validation.
 
 ## Documentation and assets
 

@@ -1213,6 +1213,9 @@
   [data-view='crafting'] .recipe-material.recipe-output {
     grid-template-columns: minmax(0, 1fr);
   }
+  [data-view='crafting'] .recipe-material.recipe-output.with-icon {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
   [data-view='crafting'] .recipe-material .item-art {
     width: 44px;
     height: 44px;

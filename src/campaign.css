@@ -1,0 +1,34 @@
+/* Campaign records reuse the journal's existing materials and controls. */
+.campaign-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr);
+  gap: 28px;
+}
+.campaign-layout h3 {
+  margin: 22px 0 10px;
+}
+.campaign-layout p {
+  line-height: 1.55;
+}
+.campaign-card {
+  padding: 14px 0;
+  border-top: 1px solid #9a805044;
+}
+.campaign-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.campaign-table th,
+.campaign-table td {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid #9a805044;
+}
+#descendant-name {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0 18px;
+}

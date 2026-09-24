@@ -30,6 +30,7 @@ export interface EquipmentState {
   leftHand: 'shield' | 'ember';
   rightHand: 'axe' | 'ember';
   axe: boolean;
+  buildings?: { kind: string; x: number; y: number }[];
 }
 export const SLOT_LABELS: Record<Slot, string> = {
   head: 'Head',
@@ -128,7 +129,9 @@ export function toolFactor(s: EquipmentState, resource: Resource) {
 export function stationAvailable(s: EquipmentState, station: Station) {
   return (
     station === 'hand' ||
-    fixtures.some((f) => f.kind === station && distance(s.player, f) < 1.7)
+    fixtures.some((f) => f.kind === station && distance(s.player, f) < 1.7) ||
+    (station === 'forge' &&
+      !!s.buildings?.some((b) => b.kind === 'forge' && distance(s.player, b) < 1.7))
   );
 }
 // Opening access is limited to the currently obtainable material set.

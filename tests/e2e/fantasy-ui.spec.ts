@@ -18,11 +18,11 @@ async function openStation(page: Page, station: string) {
     const { game } = await import(/* @vite-ignore */ entry);
     const scene = game.scene.getScene('world');
     const locations: Record<string, [number, number]> = {
-      tanningRack: [17.1, 11],
-      smelter: [17.1, 8],
-      forge: [13.1, 7],
-      workbench: [12.1, 10],
-      grindstone: [14.1, 12],
+      tanningRack: [32.1, 17],
+      smelter: [32.1, 10],
+      forge: [27.1, 12],
+      workbench: [26.1, 17],
+      grindstone: [29.1, 14],
     };
     if (locations[station]) {
       scene.store.state.player.x = locations[station][0];
@@ -142,8 +142,8 @@ test('trader buys new materials, removes sold-out goods and retains buy control 
   const s = newGame();
   s.inventory.hide = 3;
   s.inventory.copperIngot = 3;
-  s.player.x = 12;
-  s.player.y = 10;
+  s.player.x = 20;
+  s.player.y = 12.8;
   await seed(page, s);
   await page.keyboard.press('E');
   const before = await page.locator('[data-offer=grain]').boundingBox();
@@ -303,8 +303,8 @@ test('a failed second save clears stale success, and transaction context survive
   const s = newGame();
   for (const key of Object.keys(s.inventory) as (keyof State['inventory'])[])
     s.inventory[key] = 12;
-  s.player.x = 12;
-  s.player.y = 10;
+  s.player.x = 20;
+  s.player.y = 12.8;
   await seed(page, s);
   await page.keyboard.press('Escape');
   await page.locator('#save-menu').click();
@@ -338,14 +338,15 @@ test('a failed second save clears stale success, and transaction context survive
   await expect(page.locator('[data-process=sheetStrips]')).toBeInViewport({
     ratio: 1,
   });
+  await page.screenshot({ path: 'test-results/poc-crafting-small.png' });
 });
 
 test('equipped hand artwork stays accurate and visible at desktop widths; trade icons fit rows', async ({
   page,
 }) => {
   const s = newGame();
-  s.player.x = 12;
-  s.player.y = 10;
+  s.player.x = 20;
+  s.player.y = 12.8;
   s.inventory.wood = 6;
   s.axe = true;
   s.equipment[0].itemId = 'stone-axe';

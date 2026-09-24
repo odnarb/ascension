@@ -1,4 +1,36 @@
-import { LAND_MAX, MAP_SIZE, water, boarHome } from './world';
+import {
+  LAND_MAX_X,
+  LAND_MAX_Y,
+  MAP_WIDTH,
+  MAP_HEIGHT,
+  WORLD_REVISION,
+  SPAWN,
+  boarHome,
+  distance,
+  staticPlacementBlocked,
+} from './world';
+import { migrateLegacyWorld } from './world-migration';
+import {
+  newCampaign,
+  legacyRunId,
+  validCampaign,
+  resolveBossVictory,
+  campaignStaminaMax,
+  FIRST_REGIONAL_BOSS,
+  type CampaignState,
+} from './campaign';
+import { bossInArena } from './regional-boss';
+import {
+  newJourney,
+  validJourney,
+  journeyAction,
+  journeyObjective,
+  recordHarm,
+  advanceCalendar,
+  progressMarkers,
+  type Journey,
+  type JourneyAction,
+} from './journey';
 import { RESOURCES, type Resource } from './items';
 import {
   armorMultiplier,
@@ -20,9 +52,14 @@ import {
   type PossessionAction,
 } from './possessions';
 export { RESOURCES, type Resource } from './items';
-export const SAVE_KEY = 'ascension.save.v6';
+export const SAVE_VERSION = 9;
+export const SAVE_KEY = 'ascension.save.v9';
+export const CHECKPOINT_KEY = 'ascension.checkpoint.v9';
 export const SAVE_KEYS = [
   SAVE_KEY,
+  'ascension.save.v8',
+  'ascension.save.v7',
+  'ascension.save.v6',
   'ascension.save.v5',
   'ascension.save.v4',
   'ascension.save.v3',
@@ -109,7 +146,10 @@ export type Building = {
   condition: number;
 };
 export type State = {
-  version: 6;
+  version: 9;
+  worldRevision: 2;
+  campaign: CampaignState;
+  journey: Journey;
   started: boolean;
   race: Race;
   name: string;
@@ -170,6 +210,8 @@ export const TRADE_RECEIPTS: Partial<Record<Resource, number>> = {
   copperIngot: 14,
 };
 export type Action =
+  | JourneyAction
+  | { type: 'drink'; item: 'healingPotion' | 'manaPotion' }
   | EquipmentAction
   | PossessionAction
   | { type: 'gather'; kind: Gatherable; id: string }
@@ -186,6 +228,8 @@ export type Action =
       recipe: 'hideSheet' | 'hideStrips' | 'sheetStrips' | 'smeltCopper';
     }
   | { type: 'kill' }
+  | { type: 'damageRegionalBoss'; amount: number }
+  | { type: 'sleep' }
   | { type: 'year' }
   | { type: 'harmNpc'; name?: string }
   | { type: 'rest'; years: number }
@@ -202,7 +246,10 @@ export const clamp = (n: number, min = 0, max = 100) =>
   Math.min(max, Math.max(min, n));
 export function newGame(race: Race = 'human', name = 'Alden'): State {
   return {
-    version: 6,
+    version: SAVE_VERSION,
+    worldRevision: WORLD_REVISION,
+    campaign: newCampaign(),
+    journey: newJourney(),
     started: false,
     race,
     name: name.trim().slice(0, 24) || 'Alden',
@@ -214,8 +261,7 @@ export function newGame(race: Race = 'human', name = 'Alden'): State {
     clock: 0,
     day: 1,
     player: {
-      x: 10,
-      y: 12,
+      ...SPAWN,
       hp: RACES[race].hp,
       mana: RACES[race].mana,
       stamina: 100,
@@ -266,8 +312,11 @@ export function newGame(race: Race = 'human', name = 'Alden'): State {
     log: ['You arrive at Ember Glen with a few stones and a name to make.'],
   };
 }
-export const maxHp = (s: State) => RACES[s.race].hp + s.blessing * 5;
-export const maxMana = (s: State) => RACES[s.race].mana;
+export const maxHp = (s: State) =>
+  RACES[s.race].hp + s.blessing * 5 + (s.journey.ascended ? 40 : 0);
+export const maxMana = (s: State) =>
+  RACES[s.race].mana + (s.journey.ascended ? 30 : 0);
+export const maxStamina = (s: State) => campaignStaminaMax(s.campaign);
 export const level = (s: State) => 1 + Math.floor(s.xp / 30);
 export const heir = (s: State) => {
   const alive = s.children.filter((c) => c.alive);
@@ -283,41 +332,26 @@ export const COSTS: Record<BuildingKind, Partial<Record<Resource, number>>> = {
   forge: { wood: 6, stone: 8, coin: 8 },
 };
 export function readiness(s: State) {
+  const objective = journeyObjective(s);
   return [
     {
-      label: 'Leave a legacy',
-      detail: s.greatness + ' / 40 greatness',
-      done: s.greatness >= 40,
+      label: 'Liberate the woodland approach',
+      detail: s.campaign.liberatedRegions.includes(FIRST_REGIONAL_BOSS.regionId)
+        ? 'Veyr’s woodland anchor is broken. The approach is free.'
+        : 'Defeat the Veyr-bound boar in the southern woodland.',
+      done: s.campaign.liberatedRegions.includes(FIRST_REGIONAL_BOSS.regionId),
     },
     {
-      label: 'Establish a homestead',
-      detail: 'Build a cottage and a field',
-      done:
-        s.buildings.some((b) => b.kind === 'cottage') &&
-        s.buildings.some((b) => b.kind === 'field'),
-    },
-    {
-      label: 'Discover metalworking',
-      detail: 'Build a forge',
-      done: s.buildings.some((b) => b.kind === 'forge'),
-    },
-    {
-      label: 'Keep the village thriving',
-      detail: '5 food · 50 organization · trust above 0',
-      done:
-        s.civ.food >= 5 && s.civ.organization >= 50 && s.relations.trust > 0,
-    },
-    {
-      label: 'Secure your lineage',
-      detail: heir(s)
-        ? heir(s)!.name + ' will inherit'
-        : 'Raise a surviving child',
-      done: !!heir(s),
+      label: objective.title,
+      detail: objective.detail + ' ' + objective.direction,
+      done: s.journey.restored,
     },
   ];
 }
-export const canAdvance = (s: State) =>
-  s.era === 'stone' && readiness(s).every((r) => r.done);
+export const canAdvance = (s: State) => {
+  void s;
+  return false;
+};
 export function note(s: State, message: string) {
   s.log = [message, ...s.log].slice(0, 8);
 }
@@ -345,12 +379,72 @@ export function applyAction(original: State, action: Action): Outcome {
   });
   const done = (message: string): Outcome => {
     note(s, message);
-    family(s);
+    if (s.journey.lives.length === 0 && !s.journey.summary) family(s);
     return { state: s, ok: true, message };
   };
-  if (s.dead && action.type !== 'succeed')
-    return fail('This life has ended. Choose a successor or load a save.');
+  if (s.dead)
+    return fail('This life has ended. Reload a checkpoint or an earlier save.');
+  if (s.journey.summary && action.type !== 'continueLineage')
+    return fail('Continue the saved life summary first.');
+  if (
+    s.journey.location !== 'home' &&
+    [
+      'build',
+      'gather',
+      'trade',
+      'craft',
+      'craftRecipe',
+      'maintain',
+      'process',
+      'harvest',
+      'harvestRemains',
+      'transferStorage',
+      'sleep',
+      'harmNpc',
+    ].includes(action.type)
+  )
+    return fail('Return home for settlement work.');
   switch (action.type) {
+    case 'enterEncounter':
+    case 'damageEncounter':
+    case 'leaveEncounter':
+    case 'continueLineage':
+    case 'secureAi':
+    case 'meetAuren':
+    case 'ascend':
+    case 'enterPursuit':
+    case 'rift':
+    case 'visitCity':
+    case 'supplyAmends':
+    case 'workAmends':
+    case 'repairBuilding': {
+      const result = journeyAction(s, action);
+      if (!result.ok) return fail(result.message);
+      if (result.refill) {
+        s.player.hp = maxHp(s);
+        s.player.mana = maxMana(s);
+        s.player.stamina = maxStamina(s);
+      }
+      return result.message
+        ? done(result.message)
+        : { state: s, ok: true, message: '' };
+    }
+    case 'drink': {
+      if (
+        !['healingPotion', 'manaPotion'].includes(action.item) ||
+        s.inventory[action.item] < 1
+      )
+        return fail('That potion is not in your satchel.');
+      const stat = action.item === 'healingPotion' ? 'hp' : 'mana';
+      const cap = stat === 'hp' ? maxHp(s) : maxMana(s);
+      if (s.player[stat] >= cap) return fail('That vital is already full.');
+      s.player[stat] = Math.min(cap, s.player[stat] + 35);
+      s.inventory[action.item]--;
+      return done(
+        'Drank a potion. Restored up to 35 ' +
+          (stat === 'hp' ? 'health.' : 'mana.'),
+      );
+    }
     case 'eat':
     case 'transferStorage': {
       const result = possessionAction(s, action);
@@ -406,6 +500,14 @@ export function applyAction(original: State, action: Action): Outcome {
     case 'trade': {
       if (s.relations.trust <= 0 && action.offer !== 'restitution')
         return fail('Toren will not trade until you make amends.');
+      if (action.offer === 'healingPotion' || action.offer === 'manaPotion') {
+        const price = action.offer === 'healingPotion' ? 15 : 18;
+        if (s.inventory.coin < price)
+          return fail(`This potion costs ${price} coin.`);
+        s.inventory.coin -= price;
+        s.inventory[action.offer]++;
+        return done('Bought one potion for ' + price + ' coin.');
+      }
       const receipt = TRADE_RECEIPTS[action.offer as Resource];
       if (receipt !== undefined) {
         const item = action.offer as Resource;
@@ -444,7 +546,9 @@ export function applyAction(original: State, action: Action): Outcome {
       s.relations.trust = clamp(s.relations.trust + 25, -100);
       s.relations.fear = clamp(s.relations.fear - 15);
       s.civ.organization = clamp(s.civ.organization + 15);
-      return done('You make amends. Toren is willing to hear you again.');
+      return done(
+        'Trading trust improves. Specific injury obligations remain in your campaign journal.',
+      );
     }
     case 'craft': {
       const result = equipmentAction(s, {
@@ -464,13 +568,11 @@ export function applyAction(original: State, action: Action): Outcome {
       if (
         !Number.isFinite(action.x) ||
         !Number.isFinite(action.y) ||
-        action.x < 2 ||
-        action.x > LAND_MAX ||
-        action.y < 2 ||
-        action.y > LAND_MAX ||
-        water(action.x, action.y)
+        staticPlacementBlocked(action.x, action.y, s.buildings)
       )
-        return fail('Choose a clear site inside the settlement.');
+        return fail(
+          'Choose clear ground away from roads, services, and campaign approaches.',
+        );
       const cost = COSTS[action.kind];
       if (
         Object.entries(cost).some(
@@ -494,7 +596,7 @@ export function applyAction(original: State, action: Action): Outcome {
       earn(s, 'building', 8, action.kind === 'forge' ? 10 : 6);
       return done(
         action.kind === 'forge'
-          ? 'The forge hearth glows. Metalworking begins.'
+          ? 'Your personal forge is ready. The family has its own metalworking workshop.'
           : action.kind === 'field'
             ? 'Seeds are planted. Return after the field grows.'
             : 'Your cottage stands. A place for the next generation.',
@@ -553,7 +655,46 @@ export function applyAction(original: State, action: Action): Outcome {
       return done(
         'The wild boar falls. +12 experience · +3 coin · safer roads.',
       );
+    case 'damageRegionalBoss': {
+      const boss = s.campaign.regionalBoss;
+      if (!Number.isFinite(action.amount) || action.amount <= 0)
+        return fail('Invalid damage.');
+      if (
+        boss.hp <= 0 ||
+        s.campaign.defeatedBosses.includes(FIRST_REGIONAL_BOSS.id)
+      )
+        return fail('The woodland approach is already liberated.');
+      if (!bossInArena(s.player) || distance(s.player, boss) > 3.6)
+        return fail('The Veyr-bound boar is out of reach.');
+      boss.hp = Math.max(0, boss.hp - action.amount);
+      if (boss.hp > 0) return { state: s, ok: true, message: '' };
+      const victory = resolveBossVictory(s.campaign, {
+        id: FIRST_REGIONAL_BOSS.id,
+        regionId: FIRST_REGIONAL_BOSS.regionId,
+        role: 'regional',
+        age: 'foundations',
+      });
+      if (!victory.ok)
+        return fail('This encounter cannot resolve in this campaign state.');
+      s.campaign = victory.campaign;
+      const reward = FIRST_REGIONAL_BOSS.reward;
+      for (const resource of ['coin', 'wood', 'iron'] as const)
+        s.inventory[resource] += reward[resource];
+      earn(s, 'combat', 12, 0);
+      s.player.stamina = Math.min(
+        maxStamina(s),
+        s.player.stamina + reward.stamina,
+      );
+      return done(
+        'Woodland approach liberated. Veyr’s anchor is broken. +10 maximum stamina · +20 coin · +4 timber · +2 iron ore.',
+      );
+    }
     case 'harmNpc':
+      if (s.journey.ascended)
+        return fail(
+          'Your ascended power cannot be turned against these inhabitants.',
+        );
+      recordHarm(s, action.name ?? 'Toren');
       s.relations.trust = clamp(s.relations.trust - 30, -100);
       s.relations.affection = clamp(s.relations.affection - 20, -100);
       s.relations.fear = clamp(s.relations.fear + 25);
@@ -563,30 +704,24 @@ export function applyAction(original: State, action: Action): Outcome {
         (action.name ?? 'Toren') +
           ' recoils. Word spreads. Trust and village organization suffer.',
       );
-    case 'rest': {
-      const years = clamp(Math.floor(action.years), 1, 10);
-      s.age = Math.min(100, s.age + years);
-      s.day += years;
-      s.clock += years * 10;
-      for (const c of s.children) {
-        c.age += years;
-        if (c.age >= 100) c.alive = false;
-      }
+    case 'sleep': {
+      if (
+        (s.monster.hp > 0 && distance(s.player, s.monster) < 4) ||
+        (s.campaign.regionalBoss.hp > 0 &&
+          distance(s.player, s.campaign.regionalBoss) < 4)
+      )
+        return fail('Find safety away from nearby threats before sleeping.');
+      advanceCalendar(s, 4320);
+      s.clock += 4320;
       s.player.hp = maxHp(s);
       s.player.mana = maxMana(s);
-      s.player.stamina = 100;
-      if (s.age >= 100) {
-        s.dead = true;
-        s.deathReason = 'After a long life, your story becomes a legacy.';
-        return done('Your life has ended. What will your family become?');
-      }
-      return done(
-        years +
-          ' peaceful year' +
-          (years > 1 ? 's' : '') +
-          ' pass. You return rested.',
-      );
+      s.player.stamina = maxStamina(s);
+      return done('One peaceful day passes. You return rested.');
     }
+    case 'rest':
+      return fail(
+        'Year and decade skips are unavailable. Use a safe one-day sleep.',
+      );
     case 'damage':
       if (!Number.isFinite(action.amount) || action.amount < 0)
         return fail('Invalid damage.');
@@ -615,7 +750,9 @@ export function applyAction(original: State, action: Action): Outcome {
         if (s.player.hp <= 0) {
           s.dead = true;
           s.deathReason = 'Your journey ended in the wilds.';
-          return done('Your life has ended. Your legacy may live on.');
+          return done(
+            'Your journey ended. Reload a checkpoint or an earlier save.',
+          );
         }
         return { state: s, ok: true, message: '' };
       }
@@ -630,54 +767,8 @@ export function applyAction(original: State, action: Action): Outcome {
       return done(
         'Equipped ' + action.item + ' in your ' + action.hand + ' hand.',
       );
-    case 'succeed': {
-      if (!s.dead) return fail('Succession begins when this life ends.');
-      const child = heir(s);
-      if (!child)
-        return fail('No surviving children. This family line has ended.');
-      if (action.advance && !canAdvance(s))
-        return fail('The civilization is not ready for the next age.');
-      const oldName = s.name;
-      const oldAge = s.age;
-      s.history.push(
-        oldName + ' · ' + oldAge + ' years · ' + s.greatness + ' greatness',
-      );
-      s.name = child.name;
-      s.age = Math.max(18, child.age);
-      s.generation++;
-      s.dead = false;
-      s.deathReason = '';
-      s.blessing = Math.min(4, s.blessing + 1);
-      s.spouse = null;
-      s.children = [];
-      s.greatness = 0;
-      // Skills, equipment and possessions remain in the family.
-      s.player = { x: 10, y: 12, hp: maxHp(s), mana: maxMana(s), stamina: 100 };
-      if (action.advance) {
-        s.era = 'bronze';
-        s.day += 30;
-        s.civ.prosperity = clamp(s.civ.prosperity + 15);
-        s.buildings = s.buildings.map((b) => ({
-          ...b,
-          condition: clamp(
-            (s.civ.prosperity + s.civ.organization) / 2,
-            30,
-            100,
-          ),
-        }));
-      }
-      s.resources = {};
-      s.monsterDefeatedAt = s.clock;
-      s.monster = { ...boarHome, hp: 50, looted: false };
-      s.log = [];
-      return done(
-        action.advance
-          ? 'The Bronze Age dawns. Your name is new; your legacy is ancient.'
-          : 'A new generation steps into a familiar world. ' +
-              oldName +
-              ' is remembered.',
-      );
-    }
+    case 'succeed':
+      return fail('Only an age-ending boss can begin the next incarnation.');
   }
 }
 export function parseSave(raw: string): State {
@@ -692,11 +783,22 @@ export function parseSave(raw: string): State {
   if (!s || typeof s !== 'object')
     throw new Error('This save is not a game state.');
   const source = s as Record<string, unknown>;
-  if (![1, 2, 5, 6].includes(source.version as number))
+  if (![1, 2, 5, 6, 7, 8, 9].includes(source.version as number))
     throw new Error(
       'Unsupported save version. Your existing save was not changed.',
     );
+  const sourceVersion = source.version as number;
+  if (
+    sourceVersion === SAVE_VERSION
+      ? source.worldRevision !== WORLD_REVISION
+      : source.worldRevision !== undefined && source.worldRevision !== 1
+  )
+    throw new Error('Unsupported world revision. Your existing save was not changed.');
   const legacy = source.version === 1 || source.version === 2;
+  if (![7, 8, 9].includes(source.version as number) && 'campaign' in source)
+    throw new Error(
+      'This older save uses an unrecognized campaign format. Your existing save was not changed.',
+    );
   if (
     legacy &&
     ('equipment' in source ||
@@ -708,7 +810,7 @@ export function parseSave(raw: string): State {
       'This older save uses an unrecognized equipment or storage format. Your existing save was not changed.',
     );
   const candidate = s as State;
-  if (source.version !== 6) {
+  if (![6, 7, 8, 9].includes(source.version as number)) {
     if ('storage' in source)
       throw new Error(
         'This older save uses an unrecognized storage format. Your existing save was not changed.',
@@ -765,8 +867,21 @@ export function parseSave(raw: string): State {
     )
       candidate.monster.looted = candidate.monster.hp <= 0;
   }
-  candidate.version = 6;
+  if (![7, 8, 9].includes(source.version as number))
+    candidate.campaign = newCampaign(candidate.era, legacyRunId(raw));
+  if (![8, 9].includes(source.version as number)) {
+    if ('journey' in source)
+      throw new Error(
+        'Unrecognized older journey data. Your save was preserved.',
+      );
+    candidate.journey = newJourney(candidate.relations?.trust ?? 15);
+  }
+  if (sourceVersion < SAVE_VERSION) migrateLegacyWorld(candidate, sourceVersion);
+  candidate.version = SAVE_VERSION;
+  candidate.worldRevision = WORLD_REVISION;
   if (
+    !validCampaign(candidate.campaign) ||
+    !validJourney(candidate.journey, candidate) ||
     !validEquipmentState(candidate) ||
     !validStorageState(candidate) ||
     !(
@@ -788,9 +903,11 @@ export function parseSave(raw: string): State {
     !finite(candidate.kills) ||
     !finite(candidate.trades) ||
     !finite(candidate.monsterDefeatedAt, -10000) ||
-    !nums(candidate.player, ['x', 'y'], 0, MAP_SIZE) ||
+    !nums(candidate.player, ['x'], 0, MAP_WIDTH) ||
+    !nums(candidate.player, ['y'], 0, MAP_HEIGHT) ||
     !nums(candidate.player, ['hp', 'mana', 'stamina'], 0, 1000) ||
-    !nums(candidate.monster, ['x', 'y'], 0, MAP_SIZE) ||
+    !nums(candidate.monster, ['x'], 0, MAP_WIDTH) ||
+    !nums(candidate.monster, ['y'], 0, MAP_HEIGHT) ||
     !nums(candidate.monster, ['hp'], 0, 50) ||
     typeof candidate.monster.looted !== 'boolean' ||
     !nums(candidate.inventory, [...RESOURCES]) ||
@@ -831,8 +948,8 @@ export function parseSave(raw: string): State {
         obj(b) &&
         typeof b.id === 'string' &&
         ['field', 'cottage', 'forge'].includes(String(b.kind)) &&
-        finite(b.x, 2, LAND_MAX) &&
-        finite(b.y, 2, LAND_MAX) &&
+        finite(b.x, 2, LAND_MAX_X) &&
+        finite(b.y, 2, LAND_MAX_Y) &&
         finite(b.condition, 0, 100),
     ) ||
     !obj(candidate.resources) ||
@@ -870,24 +987,148 @@ export class GameStore {
   }
   save() {
     let saved = false;
+    let checkpointSaved = false;
+    const hasVictory = this.state.campaign.defeatedBosses.includes(
+      FIRST_REGIONAL_BOSS.id,
+    );
     try {
       const raw = JSON.stringify(this.state);
       parseSave(raw);
       const existing = localStorage.getItem(SAVE_KEY);
       if (
         existing &&
-        (JSON.parse(existing) as { version?: number }).version !== 6
+        (JSON.parse(existing) as { version?: number }).version !== SAVE_VERSION
       )
         throw new Error('Refusing to overwrite an unsupported save.');
+      if (existing !== null) parseSave(existing);
+      // A retry must repair both victory records. Ordinary manual saves leave
+      // the pre-fight checkpoint intact; victory saves must never leave it stale.
+      if (hasVictory) {
+        this.writeCheckpoint(raw);
+        checkpointSaved = true;
+      }
       localStorage.setItem(SAVE_KEY, raw);
       saved = true;
       this.message = 'Your story is saved in this browser.';
-    } catch {
-      this.message =
-        'Saving failed. Browser storage may be full or unavailable.';
+    } catch (e) {
+      const reason =
+        e instanceof Error ? e.message : 'Browser storage is unavailable.';
+      this.message = checkpointSaved
+        ? 'Your victory checkpoint is saved, but the main save failed. Keep this session open and retry Save. ' +
+          reason
+        : hasVictory
+          ? 'Victory could not be fully saved; the previous main save is unchanged. Keep this session open and retry Save. ' +
+            reason
+          : 'Saving failed. ' + reason;
     }
     this.emit();
     return saved;
+  }
+  hasCheckpoint() {
+    try {
+      const { checkpoint } = this.readCheckpoint();
+      return (
+        checkpoint.started &&
+        !checkpoint.dead &&
+        checkpoint.campaign.runId === this.state.campaign.runId &&
+        this.checkpointRetainsVictories(checkpoint)
+      );
+    } catch {
+      return false;
+    }
+  }
+  saveCheckpoint() {
+    try {
+      const raw = JSON.stringify(this.state);
+      this.writeCheckpoint(raw);
+      this.message = 'Your checkpoint is saved in this browser.';
+      this.emit();
+      return true;
+    } catch (e) {
+      this.message =
+        'Checkpoint could not be saved. ' +
+        (e instanceof Error ? e.message : 'Browser storage is unavailable.');
+      this.emit();
+      return false;
+    }
+  }
+  private writeCheckpoint(raw: string) {
+    if (!this.state.started || this.state.dead)
+      throw new Error('Only a living journey can create a checkpoint.');
+    parseSave(raw);
+    const existing = localStorage.getItem(CHECKPOINT_KEY);
+    if (existing !== null) {
+      let version: unknown;
+      try {
+        version = (JSON.parse(existing) as { version?: unknown })?.version;
+      } catch {
+        throw new Error(
+          'The existing checkpoint is damaged and was preserved. Back up browser storage before repairing that checkpoint.',
+        );
+      }
+      if (version !== SAVE_VERSION)
+        throw new Error(
+          'The existing checkpoint has an unsupported format and was preserved. Open it with a compatible game version before retrying.',
+        );
+      try {
+        parseSave(existing);
+      } catch {
+        throw new Error(
+          'The existing checkpoint is damaged and was preserved. Back up browser storage before repairing that checkpoint.',
+        );
+      }
+    }
+    if (existing !== raw) localStorage.setItem(CHECKPOINT_KEY, raw);
+  }
+  private checkpointRetainsVictories(checkpoint: State) {
+    const retained = new Set(progressMarkers(checkpoint));
+    return progressMarkers(this.state).every((id) => retained.has(id));
+  }
+  private readCheckpoint() {
+    const key = [CHECKPOINT_KEY, 'ascension.checkpoint.v8', 'ascension.checkpoint.v7']
+      .find((candidate) => localStorage.getItem(candidate) !== null);
+    if (!key) throw new Error('There is no checkpoint in this browser yet.');
+    const raw = localStorage.getItem(key);
+    if (raw === null)
+      throw new Error('There is no checkpoint in this browser yet.');
+    if (
+      (JSON.parse(raw) as { version?: number }).version !==
+      (key === CHECKPOINT_KEY ? SAVE_VERSION : key.endsWith('.v8') ? 8 : 7)
+    )
+      throw new Error('This checkpoint has an unsupported format.');
+    return { key, raw, checkpoint: parseSave(raw) };
+  }
+  loadCheckpoint() {
+    try {
+      const { key, raw, checkpoint: loaded } = this.readCheckpoint();
+      if (!loaded.started || loaded.dead)
+        throw new Error('This checkpoint does not contain a living journey.');
+      if (loaded.campaign.runId !== this.state.campaign.runId)
+        throw new Error('This checkpoint belongs to another journey.');
+      if (!this.checkpointRetainsVictories(loaded))
+        throw new Error(
+          'This checkpoint predates a completed victory and was preserved. Use Load a previous save only if you intend to restore an earlier story.',
+        );
+      if (key !== CHECKPOINT_KEY) {
+        const backupKey = key + '.backup.world-v9';
+        const backup = localStorage.getItem(backupKey);
+        if (backup !== null && backup !== raw)
+          throw new Error(
+            'A different original checkpoint backup already exists.',
+          );
+        if (backup === null) localStorage.setItem(backupKey, raw);
+        localStorage.setItem(CHECKPOINT_KEY, JSON.stringify(loaded));
+      }
+      this.state = loaded;
+      this.message = 'Your checkpoint has been restored.';
+      this.emit();
+      return true;
+    } catch (e) {
+      this.message =
+        e instanceof Error ? e.message : 'Could not load your checkpoint.';
+      this.emit();
+      return false;
+    }
   }
   load() {
     try {
@@ -898,16 +1139,16 @@ export class GameStore {
       const loaded = parseSave(raw);
       if (
         sourceKey === SAVE_KEY &&
-        (JSON.parse(raw) as { version?: number }).version !== 6
+        (JSON.parse(raw) as { version?: number }).version !== SAVE_VERSION
       )
         throw new Error(
           'The current save has an unsupported schema. Your existing save was not changed.',
         );
       if (
         sourceKey !== SAVE_KEY ||
-        (JSON.parse(raw) as { version: number }).version !== 6
+        (JSON.parse(raw) as { version: number }).version !== SAVE_VERSION
       ) {
-        const backupKey = sourceKey + '.backup.storage-v6';
+        const backupKey = sourceKey + '.backup.world-v9';
         const backup = localStorage.getItem(backupKey);
         if (backup !== null && backup !== raw)
           throw new Error(

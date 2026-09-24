@@ -104,7 +104,7 @@ export const ITEMS: Record<
             : 'Materials',
         description: '',
         use: id.endsWith('Potion')
-          ? 'Potion use is not yet available.'
+          ? 'Drink from inventory to restore up to 35 health or mana.'
           : 'Used by documented crafting recipes. Local supply is not yet available.',
       },
     ]),

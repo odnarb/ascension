@@ -2,6 +2,19 @@
 
 **Status:** master-derived rules and explicitly identified validation checks. This document is an operational index, not a second story authority. The [master](story-and-progression.md) governs wherever wording differs.
 
+The [September 24 decision register](decisions/README.md) records approval and
+origin for the refinements below. Approved direction and implemented behavior
+are separate; consult the [backlog](backlog/README.md) for delivery status.
+
+## Current POC implementation
+
+The [complete campaign POC](campaign-poc.md) defines the provisional descendant,
+elapsed-time, upkeep and encounter parameters implemented September 24. All six
+existing skills retain XP; race is retained. No transformed skill, business or
+unfinished construction project is introduced or silently discarded. Household
+records and community reputation persist separately from the new descendant’s
+personal relationships. Broader production mappings remain open.
+
 ## Opening and preparation
 
 The campaign opens in an established, modest civilization with farming, trade, masonry, organized settlements, simple institutions, and basic metalworking. Iron tools and weapons are known. The player starts with little personally; the civilization does not start from nothing.
@@ -18,7 +31,7 @@ Race provides persistent differences and skill advantages. The strength and inhe
 | Age-ending boss, before the final technological age | Removes the obstacle to the next technological breakthrough, weakens Veyr, and immediately initiates the age transition.                                                        |
 | Final technological age                             | Leads into the AI breakthrough, ascension, and pursuit, rather than another age-transition succession. Its exact encounter and breakthrough arrangement remains to be designed. |
 
-An age-ending victory removes a concrete barrier to a breakthrough; an unrelated invention does not appear merely because an enemy died. The number of regional victories needed for an age-ending encounter, their order, and their specific rewards are not defined.
+An age-ending victory removes a concrete barrier to a breakthrough; an unrelated invention does not appear merely because an enemy died. The approved ages are Foundations, Mechanization, Electrification and Intelligence. The first required regional boss is a Veyr-bound boar that liberates the woodland approach and awards a modest permanent stamina increase plus supplies. Its liberation opens access to the first age boss: a corrupted guardian occupying the water intake and workshops needed for mechanization. Later encounter rosters and prerequisites remain open. See [D001–D003](decisions/campaign-progression.md#d001-four-technological-ages).
 
 ## Age-transition sequence
 
@@ -26,7 +39,7 @@ After a non-final age-ending victory, the transition recognizes the family's ach
 
 The planned campaign follows one playable incarnation per age. Death before completing an age requires reloading an earlier save. It does not advance history or create another playable incarnation. Calendar aging and deliberate skips cannot supply an alternative succession trigger.
 
-The master specifies an immediate transition, not a separate elective retirement after the victory. Exact presentation, checkpoint placement, elapsed years, descendant selection, and handling of unfinished activities remain open.
+Warn before an age-ending encounter that victory concludes the incarnation, then begin the life summary immediately after victory. Preserve established family relationships; summarize family formation during the remaining life when necessary, without mandatory family side quests. Introduce an adult descendant with optional naming. Keep age internal and safe sleep available; year/decade skip controls are deferred. Exact elapsed years, descendant selection and resumable presentation checkpoints remain open; see [D004](decisions/campaign-progression.md#d004-reliable-succession).
 
 ## Accumulated progress
 
@@ -34,9 +47,9 @@ Family wealth, possessions, and skills carry forward. Directly applicable skills
 
 Preservation is resolved once per age transition using elapsed time, asset upkeep, and available family wealth. Spending is capped at a defined share of available wealth, and only actual spending is deducted. Priority is property and businesses, then heirlooms, then ordinary equipment. Insufficient upkeep produces deterioration. Technological obsolescence is separate from condition.
 
-The same asset does not become more expensive to maintain simply because its owner is richer. Available wealth limits spending. Maintenance can preserve condition, not guarantee technological relevance. No fixed percentage, per-century formula, investment return, or depreciation rate is established by this pack.
+The same asset does not become more expensive to maintain simply because its owner is richer. The approved provisional cap is 10% of family coins. Show exact costs and expected deterioration before the age-ending encounter. This cap is not a complete formula: asset rates, elapsed-time calculation, rounding and deterioration outcomes remain open. Maintenance preserves condition, not technological relevance. No investment return is established; see [D005](decisions/campaign-progression.md#d005-continuity-and-preservation).
 
-Family and property continuity is a campaign rule. Exact business simulation, storage-loss rules, reputation inheritance, and treatment of unfinished construction are not specified. Save migration must not silently discard these records while those decisions are open.
+Keep property ownership, stored possessions and unfinished-project investment. Insufficient upkeep causes repairable deterioration rather than disappearing belongings. Carry community reputation separately from personal relationships. Detailed business operation, reputation mapping and project resumption remain open; save migration must preserve their records.
 
 ## Ascension gate
 
@@ -44,11 +57,11 @@ The intended sequence is:
 
 **AI breakthrough → Auren appears → any unresolved significant harm is meaningfully addressed → ascension → first entry into Veyr's realm.**
 
-AI overcomes material barriers by combining campaign knowledge. The player controls or has secured access to the breakthrough and is the first to use it. Technology can confer superhuman capabilities without granting ascension.
+AI overcomes material barriers by combining campaign knowledge. The final campaign objective secures knowledge, power and a computing installation; no separate research grind or mastery of every craft is required. The player controls or has secured access to the breakthrough and is the first to use it. Technology can confer superhuman capabilities without granting ascension. Exact objectives remain open; see [D007](decisions/campaign-progression.md#d007-campaign-earned-ai-access).
 
 Restitution concerns significant harm and meaningful amends, including consequences borne by descendants or communities. It does not require moral perfection, universal forgiveness, or every optional request. Consequences should be recognizable during the campaign; guided objectives may identify unresolved obligations. Do not invent new wrongdoing for a player who has already made amends.
 
-An unresolved player cannot ascend and directly fight Veyr. The definition of significant harm and sufficient restitution remains open; a hidden unexplained morality score is not a replacement.
+An unresolved player cannot ascend and directly fight Veyr. Initially, only authored consequential harms produce visible obligations identifying affected people and meaningful remedies. Generic reputation loss does not automatically become ascension debt. Exact cases and sufficient remedies remain open; a hidden unexplained morality score is not a replacement. See [D006](decisions/campaign-progression.md#d006-authored-responsibility).
 
 ## Pursuit and ending boundaries
 
@@ -56,7 +69,7 @@ Ascension grants flight, extraordinary speed, and passage through matter, but Ve
 
 The hunt follows a finite existing network of real severed regions. Player progress and Veyr's wounds persist across encounters. Inhabitants cannot leave their regions through the rifts; release depends on victory and Auren's restoration. Dormant routes can be perceived and reopened after ascension. Destroyed routes cannot be restored; a discoverable way forward must remain.
 
-Veyr's retreats consume his remaining refuges or routes. They are losses, not resets. The pursuit uses earned power rather than restarting preparation. Returning to selected meaningful places instead of every age remains the master's encounter-scope recommendation.
+Veyr's retreats consume his remaining refuges or routes. They are losses, not resets. The approved scope is four refuges and three direct fights: confrontation, route-removal exploration, confrontation, final refuge. The pursuit uses earned power rather than restarting preparation. Completed victories persist through checkpoints; death retries the current encounter. Exact routes, checkpoint placement and retry restoration remain open; see [D008](decisions/campaign-progression.md#d008-finite-pursuit-and-checkpoints).
 
 The return is fixed to moments after departure. Auren restores Veyr's direct destruction and consumed severed regions while preserving attained civilization, campaign history, completed restitution, and pursuit gains. Ordinary deaths, aging, and unrelated consequences are not reversed. Severed inhabitants enter the restored present.
 

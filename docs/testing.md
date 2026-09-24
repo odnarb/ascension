@@ -1,0 +1,47 @@
+# Test sizes
+
+User-defined test sizes, recorded September 24, 2026. Size describes the test's
+scope and dependencies, not its assertion count or duration.
+
+| Size       | Scope and network policy                                                                                                                                                                         | Current location and command                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| **Unit**   | Functions or focused behavior running locally. Localhost is allowed; no external network use or remote-service dependencies. Keep inputs deterministic and isolate browser storage where needed. | `tests/unit/**/*.test.ts`; `npm run test:unit` / `npm test` (Vitest).                                                  |
+| **Medium** | Integration across components or services. Network use is allowed; declare the endpoint/service, prerequisites, setup and cleanup. Network access is permitted, not required.                    | No dedicated medium suite or command exists yet. Add one when a feature has a meaningful integration boundary to test. |
+| **Large**  | End-to-end player flows through the running game, including UI, model and persistence together. These remain large even when the entire app runs on localhost.                                   | `tests/e2e/**/*.spec.ts`; `npm run test:large` / `npm run test:e2e` (Playwright).                                      |
+
+## Applying the sizes
+
+- Use unit tests for campaign transitions, eligibility, reward idempotence,
+  preservation calculations, item actions and save conversion with local fixtures.
+- Use medium tests when an integration warrants them, such as a future save
+  service or network-backed system. Do not add network dependencies simply to
+  claim all three sizes were exercised.
+- Use large tests for playable boss victory, transition/resume, inventory actions
+  and save/reload journeys. Test saves must be isolated from the user's browser.
+- Test setup and dependency installation are separate from test execution.
+  Installing a browser or package does not authorize external requests from a
+  unit test.
+- Report the sizes actually run, commands, results and any omitted coverage.
+  Typechecking, linting, formatting and production builds are additional checks,
+  not substitutes for these test sizes.
+
+## Campaign coverage
+
+Unit coverage can prove that regional victories do not advance an age, rewards
+apply once, non-final age bosses request transitions, and final-age progression
+does not create another descendant. Synthetic encounter fixtures must be labeled
+as fixtures; they do not settle the boss roster or establish a playable campaign.
+
+When encounters are integrated, large tests must exercise player access, victory,
+the visible consequence and reload without duplicate rewards. Transition and
+pursuit checkpoint behavior must follow resolved design rules before those flows
+are claimed complete. Medium coverage is added only where the implementation
+introduces a relevant integration boundary.
+
+This document defines policy; it does not assert a new test run or introduce a
+medium runner that is absent from the repository.
+
+For the September 24 complete POC's actual results and exact commands, see
+[campaign validation](campaign-poc.md#evidence--2026-09-24). The full-run browser
+test uses prepared possessions but earns its victories through player inputs;
+it does not substitute for a future fresh-character balance playtest.

@@ -2,6 +2,7 @@ import { ITEM_DEFS, RESOURCES, SLOTS, type Resource } from './items';
 import { validEquipmentState, type EquipmentInstance } from './equipment';
 import type { State } from './model';
 import { distance } from './world';
+import { campaignStaminaMax } from './campaign';
 
 export type HouseStorage = {
   inventory: Record<Resource, number>;
@@ -21,6 +22,7 @@ export type PossessionAction =
 export function storageAccessible(s: State, cottageId: string) {
   return (
     !s.dead &&
+    s.journey.location === 'home' &&
     s.buildings.some(
       (b) =>
         b.id === cottageId &&
@@ -41,9 +43,10 @@ export function possessionAction(s: State, action: PossessionAction) {
         ok: false,
         message: 'You have none of that food in your satchel.',
       };
-    if (s.player.stamina >= 100)
+    const maxStamina = campaignStaminaMax(s.campaign);
+    if (s.player.stamina >= maxStamina)
       return { ok: false, message: 'Stamina is already full.' };
-    const restored = Math.min(15, 100 - s.player.stamina);
+    const restored = Math.min(15, maxStamina - s.player.stamina);
     s.inventory[action.item]--;
     s.player.stamina += restored;
     return {

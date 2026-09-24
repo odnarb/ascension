@@ -48,7 +48,7 @@ test('boar wanders near home and pauses with the menu', async ({ page }) => {
 test('boar approaches, warns, attacks and returns when the player leaves', async ({
   page,
 }) => {
-  await start(page, { x: 24, y: 18 });
+  await start(page, { x: 37, y: 27 });
   await expect.poll(async () => (await snapshot(page)).mood).toBe('chase');
   await expect
     .poll(async () => {
@@ -66,8 +66,8 @@ test('boar approaches, warns, attacks and returns when the player leaves', async
     ).src;
     const { game } = await import(/* @vite-ignore */ entry);
     Object.assign(game.scene.getScene('world').store.state.player, {
-      x: 26.8,
-      y: 18,
+      x: 39.8,
+      y: 27,
     });
   });
   // Keep following beyond the old 3.5-tile home limit.
@@ -84,8 +84,8 @@ test('boar approaches, warns, attacks and returns when the player leaves', async
     const { game } = await import(/* @vite-ignore */ entry);
     // Move only the player; leave the current AI state intact.
     Object.assign(game.scene.getScene('world').store.state.player, {
-      x: 18,
-      y: 14,
+      x: 30,
+      y: 19,
     });
   });
   const hp = (await snapshot(page)).player.hp;
@@ -99,8 +99,8 @@ test('boar approaches, warns, attacks and returns when the player leaves', async
 test('boar detours around trees and respects a player cottage', async ({
   page,
 }) => {
-  await start(page, { x: 22, y: 15.5 });
-  // A tree at (22,17) lies directly between home and the player.
+  await start(page, { x: 35, y: 24.5 });
+  // Follow the quarry-side edge of the new habitat without crossing scenery.
   await expect
     .poll(async () => distance((await snapshot(page)).monster, boarHome))
     .toBeGreaterThan(0.8);
@@ -119,11 +119,11 @@ test('boar detours around trees and respects a player cottage', async ({
     scene.store.state.buildings.push({
       id: 'safe-cottage',
       kind: 'cottage',
-      x: 24,
-      y: 18,
+      x: 37,
+      y: 27,
       condition: 100,
     });
-    Object.assign(scene.store.state.player, { x: 24, y: 18 });
+    Object.assign(scene.store.state.player, { x: 37, y: 27 });
   });
   await expect.poll(async () => (await snapshot(page)).mood).not.toBe('chase');
   const hp = (await snapshot(page)).player.hp;

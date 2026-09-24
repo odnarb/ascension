@@ -4,6 +4,46 @@
 
 ## Current checkout boundary
 
+**September 24 complete POC:** current state is **version 8** under
+`ascension.save.v8`, with encounter checkpoints under `ascension.checkpoint.v8`.
+The additive journey record stores current encounter, frozen upkeep preview,
+resumable life summary, archived households, community reputation, AI objectives,
+authored harm/remedy records, ascension, finite routes, Veyr wounds and restoration.
+See [POC persistence and time](campaign-poc.md#persistence-and-time).
+
+Recognized local v7/v6/v5/v2/v1 inputs convert with exact original text retained
+at `<source-key>.backup.poc-v8`; original keys remain intact. Discovery checks
+v8, v7, v6, v5, v4, v3, v2 and v1 keys. Key suffix alone never establishes schema.
+Current v8 loads are no-ops. Invalid newest saves block fallback, unknown or
+future schemas remain untouched, and unrecognized journey payloads in older
+formats are rejected. Backup/commit failures prevent migration activation.
+Frozen fixtures include `tests/fixtures/save-v6.json` and `save-v7.json`.
+
+Conversion preserves existing equipment, storage, family, buildings, skills,
+reputation, resource recovery, loot and v7 campaign victories/journey identity.
+Pre-v7 legacy Stone/Bronze progress remains recorded without invented boss wins.
+The old clock/day/age remain; seconds within the new calendar day begin at zero.
+
+Checkpoints require a living character and the same journey ID. Known completed
+milestones cannot be lost through retry: boss wins, ages, AI installations,
+resolved harms, ascension, destroyed/opened routes and restoration are compared.
+A recognized v7 checkpoint can be converted on explicit retry, with its exact
+original backed up before writing v8. Invalid/future checkpoints stay untouched.
+Transient attack phases restart safely; saved enemy HP and progress remain.
+
+Critical actions and victories save; after liberation, Save refreshes the
+checkpoint before the main save. Failures are reported and a later successful
+Save repairs persistence without duplicate rewards or upkeep. An already-applied
+action remains in the live session if a subsequent write fails; do not claim it
+is durable until saving succeeds. Explicit regular-save loading still restores
+that snapshot rather than merging history.
+
+The earlier regional-only v7 release used `.backup.campaign-v7`. The v6 history
+below and recovered-format targets do not override current v8 discovery or its
+backup suffix. Unverified recovered layouts are still unsupported.
+
+## Previous local version 6
+
 The September 13 storage update writes **state version 6** under
 `ascension.save.v6`. It supports the preceding local equipment version-5 format,
 the verified local version-1 format from
@@ -112,4 +152,4 @@ Use frozen fixtures for every supported schema, including representative v2/v3 d
 
 Verify chained upgrades, old-key discovery, input validation, exact backup preservation, current-format no-op behavior, idempotence, invalid/future-schema handling, failure rollback, and a browser reload with continued gameplay. Test reload before harvest, repeat kill/harvest attempts, and input that already awarded materials.
 
-Record data changes and migration behavior with the implementing code. A release is incomplete until compatibility checks pass. This pack changes no save version and reports no new runtime test results.
+Record data changes and migration behavior with the implementing code. A release is incomplete until compatibility checks pass. The current v7 slice's actual results are recorded in [regional encounter evidence](regional-boss.md#acceptance-evidence); future-format requirements above are not claims of implemented support.

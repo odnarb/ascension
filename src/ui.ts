@@ -2,11 +2,10 @@ import {
   GameStore,
   RACES,
   readiness,
-  canAdvance,
   maxHp,
   maxMana,
+  maxStamina,
   level,
-  heir,
   COSTS,
   findSaveKey,
   RESOURCES,
@@ -40,6 +39,9 @@ import {
 } from './equipment';
 import type { WorldScene } from './scene';
 import { FOODS, storageAccessible } from './possessions';
+import { journeyObjective } from './journey';
+import { openCampaign, transitionDialog } from './campaign-ui';
+import type { CampaignScene } from './campaign-scene';
 const esc = (v: unknown) =>
   String(v).replace(
     /[&<>"']/g,
@@ -52,6 +54,15 @@ const title = (kind: BuildingKind) =>
   ({ field: 'Grain field', cottage: 'Family cottage', forge: 'Forge' })[kind];
 export class GameUI {
   scene?: WorldScene;
+  campaignScene?: CampaignScene;
+  routeGame?: () => void;
+  syncGame() {
+    if (this.routeGame) this.routeGame();
+    else this.scene?.sync();
+  }
+  campaignMenu() {
+    openCampaign(this);
+  }
   modal: string | null = 'start';
   noticeTimer = 0;
   private feedback = '';
@@ -70,8 +81,8 @@ export class GameUI {
 <header class="topbar"><div class="brand"><span class="brand-mark">Λ</span><span>ASCENSION<small>EMBER GLEN</small></span></div><nav class="top-actions" aria-label="Main menus"><button data-command="inventory"><kbd>I</kbd> Inventory</button><button data-command="legacy"><kbd>J</kbd> Journal</button><button data-command="save">Save</button><button data-command="menu" aria-label="Open game menu">☰ Menu</button></nav></header>
 <section class="character-panel panel hud-frame" aria-label="Character status"><div class="character-heading"><div class="portrait" aria-hidden="true"></div><div><small id="character-race"></small><h2 id="character-name"></h2><span id="character-age"></span></div><span class="level-seal" id="level"></span></div>
 <div class="vital"><span>Health</span><span id="health-value"></span></div><div class="meter"><i id="health-bar"></i></div><div class="sub-vitals"><div><span>Mana <b id="mana-value"></b></span><div class="meter mana"><i id="mana-bar"></i></div></div><div><span>Stamina <b id="stamina-value"></b></span><div class="meter stamina"><i id="stamina-bar"></i></div></div></div><div class="vital xp-label"><span>Experience</span><span id="xp-value"></span></div><div class="meter xp"><i id="xp-bar"></i></div><span id="character-trait" class="hidden"></span></section>
-<aside class="quest-panel panel hud-frame" aria-label="Journey objectives"><div class="eyebrow">YOUR NEXT STEP</div><h2 id="quest-title"></h2><p id="quest-copy"></p><ul id="objectives"></ul><button class="text-button" data-command="legacy">Open journal <span>→</span></button></aside>
-<div class="location"><small id="era-label"></small><h1>Ember Glen</h1><p id="day-label"></p></div><div id="event-log" class="event-log" aria-label="Recent events"></div><div class="minimap-wrap hud-frame"><canvas id="minimap" width="144" height="112" aria-label="Settlement minimap"></canvas><small>N <span>EMBER GLEN</span></small></div><div id="context" class="context hud-frame hidden"></div>
+<aside class="quest-panel panel hud-frame" aria-label="Journey objectives"><div class="eyebrow">YOUR NEXT STEP</div><h2 id="quest-title"></h2><p id="quest-copy"></p><ul id="objectives"></ul><button class="text-button" data-command="campaign">Open journal <span>→</span></button></aside>
+<div class="location"><small id="era-label"></small><h1 id="location-name">Ember Glen</h1><p id="day-label"></p></div><div id="event-log" class="event-log" aria-label="Recent events"></div><div class="minimap-wrap hud-frame"><canvas id="minimap" width="144" height="112" aria-label="Settlement minimap"></canvas><small>N <span>EMBER GLEN</span></small></div><div id="context" class="context hud-frame hidden"></div>
 <nav class="actionbar hud-frame" aria-label="Game actions"><button data-command="left" class="hand-slot" title="Click to cycle left-hand equipment; left-click in the world to use it"><kbd>LMB</kbd><span class="hand-art" id="left-art" aria-hidden="true"></span><span><strong id="left-name"></strong><small>LEFT HAND · CLICK TO CYCLE</small></span></button><button data-command="right" class="hand-slot" title="Click to cycle right-hand equipment; right-click in the world to use it"><kbd>RMB</kbd><span class="hand-art" id="right-art" aria-hidden="true"></span><span><strong id="right-name"></strong><small>RIGHT HAND · CLICK TO CYCLE</small></span></button><span class="action-divider"></span><button data-command="interact"><kbd>E</kbd>Interact</button><button data-command="build"><kbd>B</kbd>Build & craft</button></nav>
 <div class="movement-hint hud-frame"><span><kbd>W A S D</kbd> Move</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>ESC</kbd> Pause</span></div></div>
 <div id="toast" role="status" aria-live="polite"></div><div id="modal-root"></div><div class="small-screen">Ascension needs a desktop keyboard and a window at least 900 pixels wide.</div></main>`;
@@ -98,7 +109,7 @@ export class GameUI {
   setReady() {
     if (!this.store.state.started && this.hasSave() && this.store.load()) {
       this.close();
-      this.scene?.sync();
+      this.syncGame();
       return;
     }
     if (this.scene?.input.keyboard)
@@ -134,7 +145,7 @@ export class GameUI {
     if (command === 'load') {
       if (this.store.load() && this.store.state.started) {
         this.close();
-        this.scene?.sync();
+        this.syncGame();
       }
       return;
     }
@@ -154,7 +165,11 @@ export class GameUI {
       });
       return;
     }
-    if (command === 'interact') return this.scene?.interact();
+    if (command === 'interact')
+      return this.store.state.journey.location === 'home'
+        ? this.scene?.interact()
+        : this.campaignScene?.interact();
+    if (command === 'campaign') return this.campaignMenu();
     if (command === 'build') return this.build();
     if (command === 'legacy') return this.legacy();
     if (command === 'menu') return this.menu();
@@ -189,7 +204,7 @@ export class GameUI {
     this.text('xp-value', (s.xp % 30) + ' / 30');
     this.bar('health-bar', s.player.hp / maxHp(s));
     this.bar('mana-bar', s.player.mana / maxMana(s));
-    this.bar('stamina-bar', s.player.stamina / 100);
+    this.bar('stamina-bar', s.player.stamina / maxStamina(s));
     this.bar('xp-bar', (s.xp % 30) / 30);
     this.text(
       'left-name',
@@ -205,30 +220,21 @@ export class GameUI {
         : (itemDefinition(activeEquipment(s, 'rightHand')?.itemId ?? '')
             ?.name ?? 'Unarmed'),
     );
-    this.text(
-      'era-label',
-      s.era === 'stone' ? 'STONE & SETTLEMENT' : 'BRONZE & CITIES',
-    );
+    this.text('era-label', s.campaign.age.toUpperCase());
     this.text('day-label', 'Day ' + s.day);
-    const next = !s.axe
-      ? [
-          'Your first tool',
-          'Handcraft a club or knife, hunt for hide, then make your first axe.',
-        ]
-      : !s.buildings.some((b) => b.kind === 'field')
-        ? [
-            'Seeds of a settlement',
-            'Buy grain from Toren and plant your first field.',
-          ]
-        : [
-            'A place to call home',
-            'Gather materials for a cottage and build near the village.',
-          ];
-    this.text('quest-title', next[0]);
-    this.text('quest-copy', next[1]);
-    document.querySelector('#objectives')!.innerHTML = !s.axe
-      ? '<li>Handcraft a club: 2 timber</li><li>Stone axe: 2 stone · 1 timber · 1 leather strip</li>'
-      : '';
+    const objective = journeyObjective(s);
+    this.text('quest-title', objective.title);
+    this.text('quest-copy', objective.detail);
+    document.querySelector('#objectives')!.innerHTML =
+      '<li>' + esc(objective.direction) + '</li>';
+    this.text(
+      'location-name',
+      s.journey.location === 'home'
+        ? 'Ember Glen'
+        : s.journey.location === 'refuge'
+          ? 'Severed refuge ' + s.journey.refuge
+          : 'Mountain works',
+    );
     const visibleLog = s.log
       .filter((m) => !/^Another year turns\. You are now /.test(m))
       .map((m) =>
@@ -253,9 +259,11 @@ export class GameUI {
       this.store.message = '';
     }
     if (s.dead && this.modal !== 'death') this.death();
+    else if (s.journey.summary && this.modal !== 'transition')
+      transitionDialog(this);
     if (s.generation !== this.lastGeneration) {
       this.lastGeneration = s.generation;
-      this.scene?.sync();
+      this.syncGame();
     }
   }
   text(id: string, value: unknown) {
@@ -271,12 +279,19 @@ export class GameUI {
     el.classList.toggle('hidden', !message || this.blocked);
   }
   close() {
+    if (this.store.state.journey.summary) {
+      transitionDialog(this);
+      return;
+    }
     this.modal = null;
     document.querySelector('#modal-root')!.innerHTML = '';
     document.querySelector<HTMLElement>('#hud')!.inert = false;
     document.querySelector<HTMLElement>('#game-canvas')!.inert = false;
     this.scene?.resetKeys();
+    this.campaignScene?.resetKeys();
     if (this.scene?.input.keyboard) this.scene.input.keyboard.enabled = true;
+    if (this.campaignScene?.input?.keyboard)
+      this.campaignScene.input.keyboard.enabled = true;
     document
       .querySelector<HTMLElement>('#game-canvas')!
       .focus({ preventScroll: true });
@@ -289,6 +304,7 @@ export class GameUI {
         ['menu', 'Camp menu'],
         ['inventory', 'Inventory'],
         ['legacy', 'Journal'],
+        ['campaign', 'Campaign'],
         ['build', 'Build & craft'],
       ]
         .map(
@@ -335,11 +351,14 @@ export class GameUI {
     this.modal = kind;
     document.querySelector('#toast')!.classList.remove('visible');
     this.scene?.resetKeys();
+    this.campaignScene?.resetKeys();
     this.context('');
     if (this.scene?.input.keyboard) this.scene.input.keyboard.enabled = false;
+    if (this.campaignScene?.input?.keyboard)
+      this.campaignScene.input.keyboard.enabled = false;
     document.querySelector<HTMLElement>('#hud')!.inert = true;
     document.querySelector<HTMLElement>('#game-canvas')!.inert = true;
-    const book = !['start', 'death', 'confirm'].includes(kind);
+    const book = !['start', 'death', 'confirm', 'transition'].includes(kind);
     document.querySelector('#modal-root')!.innerHTML =
       '<div class="modal-backdrop" data-view="' +
       kind +
@@ -391,7 +410,8 @@ export class GameUI {
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      if (!['start', 'death'].includes(this.modal ?? '')) this.close();
+      if (!['start', 'death', 'transition'].includes(this.modal ?? ''))
+        this.close();
       return;
     }
     e.stopPropagation();
@@ -429,7 +449,7 @@ export class GameUI {
     const saved = this.hasSave();
     this.show(
       'start',
-      '<div class="start-art"><div class="start-wordmark"><span class="crest">Λ</span><span>ASCENSION</span><small>A WORLD WORTH DISCOVERING</small></div><div class="start-character"><div class="character-preview" role="img" aria-label="Original human adventurer in a teal cloak"></div><span>THE ADVENTURER</span></div><div class="start-art-caption"><span class="eyebrow">THE FIRST CHAPTER</span><h1>Ember Glen</h1><p>Every great story starts with a small beginning.</p></div></div><div class="start-content"><div class="eyebrow">WELCOME, TRAVELER</div><h2 id="dialog-title">Make this life<br>your own.</h2><p class="intro">Gather from the wild. Learn a craft.<br>Find your place in a changing world.</p><label class="name-label" for="lineage-name">YOUR NAME</label><input id="lineage-name" maxlength="24" value="Alden" autocomplete="off" spellcheck="false"><div class="ancestry-card"><div><span class="eyebrow">HUMAN</span><h3>Adaptable by nature</h3><p>' +
+      '<div class="start-art"><div class="start-wordmark"><span class="crest">Λ</span><span>ASCENSION</span><small>A WORLD WORTH DISCOVERING</small></div><div class="start-character"><div class="character-preview" role="img" aria-label="Original human adventurer in a teal cloak"></div><span>THE ADVENTURER</span></div><div class="start-art-caption"><span class="eyebrow">THE FIRST CHAPTER</span><h1 id="location-name">Ember Glen</h1><p>Every great story starts with a small beginning.</p></div></div><div class="start-content"><div class="eyebrow">WELCOME, TRAVELER</div><h2 id="dialog-title">Make this life<br>your own.</h2><p class="intro">Gather from the wild. Learn a craft.<br>Find your place in a changing world.</p><label class="name-label" for="lineage-name">YOUR NAME</label><input id="lineage-name" maxlength="24" value="Alden" autocomplete="off" spellcheck="false"><div class="ancestry-card"><div><span class="eyebrow">HUMAN</span><h3>Adaptable by nature</h3><p>' +
         RACES.human.detail +
         '</p></div></div><button id="begin" class="primary full" ' +
         (!this.scene?.isReady ? 'disabled' : '') +
@@ -452,7 +472,7 @@ export class GameUI {
         document.querySelector<HTMLInputElement>('#lineage-name')!.value,
       );
       this.close();
-      this.scene?.sync();
+      this.syncGame();
       this.toast('Welcome to Ember Glen. Press E near resources to gather.');
     });
     document
@@ -762,11 +782,33 @@ export class GameUI {
         '</p></div>' +
         (FOODS.includes(r)
           ? '<button id="eat-food" class="primary full" ' +
-            (s.player.stamina >= 100 ? 'disabled' : '') +
+            (s.player.stamina >= maxStamina(s) ? 'disabled' : '') +
             '>Eat · Restore up to 15 stamina</button>' +
-            (s.player.stamina >= 100 ? '<p>Stamina is already full.</p>' : '')
+            (s.player.stamina >= maxStamina(s)
+              ? '<p>Stamina is already full.</p>'
+              : '')
           : '')
       : '<div class="empty-detail"><span class="crest" aria-hidden="true">Λ</span><h3>Travel light.<br>Return with a story.</h3><p>Select an item to inspect its uses and trade value.</p></div>';
+    if (r === 'healingPotion' || r === 'manaPotion') {
+      const full =
+        r === 'healingPotion'
+          ? s.player.hp >= maxHp(s)
+          : s.player.mana >= maxMana(s);
+      document
+        .querySelector('#item-detail')!
+        .insertAdjacentHTML(
+          'beforeend',
+          '<button id="drink-potion" class="primary full" ' +
+            (full ? 'disabled' : '') +
+            '>Drink · Restore up to 35 ' +
+            (r === 'healingPotion' ? 'health' : 'mana') +
+            '</button>',
+        );
+      document.querySelector('#drink-potion')!.addEventListener('click', () => {
+        this.store.act({ type: 'drink', item: r });
+        this.inventory();
+      });
+    }
     document.querySelector('#item-detail')!.scrollTop = 0;
     document.querySelector('#eat-food')?.addEventListener('click', () => {
       this.store.act({ type: 'eat', item: r! });
@@ -884,10 +926,8 @@ export class GameUI {
       } else {
         this.text(
           'save-note',
-          'Current progress was not saved. ' +
-            (this.hasSave()
-              ? 'Your earlier save is unchanged.'
-              : 'Browser storage is unavailable.'),
+          'Current progress was not saved to the main save. Your earlier save is unchanged. ' +
+            this.feedback,
         );
       }
     });
@@ -967,7 +1007,7 @@ export class GameUI {
                 cottage:
                   'A home of your own. A place for your family to take root.',
                 forge:
-                  'A stone hearth for the village’s first steps in metalworking.',
+                  'Your own stone hearth for the village’s established ironworking craft.',
               }[kind] +
               '</p><div class="costs">' +
               costs(COSTS[kind]) +
@@ -1052,7 +1092,13 @@ export class GameUI {
         itemIcon('grain', 'detail-art') +
         '<h3>A little seed, a future harvest.</h3><p>Plant grain in your own field, or share it with the village.</p><button class="primary full" data-offer="grain" ' +
         (s.inventory.coin < 3 || locked ? 'disabled' : '') +
-        '>Buy 3 grain <span>3 coin</span></button><div class="relationship-tags"><span>Trust <b>' +
+        '>Buy 3 grain <span>3 coin</span></button>' +
+        '<button class="secondary full" data-offer="healingPotion" ' +
+        (s.inventory.coin < 15 || locked ? 'disabled' : '') +
+        '>Healing potion · 15 coin</button>' +
+        '<button class="secondary full" data-offer="manaPotion" ' +
+        (s.inventory.coin < 18 || locked ? 'disabled' : '') +
+        '>Mana potion · 18 coin</button><div class="relationship-tags"><span>Trust <b>' +
         s.relations.trust +
         '</b></span><span>Affection <b>' +
         s.relations.affection +
@@ -1060,7 +1106,7 @@ export class GameUI {
         (s.inventory.grain < 3 || locked ? 'disabled' : '') +
         '>Share 3 grain</button><button class="text-button full" data-offer="restitution" ' +
         (s.inventory.coin < 5 ? 'disabled' : '') +
-        '>Make amends · 5 coin</button></aside></div>',
+        '>Rebuild trading trust · 5 coin</button></aside></div>',
       true,
     );
     document.querySelectorAll<HTMLButtonElement>('[data-offer]').forEach((b) =>
@@ -1242,18 +1288,18 @@ export class GameUI {
     this.show(
       'camp',
       this.heading('BESIDE THE HEARTH', 'Let the seasons turn') +
-        '<div class="rest-layout"><div class="camp-illustration rest-art"><div><span class="eyebrow">A QUIET SEASON</span><h3>The fire burns low.</h3><p>Set down your burden. Tomorrow will come.</p></div></div><div class="rest-options"><h3>A well-earned rest</h3><p>Restore health, mana, and stamina. Rest advances your age and your children’s ages.</p><dl class="rest-summary"><div><dt>Health now</dt><dd>' +
+        '<div class="rest-layout"><div class="camp-illustration rest-art"><div><span class="eyebrow">A QUIET SEASON</span><h3>The fire burns low.</h3><p>Set down your burden. Tomorrow will come.</p></div></div><div class="rest-options"><h3>A well-earned rest</h3><p>Sleep safely until tomorrow to restore health, mana, and stamina.</p><dl class="rest-summary"><div><dt>Health now</dt><dd>' +
         Math.ceil(s.player.hp) +
         ' / ' +
         maxHp(s) +
-        '</dd></div></dl><div class="menu-buttons"><button class="primary" data-rest="1">Rest one year</button><button class="secondary" data-rest="10">Rest ten years</button></div><p class="muted">Save before resting if you want to return to this moment.</p></div></div>',
+        '</dd></div></dl><div class="menu-buttons"><button class="primary" data-rest="day">Sleep one day</button></div><p class="muted">Save before resting if you want to return to this moment.</p></div></div>',
     );
     document.querySelectorAll<HTMLButtonElement>('[data-rest]').forEach((b) =>
       b.addEventListener('click', () => {
-        this.store.act({ type: 'rest', years: Number(b.dataset.rest) });
+        this.store.act({ type: 'sleep' });
         if (!this.store.state.dead) {
           this.close();
-          this.scene?.sync();
+          this.syncGame();
         }
       }),
     );
@@ -1345,52 +1391,27 @@ export class GameUI {
     );
   }
   death() {
-    const s = this.store.state,
-      child = heir(s);
+    const s = this.store.state;
     this.show(
       'death',
-      '<div class="eyebrow">THE END OF A LIFE</div><h2 id="dialog-title">' +
-        (child ? 'A name becomes a legacy.' : 'The last of your line.') +
-        '</h2><p>' +
+      '<div class="eyebrow">THE JOURNEY IS INTERRUPTED</div><h2 id="dialog-title">Return to your last stand.</h2><p>' +
         esc(s.deathReason) +
-        '</p><div class="memorial"><strong>' +
-        esc(s.name) +
-        '</strong><span>' +
-        s.greatness +
-        ' greatness · generation ' +
-        s.generation +
-        '</span></div>' +
-        (child
-          ? '<p>' +
-            esc(child.name) +
-            ' will receive your blessing. ' +
-            (child.age < 18
-              ? 'Time will pass until your heir reaches adulthood.'
-              : 'Your heir is ready.') +
-            '</p><button id="same-age" class="primary full">Continue as ' +
-            esc(child.name) +
-            '</button><button id="advance-age" class="secondary full" ' +
-            (!canAdvance(s) ? 'disabled' : '') +
-            '>Enter the Bronze Age</button><p class="muted">' +
-            (canAdvance(s)
-              ? 'A later descendant begins again with a small blessing and what remains of your property.'
-              : 'Complete the village objectives to unlock age advancement.') +
-            '</p>'
-          : '<p>No surviving children remain. This family’s story has ended.</p>') +
+        '</p><p>Death does not advance history. Reload to continue this incarnation.</p>' +
+        '<button id="retry-checkpoint" class="primary full" ' +
+        (!this.store.hasCheckpoint() ? 'disabled' : '') +
+        '>Retry encounter checkpoint</button>' +
         '<button id="load-death" class="secondary full" ' +
         (!this.hasSave() ? 'disabled' : '') +
-        '>Load a previous save</button><button id="new-after-death" class="primary full">Begin a new lineage</button>',
+        '>Load a previous save</button><button id="new-after-death" class="secondary full">Begin a new lineage</button>',
     );
-    document.querySelector('#same-age')?.addEventListener('click', () => {
-      this.store.act({ type: 'succeed', advance: false });
-      this.close();
-      this.scene?.sync();
-    });
-    document.querySelector('#advance-age')?.addEventListener('click', () => {
-      this.store.act({ type: 'succeed', advance: true });
-      this.close();
-      this.scene?.sync();
-    });
+    document
+      .querySelector('#retry-checkpoint')!
+      .addEventListener('click', () => {
+        if (this.store.loadCheckpoint()) {
+          this.close();
+          this.syncGame();
+        }
+      });
     document
       .querySelector('#load-death')!
       .addEventListener('click', () => this.command('load'));

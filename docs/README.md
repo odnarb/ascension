@@ -10,6 +10,22 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 24 approved campaign direction:** the [decision register](decisions/README.md)
+records dated approvals and proposal origins. Its [campaign explanations](decisions/campaign-progression.md)
+settle four ages, the first regional/age bosses, continuity direction and finite
+pursuit scope. The [complete campaign POC](campaign-poc.md) now implements
+regional liberation, three age transitions, continuity/upkeep, AI objectives,
+specific amends, ascension, four refuges and permanent victory/restoration. Its
+provisional implementation choices are attributed separately from user ideas.
+Major art, animation, character and level production remain deferred.
+
+**September 14 implementation planning:** the [implementation backlog](backlog/README.md)
+contains 9 epics and 62 individually scoped tickets, with source links,
+dependencies, decision gates and acceptance criteria. Its
+[verified baseline](backlog/README.md#verified-baseline) supersedes the older
+checkout summary below for planning. Already-delivered equipment, iron,
+cottage storage, gathering, controls and custom station artwork are retained.
+
 Checked September 12, 2026 against the surviving prototype at commit
 `a640e33`. The newer WSL implementation was lost. These recovered documents
 preserve its requirements and descriptions; they do **not** restore its code,
@@ -17,8 +33,8 @@ artwork, tests or saves.
 
 “Documented prototype behavior” in a subsystem file describes the supplied
 documentation's later build, not necessarily this checkout. In particular,
-the full equipment system, map builder, 20:1 calendar, regional terrain and
-expanded appearance sets are not present here. Read the
+the map builder, expanded regional terrain and appearance sets remain absent.
+Equipment, the 20:1 active calendar and the campaign POC have since been rebuilt. Read the
 [implementation guide](implementation-guide.md#current-checkout-status) before
 choosing a slice.
 
@@ -38,21 +54,25 @@ creating numbered passes, a second design source, or an archive of old docs.
 
 ## Document ownership
 
-| Document                                                    | Owns                                                                          |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [Story and progression](story-and-progression.md)           | Premise, Auren, Veyr, campaign, ascension, rifts, restoration and reunion.    |
-| [Progression and continuity](progression-and-continuity.md) | Transition rules, carryover and acceptance checks.                            |
-| [World and regions](world-and-regions.md)                   | Geography, settlements, routes and expansion proposals.                       |
-| [World interactions](world-interactions.md)                 | Controls, gathering, construction, hunting, NPC behavior and feedback.        |
-| [Items and equipment](items-and-equipment.md)               | Inventory, equipment, quality, condition, crafting, storage and trade.        |
-| [Item catalog](item-catalog.md)                             | Provisional item statistics and creation/processing recipes.                  |
-| [Time and calendar](time-and-calendar.md)                   | Calendar/action clocks, sleep, aging and skip constraints.                    |
-| [Terrain rendering](terrain-rendering.md)                   | Chunking, height, navigation, grounding and local simulation.                 |
-| [Art and animation](art-and-animation.md)                   | Appearance contracts, asset references, extraction and visual review.         |
-| [Save compatibility](save-compatibility.md)                 | Preservation, supported-format requirements, migrations and integrity checks. |
-| [Known issues](known-issues.md)                             | Implementation gaps, unresolved defects and verification.                     |
-| [Open decisions](open-decisions.md)                         | Unsettled design, balance and implementation questions.                       |
-| [Implementation guide](implementation-guide.md)             | Verified checkout status, scope discipline and validation responsibilities.   |
+| Document                                                    | Owns                                                                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Story and progression](story-and-progression.md)           | Premise, Auren, Veyr, campaign, ascension, rifts, restoration and reunion.                              |
+| [Progression and continuity](progression-and-continuity.md) | Transition rules, carryover and acceptance checks.                                                      |
+| [World and regions](world-and-regions.md)                   | Geography, settlements, routes and expansion proposals.                                                 |
+| [World interactions](world-interactions.md)                 | Controls, gathering, construction, hunting, NPC behavior and feedback.                                  |
+| [Items and equipment](items-and-equipment.md)               | Inventory, equipment, quality, condition, crafting, storage and trade.                                  |
+| [Item catalog](item-catalog.md)                             | Provisional item statistics and creation/processing recipes.                                            |
+| [Time and calendar](time-and-calendar.md)                   | Calendar/action clocks, sleep, aging and skip constraints.                                              |
+| [Terrain rendering](terrain-rendering.md)                   | Chunking, height, navigation, grounding and local simulation.                                           |
+| [Art and animation](art-and-animation.md)                   | Appearance contracts, asset references, extraction and visual review.                                   |
+| [Save compatibility](save-compatibility.md)                 | Preservation, supported-format requirements, migrations and integrity checks.                           |
+| [Known issues](known-issues.md)                             | Implementation gaps, unresolved defects and verification.                                               |
+| [Open decisions](open-decisions.md)                         | Unsettled design, balance and implementation questions.                                                 |
+| [Decision register](decisions/README.md)                    | Approval dates, idea origins, decision status and links to explanations.                                |
+| [Complete campaign POC](campaign-poc.md)                    | Playable scope, provisional encounter/continuity rules, deferred production content and validation.     |
+| [First regional boss](regional-boss.md)                     | Current encounter implementation scope, provisional tuning and acceptance.                              |
+| [Implementation guide](implementation-guide.md)             | Verified checkout status, scope discipline and validation responsibilities.                             |
+| [Implementation backlog](backlog/README.md)                 | Epics, individual delivery tickets, dependencies and acceptance criteria derived from the owning specs. |
 
 ## How to read status
 
@@ -72,5 +92,9 @@ Removing obsolete documentation does not authorize deleting artwork or saves.
 Every future saved-state change must follow [save compatibility](save-compatibility.md).
 
 ## Interface implementation
+
+[Test sizes](testing.md) defines unit (local functions/localhost without external
+network use), medium (integration; network permitted), and large (E2E) coverage
+and the current test commands.
 
 [Fantasy UI review](fantasy-ui-review.md) records the implemented menu system, independent critic passes, verification, and remaining issues. [Art prompts](fantasy-ui-art-prompts.md) records the prompts for its bundled illustrations.

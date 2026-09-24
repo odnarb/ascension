@@ -1,6 +1,7 @@
 import { handClick } from './controls-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { newGame, SAVE_KEY, type State } from '../../src/model';
+import { fixtures } from '../../src/world';
 import { readFileSync } from 'node:fs';
 const oldSave = JSON.parse(
   readFileSync(new URL('../fixtures/save-v2.json', import.meta.url), 'utf8'),
@@ -19,24 +20,23 @@ async function state(page: Page): Promise<State> {
   });
 }
 async function visitStation(page: Page, station: string) {
-  await page.evaluate(async (station) => {
-    const { game } = await import(
-      /* @vite-ignore */ (
-        document.querySelector(
-          'script[src*="/src/main.ts"]',
-        ) as HTMLScriptElement
-      ).src
-    );
-    const scene = game.scene.getScene('world');
-    const points: Record<string, [number, number]> = {
-      forge: [13.1, 7],
-      workbench: [12.1, 10],
-      grindstone: [14.1, 12],
-    };
-    scene.store.state.player.x = points[station][0];
-    scene.store.state.player.y = points[station][1];
-    scene.ui.crafting(station);
-  }, station);
+  const fixture = fixtures.find((candidate) => candidate.kind === station)!;
+  await page.evaluate(
+    async ({ station, x, y }) => {
+      const { game } = await import(
+        /* @vite-ignore */ (
+          document.querySelector(
+            'script[src*="/src/main.ts"]',
+          ) as HTMLScriptElement
+        ).src
+      );
+      const scene = game.scene.getScene('world');
+      scene.store.state.player.x = x;
+      scene.store.state.player.y = y;
+      scene.ui.crafting(station);
+    },
+    { station, x: fixture.x - 0.9, y: fixture.y },
+  );
 }
 async function seed(page: Page, s: State) {
   s.started = true;
@@ -161,7 +161,7 @@ test('old browser save is backed up and converted once without inventory loss', 
   expect(migrated.inventory.coin).toBe(91);
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('ascension.save.v3.backup.storage-v6'),
+      localStorage.getItem('ascension.save.v3.backup.world-v9'),
     ),
   ).toBe(raw);
   expect(
