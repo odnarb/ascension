@@ -106,3 +106,15 @@ regional encounter at the observed outside-arena position. Ordinary movement
 must reenter the clearing before actual attacks earn victory, practice and the
 single regional reward. This verifies test-driver recovery after input drift;
 it does not relax the game's arena or count as a fresh earned campaign.
+
+## U009 perk readiness coverage
+
+Local unit checks count distinct earned tiers, compare selection prerequisites
+and restrictions, and verify purity and recomputation after refunds/reload.
+Large browser checks use explicitly prepared states, then ordinary controls to
+earn practice, select and reset perks, save/reload and inspect blocked choices.
+The keyboard path also verifies the documented J binding during a campaign
+encounter, menu pause and withdrawal. Desktop checks cover 900×700 and 1440×900.
+These are focused feedback checks, not new whole-campaign balance or human
+usability evidence. [The slice record](perk-readiness.md#verification) owns the
+actual results; no medium integration or external service was added.

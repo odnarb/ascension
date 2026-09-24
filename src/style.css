@@ -239,6 +239,11 @@ kbd {
   padding: 8px 13px;
   min-height: 40px;
 }
+.perk-cue {
+  color: var(--gold);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .panel {
   background: linear-gradient(130deg, #253328f7, #0f1d1bec);
   border: 1px solid #b6a06b6b;
@@ -1501,6 +1506,15 @@ kbd {
   font-size: 11px;
   color: #b5c3ac;
   margin-top: 5px;
+}
+.skill-card .perk-readiness,
+.perk-readiness {
+  color: var(--gold);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mastery-summary + .perk-readiness {
+  margin-block: 12px 20px;
 }
 .skill-card > strong {
   margin-left: auto;

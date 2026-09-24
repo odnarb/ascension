@@ -386,7 +386,7 @@ export class CampaignScene extends Phaser.Scene {
       return;
     }
     if (this.take('journal')) {
-      this.ui.campaignMenu();
+      this.ui.legacy();
       return;
     }
     if (this.take('interact')) {

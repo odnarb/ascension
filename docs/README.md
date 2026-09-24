@@ -10,6 +10,10 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 24 perk feedback:** [U009 journal readiness cues](perk-readiness.md)
+make earned, unselected mastery choices visible and distinguish them from
+choices currently blocked by prerequisites, location or threats.
+
 **September 24 balance continuation:** [U008 decisions and measurement method](combat-balance.md)
 record the measured mana-recovery and Rime-reach refinements, XP save-boundary
 correction and earned whole-campaign comparison scope. The independent

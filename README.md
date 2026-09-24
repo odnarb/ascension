@@ -59,7 +59,7 @@ features; follow the [compatibility requirements](docs/save-compatibility.md).
 
 Press **I** for the illustrated inventory, **J** for your skills journal, **B** for building plans, or **Escape** for the camp menu. Menu navigation stays visible while browsing. Select an item for its uses and actual trader price; filter or search your satchel. Tanning and smelting show their inputs, outputs, and required counts.
 
-Menus pause the world. A valid existing save loads automatically; save manually before leaving. Inventory counts are no longer displayed across the HUD. Use **J → Choose perks** to select one benefit at 20 and 60 XP in each skill. XP is retained, never spent; reset choices for free beside the legacy stone. **J → Choose hand spells** readies Ember, Ward (20 magic XP) or Rime (40 magic XP).
+Menus pause the world. A valid existing save loads automatically; save manually before leaving. Inventory counts are no longer displayed across the HUD. The Journal button flags earned, unselected perks. Use **J → Choose perk** on the relevant skill to select one benefit at 20 and 60 XP; the journal explains any location, threat or prerequisite restriction. XP is retained, never spent; reset choices for free beside the legacy stone. **J → Choose hand spells** readies Ember, Ward (20 magic XP) or Rime (40 magic XP).
 
 Build a family cottage on clear ground with **B**, then press **E** nearby to deposit or withdraw materials and equipment. No land purchase is required. Stored gear retains quality and condition and is removed from carried weight. Select grain, berries, or meat in **I → Inventory** to eat one for up to 15 stamina, or 20 with Hearthkeeper. Character age is no longer displayed or announced; existing age progression is retained internally.
 

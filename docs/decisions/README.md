@@ -61,6 +61,12 @@ request, implementation recommendations and pending design choices.
 | Q003 / mastery M001 | 2026-09-24 | Assistant recommendation; user approved | [Selectable milestone perks and free legacy-stone respec](../mastery-and-builds.md).                                                                          | Approved direction. Numerical thresholds/modifiers are separately attributed provisional tuning. |
 | Q004 / market E001  | 2026-09-24 | Assistant recommendation; user approved | [Toren sells starter tools, leather and iron gear; UID resale uses the existing quality factor](../items-and-equipment.md#u007-equipment-market--2026-09-24). | Approved first-pass scope and B02 pricing factor. Wider specialist schedules remain deferred.    |
 
+## Perk readiness feedback
+
+[U009 and PR001](../perk-readiness.md#decision-and-origin) record the
+2026-09-24 user approval of journal perk-readiness cues and the assistant's
+derived-count implementation. Existing mastery selection rules remain in force.
+
 ## Existing authority and attribution limits
 
 The subsequent [U008 balance continuation](../combat-balance.md#decisions-and-provenance)

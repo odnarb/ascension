@@ -1,3 +1,17 @@
+# Perk readiness · 2026-09-24
+
+U009 builds on committed/pushed `faa0b5f`. The user approved the small journal
+perk-readiness slice and requested a critique helper. Earned, unselected tiers
+now appear on the journal entry and skill rows, with immediate eligibility and
+restriction messages. J consistently opens the skills journal in campaign
+encounters as documented. Existing mastery rules and save version 10 remain.
+
+**268 unit tests and 33 distinct focused large browser cases pass**, along with
+typecheck, lint and build. The [slice record](perk-readiness.md#verification)
+retains the initial J navigation failure and corrected results. Its
+[independent critique](reviews/perk-readiness-review.md) is a bounded feature
+assessment, not a replacement for the overall 8.7 mechanics score below.
+
 # Balance continuation · 2026-09-24
 
 U008 starts from committed/pushed `e0e1d35`. The measured runtime and test

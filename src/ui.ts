@@ -68,6 +68,7 @@ import {
 } from './trading';
 import { distance, trader } from './world';
 import { encounterDefinition } from './encounters';
+import { masteryReadiness } from './mastery-readiness';
 const esc = (v: unknown) =>
   String(v).replace(
     /[&<>"']/g,
@@ -108,7 +109,7 @@ export class GameUI {
     document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 <main id="game-shell" aria-label="Ascension game"><div id="game-canvas" tabindex="0" aria-label="Game world. WASD or arrow keys move. E interacts. Left and right mouse buttons use the matching hands. I opens inventory."></div>
 <div id="hud" class="hud hidden">
-<header class="topbar"><div class="brand"><span class="brand-mark">Λ</span><span>ASCENSION<small>EMBER GLEN</small></span></div><nav class="top-actions" aria-label="Main menus"><button data-command="inventory"><kbd>I</kbd> Inventory</button><button data-command="legacy"><kbd>J</kbd> Journal</button><button data-command="save">Save</button><button data-command="menu" aria-label="Open game menu">☰ Menu</button></nav></header>
+<header class="topbar"><div class="brand"><span class="brand-mark">Λ</span><span>ASCENSION<small>EMBER GLEN</small></span></div><nav class="top-actions" aria-label="Main menus"><button data-command="inventory"><kbd>I</kbd> Inventory</button><button data-command="legacy" aria-describedby="journal-perk-status"><kbd>J</kbd> Journal<span id="journal-perk-cue" class="perk-cue hidden"></span></button><span id="journal-perk-status" class="visually-hidden"></span><button data-command="save">Save</button><button data-command="menu" aria-label="Open game menu">☰ Menu</button></nav></header>
 <section class="character-panel panel hud-frame" aria-label="Character status"><div class="character-heading"><div class="portrait" aria-hidden="true"></div><div><small id="character-race"></small><h2 id="character-name"></h2><span id="character-age"></span></div><span class="level-seal" id="level"></span></div>
 <div class="vital"><span>Health</span><span id="health-value"></span></div><div class="meter"><i id="health-bar"></i></div><div class="sub-vitals"><div><span>Mana <b id="mana-value"></b></span><div class="meter mana"><i id="mana-bar"></i></div></div><div><span>Stamina <b id="stamina-value"></b></span><div class="meter stamina"><i id="stamina-bar"></i></div></div></div><div class="vital xp-label"><span>Experience</span><span id="xp-value"></span></div><div class="meter xp"><i id="xp-bar"></i></div><ul id="combat-effects" class="combat-effects hidden" aria-label="Active combat effects"></ul><span id="combat-effect-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span><span id="character-trait" class="hidden"></span></section>
 <aside class="quest-panel panel hud-frame" aria-label="Journey objectives"><div class="eyebrow">YOUR NEXT STEP</div><h2 id="quest-title"></h2><p id="quest-copy"></p><ul id="objectives"></ul><button class="text-button" data-command="campaign">Open journal <span>→</span></button></aside>
@@ -238,6 +239,7 @@ export class GameUI {
     this.bar('stamina-bar', s.player.stamina / maxStamina(s));
     this.bar('xp-bar', (s.xp % 30) / 30);
     this.renderCombatEffects();
+    this.renderPerkReadiness();
     this.text(
       'left-name',
       s.leftHand === 'ember'
@@ -318,6 +320,35 @@ export class GameUI {
   }
   text(id: string, value: unknown) {
     document.getElementById(id)!.textContent = String(value);
+  }
+  private perkReadinessText(status: {
+    earned: number;
+    ready: number;
+    reason?: string;
+  }) {
+    if (!status.earned) return 'No unchosen perks earned.';
+    return [
+      `${status.earned} perk ${status.earned === 1 ? 'choice' : 'choices'} earned and unselected.`,
+      status.ready ? `${status.ready} ready to select.` : '',
+      status.reason ?? '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+  private renderPerkReadiness() {
+    const status = masteryReadiness(this.store.state);
+    const cue = document.querySelector<HTMLElement>('#journal-perk-cue')!;
+    cue.classList.toggle('hidden', status.earned === 0);
+    // Keep the existing button and focus intact while practice changes.
+    this.text(
+      'journal-perk-cue',
+      `${status.earned} ${status.earned === 1 ? 'perk' : 'perks'} ${status.ready === status.earned ? 'ready' : 'earned'}`,
+    );
+    const description = this.perkReadinessText(status);
+    this.text('journal-perk-status', description);
+    document.querySelector<HTMLButtonElement>(
+      '[data-command="legacy"]',
+    )!.title = description;
   }
   private renderCombatEffects() {
     const s = this.store.state;
@@ -1486,6 +1517,7 @@ export class GameUI {
   }
   mastery(skill: MasterySkill = 'combat') {
     const s = this.store.state;
+    const status = masteryReadiness(s).skills[skill];
     const clone = () => ({
       mastery: { selected: [...s.mastery.selected] },
       skills: s.skills,
@@ -1494,9 +1526,11 @@ export class GameUI {
       player: s.player,
     });
     const safetyFailure = masterySafetyFailure(s);
-    const reset = safetyFailure
-      ? { ok: false, message: safetyFailure }
-      : respecMastery(clone());
+    const resetPreview = respecMastery(clone());
+    const reset =
+      resetPreview.ok && safetyFailure
+        ? { ok: false, message: safetyFailure }
+        : resetPreview;
     const skills = [...new Set(PERKS.map((perk) => perk.skill))];
     const next = [20, 60].find((xp) => s.skills[skill] < xp);
     this.show(
@@ -1504,17 +1538,20 @@ export class GameUI {
       `<header class="page-heading"><h2 id="dialog-title">Mastery choices</h2></header>
       <div class="category-tabs mastery-tabs" role="group" aria-label="Mastery skill">${skills.map((key) => `<button id="mastery-tab-${key}" data-mastery-skill="${key}" aria-pressed="${skill === key}">${key[0].toUpperCase() + key.slice(1)}</button>`).join('')}</div>
       <div class="mastery-summary"><h3>${skill[0].toUpperCase() + skill.slice(1)} · ${s.skills[skill]} XP</h3><p>${next ? `${next - s.skills[skill]} XP to the ${next}-XP tier.` : 'Both practice milestones reached.'} Choose one perk at each tier. XP is retained, never spent.</p></div>
+      ${status.earned ? `<p class="perk-readiness" id="mastery-readiness">${esc(this.perkReadinessText(status))}</p>` : ''}
       ${[20, 60]
         .map(
           (tier) =>
-            `<fieldset class="perk-tier"><legend>${tier} skill XP${tier === 60 ? ' · Choose a first-tier perk first' : ''}</legend>${PERKS.filter(
+            `<fieldset class="perk-tier"><legend>${tier} skill XP${tier === 60 && !PERKS.some((perk) => perk.skill === skill && perk.threshold === 20 && s.mastery.selected.includes(perk.id)) ? ' · Choose a first-tier perk first' : ''}</legend>${PERKS.filter(
               (perk) => perk.skill === skill && perk.threshold === tier,
             )
               .map((perk) => {
                 const selected = s.mastery.selected.includes(perk.id);
-                const eligibility = safetyFailure
-                  ? { ok: false, message: safetyFailure }
-                  : choosePerk(clone(), perk.id);
+                const preview = choosePerk(clone(), perk.id);
+                const eligibility =
+                  preview.ok && safetyFailure
+                    ? { ok: false, message: safetyFailure }
+                    : preview;
                 return `<article id="perk-row-${perk.id}" class="perk-choice" tabindex="-1" data-selected="${selected}"><div><h3>${esc(perk.name)}</h3><p>${esc(perk.description)}</p><small id="perk-reason-${perk.id}">${selected ? 'Selected · benefit active' : eligibility.ok ? 'Available to select' : esc(eligibility.message)}</small></div><button id="perk-${perk.id}" data-perk="${perk.id}" aria-describedby="perk-reason-${perk.id}" aria-pressed="${selected}" ${selected || !eligibility.ok ? 'disabled' : ''}>${selected ? 'Selected' : 'Select ' + esc(perk.name)}</button></article>`;
               })
               .join('')}</fieldset>`,
@@ -1799,6 +1836,7 @@ export class GameUI {
   }
   legacy() {
     const s = this.store.state;
+    const perks = masteryReadiness(s);
     const descriptions: Record<string, [string, string, Resource]> = {
       gathering: [
         'Gathering',
@@ -1864,8 +1902,10 @@ export class GameUI {
         maxStamina(s) +
         ' stamina.</p><button id="journal-magic" class="secondary full">Choose hand spells</button></aside><section class="journal-skills"><div class="section-title"><h3>The paths you practice</h3><span>SKILL EXPERIENCE</span></div><div class="skill-list">' +
         Object.entries(s.skills)
-          .map(
-            ([key, xp]) =>
+          .map(([key, xp]) => {
+            const status = perks.skills[key as MasterySkill];
+            const label = status.ready ? 'Choose perk' : 'View perks';
+            return (
               '<article class="skill-card" data-skill="' +
               key +
               '">' +
@@ -1874,16 +1914,29 @@ export class GameUI {
               descriptions[key][0] +
               '</h4><p>' +
               descriptions[key][1] +
-              '</p></div><strong>' +
+              '</p>' +
+              (status.earned
+                ? `<p class="perk-readiness" id="perk-readiness-${key}">${esc(this.perkReadinessText(status))}</p>`
+                : '') +
+              '</div><strong>' +
               xp +
               '<small>XP</small></strong><button id="journal-mastery-' +
               key +
               '" data-open-mastery="' +
               key +
-              '" class="secondary" aria-label="Choose ' +
-              descriptions[key][0].toLowerCase() +
-              ' perks">Choose perks</button></article>',
-          )
+              '" class="secondary" ' +
+              (status.earned
+                ? `aria-describedby="perk-readiness-${key}" `
+                : '') +
+              'aria-label="' +
+              label +
+              ' · ' +
+              descriptions[key][0] +
+              '">' +
+              label +
+              '</button></article>'
+            );
+          })
           .join('') +
         '</div><p class="journal-footnote">Choose a perk at 20 and 60 XP in each skill. XP is never spent. ' +
         s.mastery.selected.length +

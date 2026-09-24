@@ -27,6 +27,10 @@ The journal shows current benefits, thresholds, available choices and the next
 milestone. Perk selection is settlement work and is unavailable in encounters,
 a life summary or after death. XP is an eligibility threshold, never currency.
 
+[Perk readiness feedback](perk-readiness.md) records the approved journal cues
+for earned, unselected tiers and the difference between earned and selectable
+choices. Its feedback does not extend selection to the pursuit.
+
 Respec removes all selections for free only at the legacy stone, within the
 same 1.7-tile interaction distance as stations. It retains XP, spells learned,
 possessions and campaign wins. Maximum-vital reductions clamp current vitals;
