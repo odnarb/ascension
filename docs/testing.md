@@ -82,3 +82,27 @@ skill XP must never be reported as earned progression. Effect timers, paused
 menus, shop quotes/focus, respec and spell assignments are player-flow coverage.
 The [U007 ledger](mechanics-quality.md#u007-implementation-continuation) owns the
 actual final counts and limitations; human difficulty remains a separate check.
+
+## U008 balance coverage
+
+The [balance continuation](combat-balance.md) records the current results.
+`spell-tactics.test.ts` uses actual production controllers and resource rules
+for matched opportunity budgets, Rime retreat comparisons and Ward pressure;
+these controlled prepared states are unit evidence. A separate large test
+delivers Rime through a mouse input beyond Ember's reach. XP boundary units
+round-trip legitimate capped characters after ordinary practice, combat,
+trading and succession. Tests retain normal rewards below the save cap.
+
+The earned-campaign large tests start through Human character creation and use
+ordinary controls to gather, trade, maintain equipment, fight, inherit, ascend
+and return. Their reports separate inputs, consumed resources, upkeep and
+retries from supplied fixtures. Exact state observation guides these automated
+players. Campaign world time deliberately freezes in refuges; do not report
+that zero clock delta as zero-duration combat or as exact active-simulation
+timing. Human testing and earned non-Human routes are not claimed.
+
+The combat-boundary large regression uses an explicitly prepared wounded
+regional encounter at the observed outside-arena position. Ordinary movement
+must reenter the clearing before actual attacks earn victory, practice and the
+single regional reward. This verifies test-driver recovery after input drift;
+it does not relax the game's arena or count as a fresh earned campaign.

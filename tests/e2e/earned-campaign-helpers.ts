@@ -8,7 +8,7 @@ export type EarnedFightMetrics = {
   encounter: string;
   activeSeconds: number | null;
   wallSeconds: number;
-  damageReceived: number;
+  observedHpLoss: number;
   minimumHp: number;
   minimumMana: number;
   minimumStamina: number;
@@ -40,7 +40,7 @@ export async function fightEarnedCampaign(
     encounter: regional ? 'woodland-anchor' : previous.journey.encounter!.id,
     activeSeconds: previous.journey.location === 'refuge' ? null : 0,
     wallSeconds: 0,
-    damageReceived: 0,
+    observedHpLoss: 0,
     minimumHp: previous.player.hp,
     minimumMana: previous.player.mana,
     minimumStamina: previous.player.stamina,
@@ -64,7 +64,7 @@ export async function fightEarnedCampaign(
     metric.wallSeconds = (Date.now() - startedAt) / 1000;
     if (metric.activeSeconds !== null && activeDelta >= 0 && activeDelta < 10)
       metric.activeSeconds += activeDelta;
-    metric.damageReceived += Math.max(0, previous.player.hp - state.player.hp);
+    metric.observedHpLoss += Math.max(0, previous.player.hp - state.player.hp);
     metric.minimumHp = Math.min(metric.minimumHp, state.player.hp);
     metric.minimumMana = Math.min(metric.minimumMana, state.player.mana);
     metric.minimumStamina = Math.min(
@@ -134,6 +134,7 @@ export async function fightEarnedCampaign(
             keys: [] as string[],
             evade: false,
             cooldown: 1,
+            canAttack: false,
             phase: '',
             threatened: false,
           };
@@ -147,14 +148,30 @@ export async function fightEarnedCampaign(
         const danger = (q: { x: number; y: number }) =>
           !!shape &&
           attackContains({ ...shape, radius: shape.radius + 0.25 }, q);
+        const bounds = regional
+          ? { minX: 10.2, maxX: 13.8, minY: 29.1, maxY: 32.9 }
+          : { minX: 10.2, maxX: 19.8, minY: 10.2, maxY: 19.8 };
         const clear = (q: { x: number; y: number }) =>
-          regional
-            ? q.x > 10.2 &&
-              q.x < 13.8 &&
-              q.y > 29.1 &&
-              q.y < 32.9 &&
-              !scene.blockedAt(q.x, q.y)
-            : q.x > 10.2 && q.x < 19.8 && q.y > 10.2 && q.y < 19.8;
+          q.x > bounds.minX &&
+          q.x < bounds.maxX &&
+          q.y > bounds.minY &&
+          q.y < bounds.maxY &&
+          (!regional || !scene.blockedAt(q.x, q.y));
+        const positionReady = clear(s.player);
+        // Real input can remain held longer than the predicted step. Re-enter
+        // the clearing before parking at a preferred range or attempting a hit.
+        const returnPoint = {
+          x: Math.max(
+            bounds.minX + 0.1,
+            Math.min(bounds.maxX - 0.1, s.player.x),
+          ),
+          y: Math.max(
+            bounds.minY + 0.1,
+            Math.min(bounds.maxY - 0.1, s.player.y),
+          ),
+        };
+        const returnDistance = (q: { x: number; y: number }) =>
+          Math.hypot(q.x - returnPoint.x, q.y - returnPoint.y);
         const distance = (q: { x: number; y: number }) =>
           Math.hypot(q.x - enemy.x, q.y - enemy.y);
         const profile = attackProfile(
@@ -188,15 +205,32 @@ export async function fightEarnedCampaign(
             return {
               keys,
               q,
-              score:
-                (danger(q) ? 100 : 0) + Math.abs(distance(q) - desiredRange),
+              score: positionReady
+                ? (danger(q) ? 100 : 0) + Math.abs(distance(q) - desiredRange)
+                : returnDistance(q),
             };
           })
-          .filter((choice) => clear(choice.q))
+          .filter(
+            (choice) =>
+              (clear(choice.q) ||
+                (!positionReady &&
+                  returnDistance(choice.q) <
+                    returnDistance(s.player) - 0.001)) &&
+              (!regional ||
+                [0.25, 0.5, 0.75, 1].every(
+                  (t) =>
+                    !scene.blockedAt(
+                      s.player.x + (choice.q.x - s.player.x) * t,
+                      s.player.y + (choice.q.y - s.player.y) * t,
+                    ),
+                )),
+          )
           .sort((a, b) => a.score - b.score);
         return {
           keys:
-            !threatened && Math.abs(distance(s.player) - desiredRange) < 0.25
+            positionReady &&
+            !threatened &&
+            Math.abs(distance(s.player) - desiredRange) < 0.25
               ? []
               : (choices[0]?.keys ?? []),
           evade:
@@ -204,6 +238,7 @@ export async function fightEarnedCampaign(
             motion.remaining < 0.3 &&
             String(motion.phase).endsWith('Warning'),
           cooldown: scene.cooldown,
+          canAttack: positionReady,
           phase: motion.phase,
           threatened,
         };
@@ -235,6 +270,7 @@ export async function fightEarnedCampaign(
       distance < rime.range - 0.1;
     const profile = useRime ? rime : primary;
     if (
+      decision.canAttack &&
       decision.cooldown <= 0 &&
       distance < profile.range - 0.1 &&
       state.player[profile.vital] >= profile.cost

@@ -1,5 +1,11 @@
 # Implementation backlog
 
+**U008 balance continuation · September 24, 2026:** [measured combat refinements](../combat-balance.md)
+and XP save-boundary corrections extend the delivered mechanics. Earned
+whole-campaign validation is tracked separately from the historical prepared
+fixtures. Existing ticket scope remains intact; no new races, specialists,
+story gates or asset obligations were introduced by this balance pass.
+
 **U007 continuation · September 24, 2026:** user approval now covers selectable
 mastery perks/free legacy-stone respec and Toren's starter/leather/iron equipment
 market. [Mastery](../mastery-and-builds.md) owns the former; the

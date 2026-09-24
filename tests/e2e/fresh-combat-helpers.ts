@@ -43,7 +43,13 @@ export async function fightWithEarnedGear(
         const s = scene.store.state,
           p = s.player;
         const enemy = regional ? s.campaign.regionalBoss : s.journey.encounter;
-        if (!enemy) return { keys: [] as string[], evade: false, cooldown: 1 };
+        if (!enemy)
+          return {
+            keys: [] as string[],
+            evade: false,
+            cooldown: 1,
+            canAttack: false,
+          };
         const motion = regional ? scene.bossMotion : scene.motion;
         const shape = regional
           ? bossAttackGeometry(
@@ -54,14 +60,25 @@ export async function fightWithEarnedGear(
         const inDanger = (q: { x: number; y: number }) =>
           !!shape &&
           attackContains({ ...shape, radius: shape.radius + 0.2 }, q);
+        const bounds = regional
+          ? { minX: 10.2, maxX: 13.8, minY: 29.1, maxY: 32.9 }
+          : { minX: 10.2, maxX: 19.8, minY: 10.2, maxY: 19.8 };
         const clear = (q: { x: number; y: number }) =>
-          regional
-            ? q.x > 10.2 &&
-              q.x < 13.8 &&
-              q.y > 29.1 &&
-              q.y < 32.9 &&
-              !scene.blockedAt(q.x, q.y)
-            : q.x > 10.2 && q.x < 19.8 && q.y > 10.2 && q.y < 19.8;
+          q.x > bounds.minX &&
+          q.x < bounds.maxX &&
+          q.y > bounds.minY &&
+          q.y < bounds.maxY &&
+          (!regional || !scene.blockedAt(q.x, q.y));
+        const positionReady = clear(p);
+        // Async input overhead can carry a walking player beyond the predicted
+        // endpoint. Recover into the clearing before choosing a firing position;
+        // a preferred target distance outside the encounter is never a stop.
+        const returnPoint = {
+          x: Math.max(bounds.minX + 0.1, Math.min(bounds.maxX - 0.1, p.x)),
+          y: Math.max(bounds.minY + 0.1, Math.min(bounds.maxY - 0.1, p.y)),
+        };
+        const returnDistance = (q: { x: number; y: number }) =>
+          Math.hypot(q.x - returnPoint.x, q.y - returnPoint.y);
         const distance = (q: { x: number; y: number }) =>
           Math.hypot(q.x - enemy.x, q.y - enemy.y);
         const threatened = inDanger(p);
@@ -71,11 +88,16 @@ export async function fightWithEarnedGear(
           !magicOnly && p.mana < spell.cost && motion.phase === 'recover'
             ? Math.max(0.5, physical.range - 0.25)
             : Math.max(0.5, spell.range - 1.1);
-        if (!threatened && Math.abs(distance(p) - desiredRange) < 0.35)
+        if (
+          positionReady &&
+          !threatened &&
+          Math.abs(distance(p) - desiredRange) < 0.35
+        )
           return {
             keys: [] as string[],
             evade: false,
             cooldown: scene.cooldown,
+            canAttack: true,
           };
         const speed = 145 * carrySpeed(s);
         const keys = [
@@ -99,11 +121,25 @@ export async function fightWithEarnedGear(
             return {
               keys,
               q,
-              score:
-                (inDanger(q) ? 100 : 0) + Math.abs(distance(q) - desiredRange),
+              score: positionReady
+                ? (inDanger(q) ? 100 : 0) + Math.abs(distance(q) - desiredRange)
+                : returnDistance(q),
             };
           })
-          .filter((o) => clear(o.q))
+          .filter(
+            (o) =>
+              (clear(o.q) ||
+                (!positionReady &&
+                  returnDistance(o.q) < returnDistance(p) - 0.001)) &&
+              (!regional ||
+                [0.25, 0.5, 0.75, 1].every(
+                  (t) =>
+                    !scene.blockedAt(
+                      p.x + (o.q.x - p.x) * t,
+                      p.y + (o.q.y - p.y) * t,
+                    ),
+                )),
+          )
           .sort((a, b) => a.score - b.score);
         return {
           keys: options[0]?.keys ?? [],
@@ -112,6 +148,7 @@ export async function fightWithEarnedGear(
             motion.remaining < 0.3 &&
             String(motion.phase).endsWith('Warning'),
           cooldown: scene.cooldown,
+          canAttack: positionReady,
         };
       },
       { regional, magicOnly: options.magicOnly ?? false },
@@ -123,6 +160,7 @@ export async function fightWithEarnedGear(
     const spell = attackProfile(s, 'leftHand');
     const physical = attackProfile(s, 'rightHand');
     if (
+      decision.canAttack &&
       decision.cooldown <= 0 &&
       distance < spell.range - 0.1 &&
       s.player.mana >= spell.cost
@@ -133,6 +171,7 @@ export async function fightWithEarnedGear(
       await page.mouse.up({ button: 'left' });
     } else if (
       !options.magicOnly &&
+      decision.canAttack &&
       decision.cooldown <= 0 &&
       distance < physical.range - 0.1 &&
       s.player.stamina >= physical.cost

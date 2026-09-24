@@ -75,6 +75,9 @@ Six mastery tracks and bounded level growth now support different builds.
 perks; [combat](docs/combat.md) owns weapon roles, Ward/Rime and live effects.
 [Independent mechanics review](docs/mechanics-quality.md) records evidence and
 remaining balance limits.
+The [balance continuation](docs/combat-balance.md) records controlled spell
+comparisons and earned campaign evidence. Mana recovers between committed
+actions; Rime can now be cast before a guardian closes to attack range.
 
 ## First campaign encounter
 

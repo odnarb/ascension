@@ -141,3 +141,27 @@ stable portion of the separate earned-route test; its wall-clock duration is
 not a combat-performance or human-timing measurement. Its assertions confirm a
 real Rime input beyond Ember reach caused the accepted hostile hit, paid mana,
 earned one magic practice and displayed the active guardian slow.
+
+## Prepared browser pacing comparison
+
+The concluding U008 browser batch reran both prepared Intake builds from
+`build-combat.spec.ts`, with matching armor, 120 general XP and 60 combat/magic
+XP. Gear and perk choices differ; these fixtures do not represent equal earned
+purchase investment. No player-state writes occur after fixture loading.
+
+| Build            | U007 observed active seconds | U008 observed active seconds | U008 minimum HP | U008 minimum resource | U008 input counts                     |
+| ---------------- | ---------------------------: | ---------------------------: | --------------: | --------------------- | ------------------------------------- |
+| Sword and shield |                         7.85 |                         8.86 |    105.10 / 108 | 47.00 stamina         | 7 physical attacks; 5 guard responses |
+| Ember and Rime   |                        39.06 |                        22.81 |       108 / 108 | 0.398 mana            | 11 Ember; 1 Rime                      |
+
+Both U008 cases passed in the full batch's single worker. The caster still
+nearly exhausts mana; improved recovery shortens waits rather than removing
+resource management. Melee retains faster close-range damage, while the caster
+took no observed HP loss in this scripted fight. Small run-to-run differences
+in inputs and timing are expected, so exact clear times are observations, not
+CI timing thresholds or human performance targets. Neither the prior nor the
+current prepared comparison establishes whole-game balance by itself.
+
+The retained JSON files are generated as `prepared-build-observations.json`
+inside each test's output directory under `test-results/u008-full/`. Tests and
+this evidence summary are versioned; transient browser artifacts remain ignored.

@@ -42,9 +42,19 @@ never be presented as earned progression or unassisted human playtesting.
 
 ## Verification
 
-Use the existing [unit, medium and large test sizes](testing.md). Results and
-selected tuning will be recorded here after execution. Human difficulty and
-usability evidence remains outstanding until actual human play is observed.
+Using the existing [unit, medium and large test sizes](testing.md), the frozen
+candidate passes **253 unit tests across 20 files** and **all 86 distinct large
+browser cases across the full run and affected rerun**. The full batch passed
+84 cases and exposed one test-driver boundary stall; after correcting its
+ordinary movement, all five affected cases passed, including a new exact-position
+regression. [The verification ledger](mechanics-quality.md#current-verification)
+records both runs and their commands rather than claiming a clean single batch.
+
+Typecheck, full lint and production build pass. No remote service or dedicated
+medium suite was introduced. The independent critique scores this continuation
+**8.7/10**, with map **8.8/10**. Human difficulty and usability, higher-investment
+builds and late mastery pacing remain open; completed automated campaigns do
+not settle those questions.
 
 ## Selected tuning rationale
 
@@ -65,3 +75,16 @@ from an 18-damage Intake strike and let a wounded 30-HP character survive a
 second strike at 1.2 HP; the unwarded control died. None of these changes makes
 Ward a heal or changes committed attack geometry/timing. The detailed procedure
 and measurements are recorded in [controlled comparisons](combat-balance-measurements.md).
+
+The separate [human playtest protocol](mechanics-playtest.md) provides tasks
+and a blank observation record for the remaining usability/difficulty work.
+No participant results are claimed by that plan.
+
+## Earned campaign comparisons
+
+Both fresh Human routes completed the campaign and permanent-return reload.
+The [earned campaign report](earned-campaign-evidence.md) records preparation,
+seven encounters, resources, upkeep and exact limitations from retained JSON.
+It separates encounter wall time from the frozen refuge world clock and makes
+the late 60-XP magic milestone visible. These starter-budget routes do not
+establish every equipment tier's value, racial balance or human difficulty.

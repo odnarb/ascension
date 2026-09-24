@@ -1,3 +1,28 @@
+# Balance continuation · 2026-09-24
+
+U008 starts from committed/pushed `e0e1d35`. The measured runtime and test
+checkpoint **`ccfb36a` is committed and pushed to `origin/main`**. It adds
+six-per-second mana recovery, 5.5-tile Rime reach with shared hit validation,
+and consistent XP saturation at the existing save limit. The independent
+[balance review](reviews/mechanics-balance-review.md) owns the final score;
+[decisions and evidence](combat-balance.md) distinguish assistant tuning from
+user-approved scope.
+
+The completed continuation passes **253 unit tests** and **all 86 distinct
+large browser cases** across a full run and affected rerun. The initial batch
+passed 84 and exposed one older driver's outside-arena stall. Its movement
+correction, a new exact-position regression and all four affected progression
+cases then passed. Typecheck, lint and build pass. Both fresh earned Human
+campaigns complete permanent return and save/reload; the
+[verification ledger](mechanics-quality.md#current-verification) preserves the
+run history and limitations.
+
+The independent final score is **8.7/10**, with map **8.8/10**, below 9.5.
+Human playtesting, late-perk access and broader equipment/economy comparisons
+remain in the critique's concrete recommendation list. This is completed U008
+implementation and validation, not a claim of finished AAA quality.
+The subsequent records below remain historical; do not restart their work.
+
 # Mechanics continuation · 2026-09-24
 
 U007 resumes after commit `e1acb04`. The user approved selectable mastery perks

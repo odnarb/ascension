@@ -4,6 +4,16 @@
 
 ## Current checkout: missing implementation and assets
 
+**September 24 U008 balance continuation:** controlled production-controller
+comparisons establish Rime repositioning benefit and Ward prevention under
+pressure. Mana recovery and Rime reach were refined; earned XP now stays within
+the supported save range. [Current evidence](combat-balance.md) and the
+[independent balance critique](reviews/mechanics-balance-review.md) supersede
+the U007 first-guardian-only evidence boundary below. Human difficulty,
+broader equipment-tier incentives and representative racial balance still need
+evaluation; the [human playtest plan](mechanics-playtest.md) records no completed
+sessions.
+
 **September 24 U007 continuation:** mastery choices, vital growth, weapon
 families, Ward/Rime, Toren equipment purchases/resale and version-10 preservation
 are now implemented. The [follow-up critique](reviews/mechanics-continuation-review.md)

@@ -12,6 +12,12 @@ Do not revise the master as a side effect of equipment, terrain, animation, or s
 
 ## Current checkout status
 
+**September 24 U008 balance continuation:** [measured refinements](combat-balance.md)
+update mana recovery and Rime reach while retaining the spell costs, save
+version and story gates. XP rewards saturate at the existing save boundary.
+Use the linked current evidence and independent critique for validation; older
+review counts and unresolved first-pass findings below are historical.
+
 **September 24 U007 continuation:** [mastery](mastery-and-builds.md), tactical
 spell/weapon profiles and the approved Toren equipment market extend the playable
 POC. The current save schema is version 10/world revision 2. Approved directions,

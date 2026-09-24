@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 import {
   fixtures,
   trader,
@@ -59,8 +60,12 @@ for (const build of [
           before,
           after,
         });
+        const stagePath = testInfo.outputPath(
+          `earned-${build}-stage-${stages.length}.json`,
+        );
+        await writeFile(stagePath, JSON.stringify(stages.at(-1), null, 2));
         await testInfo.attach(`earned-${build}-${stages.length}`, {
-          body: JSON.stringify(stages.at(-1), null, 2),
+          path: stagePath,
           contentType: 'application/json',
         });
       }
@@ -359,13 +364,17 @@ for (const build of [
         expect(fights.every((fight) => fight.physicalInputs === 0)).toBe(true);
       expect(errors).toEqual([]);
     } finally {
-      await testInfo.attach(`earned-${build}-campaign-metrics`, {
-        body: JSON.stringify(
+      const metricsPath = testInfo.outputPath(
+        `earned-${build}-campaign-metrics.json`,
+      );
+      await writeFile(
+        metricsPath,
+        JSON.stringify(
           {
             build,
             race: 'human',
             limitations:
-              'Exact-state observation and scripted telegraph responses; establishes earned-route feasibility, not human difficulty, race balance, or optimal build performance. Refuge simulation time is unavailable because its world clock is frozen; wallSeconds includes observation overhead, menus and retries.',
+              'Exact-state observation and scripted telegraph responses; establishes earned-route feasibility, not human difficulty, race balance, or optimal build performance. Refuge simulation time is unavailable because its world clock is frozen; wallSeconds includes observation overhead, menus and retries. Potion counters count use inputs across attempts, not net spending after checkpoint refunds. Inventory snapshots and retries disclose any restored supplies. observedHpLoss sums visible health decreases between observations.',
             equipmentCoinSpent,
             potionCoinSpent,
             sleptDays: sleeps,
@@ -377,6 +386,9 @@ for (const build of [
           null,
           2,
         ),
+      );
+      await testInfo.attach(`earned-${build}-campaign-metrics`, {
+        path: metricsPath,
         contentType: 'application/json',
       });
     }

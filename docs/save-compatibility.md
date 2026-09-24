@@ -10,6 +10,11 @@
 selections, per-hand spell assignments and remaining combat-effect timers.
 The map remains 45×40; version 9's coordinates must not migrate again.
 
+The U008 balance refinement retains version 10. Earned skill/general XP now
+saturate at the existing one-billion limit across practice and combat rewards;
+a legitimate capped character remains loadable after gaining experience.
+This does not rewrite older saved XP or expand the accepted numeric range.
+
 Discovery checks v10 through v1 keys in descending order. Recognized local
 v9/v8/v7/v6/v5/v2/v1 schemas receive explicit conversion; a key suffix alone does
 not establish support. Before activation, preserve the exact source text at

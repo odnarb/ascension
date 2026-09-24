@@ -118,7 +118,7 @@ The map remains 45×40, exactly twice the original area. This review retained it
 service districts, resource routes and story entrances; a further doubling is
 not part of U006. Major art production remains deferred as requested.
 
-## Current verification
+## U007 verification (historical)
 
 Completed on the U007 candidate: **235 unit tests across 18 files**, full
 TypeScript checking, full ESLint and the production build pass. **All 82 distinct
@@ -154,3 +154,65 @@ with minimum HP 108 and nearly exhausted mana. These are observation-guided
 test inputs, not human playtesting or evidence that these builds are balanced.
 Whole-campaign economy, race/build comparisons and Rime's practical repositioning
 benefit remain explicit tuning work in the follow-up critique.
+
+## U008 balance continuation
+
+The user asked to verify the commit and keep going with a critique helper.
+[U008 and BT001–BT004](combat-balance.md#decisions-and-provenance) record that
+request and separate it from assistant-authored tuning. The checkpoint
+`ccfb36a` is committed and pushed. The [independent balance critique](reviews/mechanics-balance-review.md)
+uses the same rubric; earlier scores remain historical.
+
+Controlled comparisons support six-per-second mana recovery and 5.5-tile Rime
+reach without changing enemy attack commitments, spell costs or damage.
+Shared spell definitions now govern both attack profiles and campaign hits.
+Experience saturates at the existing save limit so legitimate capped rewards
+remain loadable. Detailed methods and limits live in
+[controlled measurements](combat-balance-measurements.md).
+The [earned campaign comparison](earned-campaign-evidence.md) records both
+fresh builds through permanent return, including preparation and upkeep.
+
+## Current verification
+
+U008's frozen candidate passes **253 unit tests across 20 files**, typecheck,
+lint and the production build. The independent critic separately ran 101 of
+those unit tests. The focused large test verifies an actual campaign Rime hit
+beyond Ember's reach. The complete browser batch passed **84 cases and failed
+one in 24.5 minutes**. Both fresh whole-campaign melee/caster routes and the
+prepared complete campaign passed in that batch.
+
+The failed older fresh-purchase driver had stopped at `(14.12146, 30.00978)`,
+outside the woodland arena's `maxX = 13.9`, but within its preferred casting
+distance. It repeatedly attempted hits that the runtime correctly rejected.
+Both combat drivers now require an inside-arena position before stopping or
+attacking and use ordinary, collision-checked movement to return. Arena rules,
+damage, rewards and victory assertions remain intact. A new prepared browser
+regression reproduces that exact position and passed in 3.5 seconds, verifying
+reentry, two actual hits, survival and a single regional reward.
+
+The concluding five-case affected run includes that regression, fresh crafting,
+fresh purchasing and both earned whole campaigns. **All five passed in 12.4
+minutes. All 86 distinct large cases across 19 files are therefore verified
+across the full batch and affected rerun**, not an uninterrupted 86/86 run.
+No remote service integration or dedicated medium suite was introduced.
+
+The large-test commands, from the repository root, retain their reports in
+separate ignored output directories:
+
+```sh
+node node_modules/@playwright/test/cli.js test --output=test-results/u008-full
+node node_modules/@playwright/test/cli.js test tests/e2e/combat-boundary-recovery.spec.ts tests/e2e/fresh-progression.spec.ts tests/e2e/fresh-purchase.spec.ts tests/e2e/earned-campaign.spec.ts --output=test-results/u008-boundary-final
+```
+
+Exact-state observation guides the browser player. Prepared controller budgets
+are not earned progression, and automated completion is not unassisted human
+difficulty or usability evidence. New-character creation remains Human-only;
+other existing racial rules are covered separately, not presented as earned
+non-Human campaigns. The final critique owns the outstanding work and score.
+
+The [final independent assessment](reviews/mechanics-balance-review.md) is
+**8.7/10 overall**, with map arrangement **8.8/10**, below the requested 9.5
+target. Remaining work includes human difficulty/clarity, late magic-tier
+access, advanced-equipment incentives, funded preservation and earned defeat
+recovery. [Open decision B08](open-decisions.md#equipment-balance-and-interface-ambiguities)
+records the late-tier question without changing the current selection rule.
