@@ -7,8 +7,118 @@ import {
 } from './equipment';
 import { journeyDamageBonus } from './journey';
 import { iso, fixturesForBuildings, fixtureRadius } from './world';
+import { perkBonus } from './mastery';
 
 export type CombatHand = 'leftHand' | 'rightHand';
+export type SpellId = 'ember' | 'ward' | 'rime';
+export type SpellAssignments = Record<CombatHand, SpellId>;
+export type CombatEffects = {
+  ward: number;
+  boarSlow: number;
+  regionalSlow: number;
+  encounterSlow: number;
+};
+export const SPELLS = {
+  ember: {
+    id: 'ember',
+    name: 'Ember',
+    requiredXp: 0,
+    damage: 20,
+    cost: 15,
+    cooldown: 0.6,
+    range: 3.6,
+    duration: 0,
+  },
+  ward: {
+    id: 'ward',
+    name: 'Ward',
+    requiredXp: 20,
+    damage: 0,
+    cost: 22,
+    cooldown: 0.8,
+    range: 0,
+    duration: 3,
+  },
+  rime: {
+    id: 'rime',
+    name: 'Rime',
+    requiredXp: 40,
+    damage: 10,
+    cost: 18,
+    cooldown: 0.8,
+    range: 3.2,
+    duration: 3,
+  },
+} as const;
+export const defaultSpellAssignments = (): SpellAssignments => ({
+  leftHand: 'ember',
+  rightHand: 'ember',
+});
+export const defaultCombatEffects = (): CombatEffects => ({
+  ward: 0,
+  boarSlow: 0,
+  regionalSlow: 0,
+  encounterSlow: 0,
+});
+export const isSpellId = (id: unknown): id is SpellId =>
+  typeof id === 'string' && Object.hasOwn(SPELLS, id);
+export function validSpellAssignments(
+  value: unknown,
+): value is SpellAssignments {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const v = value as SpellAssignments;
+  return (
+    Object.keys(v).length === 2 &&
+    isSpellId(v.leftHand) &&
+    isSpellId(v.rightHand)
+  );
+}
+export function validCombatEffects(value: unknown): value is CombatEffects {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const v = value as CombatEffects;
+  return (
+    Object.keys(v).length === 4 &&
+    Object.entries(defaultCombatEffects()).every(([key]) => {
+      const n = v[key as keyof CombatEffects];
+      return (
+        typeof n === 'number' &&
+        Number.isFinite(n) &&
+        n >= 0 &&
+        n <= (key === 'ward' ? 5 : 6)
+      );
+    })
+  );
+}
+export const spellUnlocked = (s: Pick<State, 'skills'>, id: SpellId) =>
+  s.skills.magic >= SPELLS[id].requiredXp;
+export const selectedSpell = (s: State, hand: CombatHand): SpellId =>
+  s.spellAssignments?.[hand] ?? 'ember';
+export function tickCombatEffects(s: State, dt: number) {
+  if (!Number.isFinite(dt) || dt <= 0 || s.dead) return;
+  for (const key of Object.keys(s.combatEffects) as (keyof CombatEffects)[])
+    s.combatEffects[key] = Math.max(0, s.combatEffects[key] - dt);
+}
+export const WEAPON_PROFILES = {
+  unarmed: { cost: 6, cooldown: 0.35, range: 0.8, aimHalfAngle: 85 },
+  stone: { cost: 10, cooldown: 0.5, range: 1, aimHalfAngle: 85 },
+  club: { cost: 10, cooldown: 0.5, range: 1.4, aimHalfAngle: 85 },
+  knife: { cost: 8, cooldown: 0.32, range: 1.1, aimHalfAngle: 65 },
+  sword: { cost: 12, cooldown: 0.45, range: 1.5, aimHalfAngle: 85 },
+  axe: { cost: 16, cooldown: 0.6, range: 1.4, aimHalfAngle: 85 },
+  pickaxe: { cost: 16, cooldown: 0.7, range: 1.2, aimHalfAngle: 75 },
+  spear: { cost: 16, cooldown: 0.65, range: 2.2, aimHalfAngle: 25 },
+} as const;
+export type WeaponFamily = keyof typeof WEAPON_PROFILES;
+export function weaponFamily(s: State, hand: CombatHand): WeaponFamily {
+  const item = activeEquipment(s, hand);
+  if (!item || item.condition <= 0 || effectiveStat(item, 'damage') <= 0)
+    return 'unarmed';
+  if (item.itemId === 'rough-stone') return 'stone';
+  const family = item.itemId.split('-').at(-1);
+  return family && Object.hasOwn(WEAPON_PROFILES, family)
+    ? (family as WeaponFamily)
+    : 'unarmed';
+}
 export const JUMP = {
   cost: 15,
   duration: 0.65,
@@ -25,32 +135,61 @@ export type AttackProfile = {
   damage: number;
   range: number;
   cooldown: number;
+  aimHalfAngle: number;
+  spell?: SpellId;
+  family?: WeaponFamily;
 };
 
 /** Shared existing attack tuning; catalogue stats and earned mastery are retained. */
 export function attackProfile(s: State, hand: CombatHand): AttackProfile {
   const magic = (hand === 'leftHand' ? s.leftHand : s.rightHand) === 'ember';
+  const spell = magic ? selectedSpell(s, hand) : undefined;
+  const family = magic ? undefined : weaponFamily(s, hand);
+  const tuning = spell ? SPELLS[spell] : WEAPON_PROFILES[family!];
   return {
     hand,
     magic,
     vital: magic ? 'mana' : 'stamina',
-    cost: magic ? 15 : 12,
+    cost: Math.max(
+      1,
+      tuning.cost - perkBonus(s, magic ? 'spellCost' : 'physicalCost'),
+    ),
     damage:
-      (magic
-        ? 20
-        : attackDamage(s, hand) +
-          (s.race === 'orc' ? 4 : 0) +
-          Math.floor(s.skills.combat / 30) * 2) + journeyDamageBonus(s),
-    range: magic ? 3.6 : 1.5,
-    cooldown: magic ? 0.6 : 0.35,
+      spell === 'ward'
+        ? 0
+        : (magic
+            ? SPELLS[spell!].damage
+            : attackDamage(s, hand) +
+              (s.race === 'orc' ? 4 : 0) +
+              Math.floor(s.skills.combat / 30) * 2) + journeyDamageBonus(s),
+    range: tuning.range,
+    cooldown:
+      tuning.cooldown *
+      (magic ? 1 : 1 - perkBonus(s, 'physicalRecoveryReduction')),
+    aimHalfAngle: magic
+      ? (Math.acos(-0.1) * 180) / Math.PI
+      : WEAPON_PROFILES[family!].aimHalfAngle,
+    spell,
+    family,
   };
 }
 
 /** Failure has no resource, wear or practice side effect. */
 export function spendAttack(s: State, attack: AttackProfile) {
-  if (s.dead || s.player[attack.vital] < attack.cost) return false;
+  if (
+    s.dead ||
+    s.journey.summary ||
+    s.player[attack.vital] < attack.cost ||
+    (attack.spell &&
+      (!spellUnlocked(s, attack.spell) || attack.spell === 'ward'))
+  )
+    return false;
   s.player[attack.vital] -= attack.cost;
-  if (!attack.magic) wear(activeEquipment(s, attack.hand), 0.8);
+  if (!attack.magic)
+    wear(
+      activeEquipment(s, attack.hand),
+      0.8 * (1 - perkBonus(s, 'weaponWearReduction')),
+    );
   return true;
 }
 
@@ -69,12 +208,12 @@ export function awardMagicHit(s: State, beforeHp: number, afterHp: number) {
   return true;
 }
 
-/** Preserve the opening attack cones consistently in home and campaign combat. */
+/** Share each weapon's screen-space aiming cone across home and campaign combat. */
 export function attackFacesTarget(
   player: Point,
   facing: Point,
   target: Point,
-  magic: boolean,
+  profile: Pick<AttackProfile, 'aimHalfAngle'>,
 ) {
   const direction = iso(target.x - player.x, target.y - player.y);
   const length = Math.hypot(direction.x, direction.y);
@@ -84,7 +223,7 @@ export function attackFacesTarget(
     (facingLength > 0 &&
       (direction.x * facing.x + direction.y * facing.y) /
         (length * facingLength) >
-        (magic ? -0.1 : -0.2))
+        Math.cos((profile.aimHalfAngle * Math.PI) / 180))
   );
 }
 
@@ -102,8 +241,9 @@ export function guardFacesAttacker(
   );
 }
 
-export const guardImpactCost = (rawDamage: number) =>
-  Math.max(8, rawDamage * 0.5);
+export const guardImpactCost = (rawDamage: number, s?: State) =>
+  Math.max(8, rawDamage * 0.5) *
+  (1 - (s ? perkBonus(s, 'guardImpactReduction') : 0));
 
 /** Normal attacks respect solid footprints; plants, crops and water are not cover. */
 export function hasAttackLineOfSight(
@@ -153,7 +293,7 @@ export function absorbGuardImpact(
     effectiveStat(activeEquipment(s, hand), 'armor') <= 0
   )
     return false;
-  const cost = guardImpactCost(rawDamage);
+  const cost = guardImpactCost(rawDamage, s);
   if (s.player.stamina < cost) {
     s.player.stamina = 0;
     return false;

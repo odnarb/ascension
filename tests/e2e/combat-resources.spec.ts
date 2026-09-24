@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { newGame, SAVE_KEY, applyAction, type State } from '../../src/model';
 import { WORKS_SITE } from '../../src/encounters';
+import { activeEquipment } from '../../src/equipment';
 import { aimAt, readState } from './gameplay-helpers';
 
 async function seed(page: Page, state: State) {
@@ -114,6 +115,8 @@ test('solid cover blocks a committed melee swing without granting a hit', async 
   page,
 }) => {
   const s = newGame();
+  // Club reach includes the far side of the cover; rough stone is now shorter.
+  activeEquipment(s, 'rightHand')!.itemId = 'wooden-club';
   Object.assign(s.player, { x: 31.5, y: 26 });
   Object.assign(s.monster, { x: 32.5, y: 26 });
   await seed(page, s);

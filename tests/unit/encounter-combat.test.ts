@@ -12,6 +12,48 @@ import {
   encounterCombatProfile,
   inEncounterArena,
 } from '../../src/encounters';
+it('Rime halves approach movement without extending warnings, committed strikes or recovery', () => {
+  const start = newEncounterMotion({ x: 12, y: 13 });
+  const player = { x: 19, y: 13 };
+  const normal = stepEncounter(start, player, 0.5).motion;
+  const slowed = stepEncounter(
+    start,
+    player,
+    0.5,
+    false,
+    'intake-guardian',
+    { x: 0, y: 0 },
+    0.5,
+  ).motion;
+  expect(slowed.x - start.x).toBeCloseTo((normal.x - start.x) / 2);
+  expect(slowed.phase).toBe('approach');
+  for (const phase of [
+    'lineWarning',
+    'line',
+    'blastWarning',
+    'blast',
+    'recover',
+  ] as const) {
+    const motion: EncounterMotion = {
+      ...start,
+      phase,
+      remaining: 0.4,
+      direction: { x: 1, y: 0 },
+      target: player,
+    };
+    expect(
+      stepEncounter(
+        motion,
+        player,
+        0.2,
+        false,
+        'intake-guardian',
+        { x: 0, y: 0 },
+        0.5,
+      ),
+    ).toEqual(stepEncounter(motion, player, 0.2));
+  }
+});
 it('warns without damage, locks a line direction and hits at most once per strike', () => {
   const start = newEncounterMotion({ x: 15, y: 13 });
   const player = { x: 15, y: 15 };

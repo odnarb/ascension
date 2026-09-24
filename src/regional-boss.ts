@@ -146,6 +146,7 @@ function advance(
   dt: number,
   canOccupy: CanOccupy,
   hitOrigins: BossPoint[],
+  movementScale: number,
 ) {
   if (!bossInArena(player) && motion.phase !== 'return') {
     setPhase(motion, 'return');
@@ -153,7 +154,7 @@ function advance(
   }
 
   if (motion.phase === 'return') {
-    moveToward(motion, motion.home, 1.2, dt, canOccupy);
+    moveToward(motion, motion.home, 1.2 * movementScale, dt, canOccupy);
     if (distance(motion, motion.home) < 0.000001) setPhase(motion, 'idle');
     return 0;
   }
@@ -169,7 +170,7 @@ function advance(
       setPhase(motion, 'chargeWarning', REGIONAL_ATTACKS.charge.warning);
     } else {
       setPhase(motion, 'approach');
-      moveToward(motion, player, 1, dt, canOccupy);
+      moveToward(motion, player, movementScale, dt, canOccupy);
     }
     return 0;
   }
@@ -263,6 +264,7 @@ export function stepBoss(
   player: BossPoint,
   dt: number,
   canOccupy: CanOccupy,
+  movementScale = 1,
 ): { motion: BossMotion; damage: number; hitOrigins: BossPoint[] } {
   if (!Number.isFinite(dt) || dt <= 0)
     return { motion, damage: 0, hitOrigins: [] };
@@ -276,8 +278,18 @@ export function stepBoss(
   const stepTime = elapsed / steps;
   let damage = 0;
   const hitOrigins: BossPoint[] = [];
+  const speedScale = Number.isFinite(movementScale)
+    ? Math.max(0.01, Math.min(1, movementScale))
+    : 1;
   for (let i = 0; i < steps; i++) {
-    damage += advance(next, player, stepTime, canOccupy, hitOrigins);
+    damage += advance(
+      next,
+      player,
+      stepTime,
+      canOccupy,
+      hitOrigins,
+      speedScale,
+    );
   }
   return { motion: next, damage, hitOrigins };
 }

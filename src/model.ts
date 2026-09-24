@@ -14,7 +14,29 @@ import {
   absorbGuardImpact,
   awardMagicHit,
   hasAttackLineOfSight,
+  attackProfile,
+  isSpellId,
+  SPELLS,
+  spellUnlocked,
+  defaultSpellAssignments,
+  defaultCombatEffects,
+  validSpellAssignments,
+  validCombatEffects,
+  type SpellId,
+  type SpellAssignments,
+  type CombatEffects,
 } from './player-combat';
+import {
+  emptyMastery,
+  validMastery,
+  choosePerk,
+  respecMastery,
+  perkBonus,
+  levelVitalGrowth,
+  type MasteryState,
+  type PerkId,
+} from './mastery';
+import { equipmentTradeAction, type EquipmentTradeAction } from './trading';
 import {
   newCampaign,
   legacyRunId,
@@ -56,11 +78,12 @@ import {
   type PossessionAction,
 } from './possessions';
 export { RESOURCES, type Resource } from './items';
-export const SAVE_VERSION = 9;
-export const SAVE_KEY = 'ascension.save.v9';
-export const CHECKPOINT_KEY = 'ascension.checkpoint.v9';
+export const SAVE_VERSION = 10;
+export const SAVE_KEY = 'ascension.save.v10';
+export const CHECKPOINT_KEY = 'ascension.checkpoint.v10';
 export const SAVE_KEYS = [
   SAVE_KEY,
+  'ascension.save.v9',
   'ascension.save.v8',
   'ascension.save.v7',
   'ascension.save.v6',
@@ -150,7 +173,7 @@ export type Building = {
   condition: number;
 };
 export type State = {
-  version: 9;
+  version: 10;
   worldRevision: 2;
   campaign: CampaignState;
   journey: Journey;
@@ -174,6 +197,9 @@ export type State = {
   greatness: number;
   blessing: number;
   skills: Record<Skill, number>;
+  mastery: MasteryState;
+  spellAssignments: SpellAssignments;
+  combatEffects: CombatEffects;
   axe: boolean;
   leftHand: 'shield' | 'ember';
   rightHand: 'axe' | 'ember';
@@ -217,6 +243,11 @@ export type Action =
   | JourneyAction
   | { type: 'drink'; item: 'healingPotion' | 'manaPotion' }
   | EquipmentAction
+  | EquipmentTradeAction
+  | { type: 'choosePerk'; id: PerkId }
+  | { type: 'respecMastery' }
+  | { type: 'selectSpell'; hand: 'leftHand' | 'rightHand'; spell: SpellId }
+  | { type: 'castWard'; hand: 'leftHand' | 'rightHand' }
   | PossessionAction
   | { type: 'gather'; kind: Gatherable; id: string }
   | {
@@ -232,8 +263,13 @@ export type Action =
       recipe: 'hideSheet' | 'hideStrips' | 'sheetStrips' | 'smeltCopper';
     }
   | { type: 'kill' }
-  | { type: 'damageBoar'; amount: number; magic?: boolean }
-  | { type: 'damageRegionalBoss'; amount: number; magic?: boolean }
+  | { type: 'damageBoar'; amount: number; magic?: boolean; spell?: SpellId }
+  | {
+      type: 'damageRegionalBoss';
+      amount: number;
+      magic?: boolean;
+      spell?: SpellId;
+    }
   | { type: 'sleep' }
   | { type: 'year' }
   | { type: 'harmNpc'; name?: string }
@@ -243,6 +279,7 @@ export type Action =
       amount: number;
       blocked?: boolean;
       shieldHand?: 'leftHand' | 'rightHand';
+      hostile?: boolean;
       physicalOrigin?: { x: number; y: number };
     }
   | { type: 'hand'; hand: 'left' | 'right'; item: 'shield' | 'axe' | 'ember' }
@@ -302,6 +339,9 @@ export function newGame(race: Race = 'human', name = 'Alden'): State {
       crafting: 0,
     },
     axe: false,
+    mastery: emptyMastery(),
+    spellAssignments: defaultSpellAssignments(),
+    combatEffects: defaultCombatEffects(),
     leftHand: 'shield',
     rightHand: 'axe',
     spouse: null,
@@ -319,10 +359,18 @@ export function newGame(race: Race = 'human', name = 'Alden'): State {
   };
 }
 export const maxHp = (s: State) =>
-  RACES[s.race].hp + s.blessing * 5 + (s.journey.ascended ? 40 : 0);
+  RACES[s.race].hp +
+  s.blessing * 5 +
+  (s.journey.ascended ? 40 : 0) +
+  levelVitalGrowth(s.xp).hp +
+  perkBonus(s, 'hp');
 export const maxMana = (s: State) =>
-  RACES[s.race].mana + (s.journey.ascended ? 30 : 0);
-export const maxStamina = (s: State) => campaignStaminaMax(s.campaign);
+  RACES[s.race].mana +
+  (s.journey.ascended ? 30 : 0) +
+  levelVitalGrowth(s.xp).mana +
+  perkBonus(s, 'mana');
+export const maxStamina = (s: State) =>
+  campaignStaminaMax(s.campaign) + levelVitalGrowth(s.xp).stamina;
 export const level = (s: State) => 1 + Math.floor(s.xp / 30);
 export const heir = (s: State) => {
   const alive = s.children.filter((c) => c.alive);
@@ -360,6 +408,12 @@ export const canAdvance = (s: State) => {
 };
 export function note(s: State, message: string) {
   s.log = [message, ...s.log].slice(0, 8);
+}
+export function masterySafetyFailure(s: State) {
+  return (s.campaign.regionalBoss.hp > 0 && bossInArena(s.player)) ||
+    (s.monster.hp > 0 && distance(s.player, s.monster) < 4)
+    ? 'Move away from nearby threats to change mastery.'
+    : '';
 }
 function earn(s: State, skill: Skill, amount: number, greatness: number) {
   s.skills[skill] += amount;
@@ -411,6 +465,58 @@ export function applyAction(original: State, action: Action): Outcome {
   )
     return fail('Return home for settlement work.');
   switch (action.type) {
+    case 'choosePerk':
+    case 'respecMastery': {
+      const unsafe = masterySafetyFailure(s);
+      if (unsafe) return fail(unsafe);
+      const result =
+        action.type === 'choosePerk'
+          ? choosePerk(s, action.id)
+          : respecMastery(s);
+      if (!result.ok) return fail(result.message);
+      s.player.hp = Math.min(s.player.hp, maxHp(s));
+      s.player.mana = Math.min(s.player.mana, maxMana(s));
+      s.player.stamina = Math.min(s.player.stamina, maxStamina(s));
+      return done(result.message);
+    }
+    case 'selectSpell': {
+      if (
+        !['leftHand', 'rightHand'].includes(action.hand) ||
+        !isSpellId(action.spell)
+      )
+        return fail('Choose a known spell and hand.');
+      if (!spellUnlocked(s, action.spell))
+        return fail(
+          `${SPELLS[action.spell].name} requires ${SPELLS[action.spell].requiredXp} magic XP.`,
+        );
+      s.spellAssignments[action.hand] = action.spell;
+      s[action.hand] = 'ember';
+      return done(
+        `${SPELLS[action.spell].name} readied in your ${action.hand === 'leftHand' ? 'left' : 'right'} hand.`,
+      );
+    }
+    case 'castWard': {
+      if (!['leftHand', 'rightHand'].includes(action.hand))
+        return fail('Choose a hand.');
+      const profile = attackProfile(s, action.hand);
+      if (profile.spell !== 'ward' || !spellUnlocked(s, 'ward'))
+        return fail('Ready the learned Ward spell in this hand first.');
+      if (s.combatEffects.ward > 0) return fail('Your ward is still active.');
+      if (s.player.mana < profile.cost)
+        return fail(`Ward needs ${profile.cost} mana.`);
+      s.player.mana -= profile.cost;
+      s.combatEffects.ward =
+        SPELLS.ward.duration + perkBonus(s, 'wardDuration');
+      return { state: s, ok: true, message: '' };
+    }
+    case 'buyEquipment':
+    case 'sellEquipment': {
+      const result = equipmentTradeAction(s, action);
+      if (!result.ok) return fail(result.message);
+      earn(s, 'trade', result.xp, 0);
+      s.trades++;
+      return done(result.message);
+    }
     case 'enterEncounter':
     case 'damageEncounter':
     case 'leaveEncounter':
@@ -424,14 +530,43 @@ export function applyAction(original: State, action: Action): Outcome {
     case 'supplyAmends':
     case 'workAmends':
     case 'repairBuilding': {
+      if (
+        action.type === 'damageEncounter' &&
+        action.spell &&
+        (!isSpellId(action.spell) ||
+          action.spell === 'ward' ||
+          !spellUnlocked(s, action.spell))
+      )
+        return fail('That offensive spell is not available.');
       const magicHitBefore =
-        action.type === 'damageEncounter' && action.magic
+        action.type === 'damageEncounter' && (action.magic || action.spell)
           ? s.journey.encounter?.hp
           : undefined;
       const result = journeyAction(s, action);
       if (!result.ok) return fail(result.message);
       if (magicHitBefore !== undefined)
         awardMagicHit(s, magicHitBefore, s.journey.encounter?.hp ?? 0);
+      if (
+        action.type === 'damageEncounter' &&
+        action.spell === 'rime' &&
+        s.journey.encounter
+      )
+        s.combatEffects.encounterSlow =
+          SPELLS.rime.duration + perkBonus(s, 'rimeDuration');
+      if (action.type === 'repairBuilding')
+        s.skills.building = Math.min(1e9, s.skills.building + 2);
+      if (
+        [
+          'enterEncounter',
+          'leaveEncounter',
+          'continueLineage',
+          'enterPursuit',
+          'rift',
+          'ascend',
+        ].includes(action.type) ||
+        (action.type === 'damageEncounter' && !s.journey.encounter)
+      )
+        s.combatEffects = defaultCombatEffects();
       if (result.refill) {
         s.player.hp = maxHp(s);
         s.player.mana = maxMana(s);
@@ -479,7 +614,12 @@ export function applyAction(original: State, action: Action): Outcome {
         ((action.kind === 'stone' && s.race === 'dwarf') ||
         (action.kind === 'wood' && s.race === 'gnome')
           ? 1
-          : 0);
+          : 0) +
+        (['wood', 'herbs', 'berries'].includes(action.kind)
+          ? perkBonus(s, 'forestYield')
+          : ['stone', 'copper', 'tin', 'iron'].includes(action.kind)
+            ? perkBonus(s, 'mineralYield')
+            : 0);
       if (
         !RESOURCES.includes(action.kind) ||
         [
@@ -498,7 +638,10 @@ export function applyAction(original: State, action: Action): Outcome {
       )
         return fail('That resource cannot be gathered.');
       s.inventory[action.kind] += amount;
-      wear(gatheringTool(s, action.kind), 1);
+      wear(
+        gatheringTool(s, action.kind),
+        1 - perkBonus(s, 'toolWearReduction'),
+      );
       s.resources[action.id] = s.clock + 20;
       earn(s, 'gathering', 3, 1);
       return done(
@@ -526,7 +669,10 @@ export function applyAction(original: State, action: Action): Outcome {
         if (s.inventory[item] < 3)
           return fail('You need 3 ' + item + ' to trade.');
         s.inventory[item] -= 3;
-        const coins = receipt + (s.race === 'halfling' ? 1 : 0);
+        const coins =
+          receipt +
+          (s.race === 'halfling' ? 1 : 0) +
+          perkBonus(s, 'bundleBonus');
         s.inventory.coin += coins;
         s.trades++;
         s.civ.prosperity = clamp(s.civ.prosperity + 2);
@@ -602,7 +748,8 @@ export function applyAction(original: State, action: Action): Outcome {
         condition: 100,
       });
       if (action.kind === 'field')
-        s.resources['harvest:' + action.kind] = s.clock + 25;
+        s.resources['harvest:' + action.kind] =
+          s.clock + 25 - perkBonus(s, 'harvestCooldownReduction');
       s.civ.organization = clamp(s.civ.organization + 8);
       s.civ.prosperity = clamp(s.civ.prosperity + 5);
       earn(s, 'building', 8, action.kind === 'forge' ? 10 : 6);
@@ -622,11 +769,14 @@ export function applyAction(original: State, action: Action): Outcome {
       const key = 'harvest:' + action.id;
       if ((s.resources[key] ?? 0) > s.clock)
         return fail('The grain is still growing.');
-      s.resources[key] = s.clock + 25;
-      s.inventory.grain += 4;
+      s.resources[key] =
+        s.clock + 25 - perkBonus(s, 'harvestCooldownReduction');
+      const amount = 4 + perkBonus(s, 'harvestBonus');
+      s.inventory.grain += amount;
       s.civ.food += 2;
       earn(s, 'gathering', 4, 2);
-      return done('Harvested 4 grain. The village stores 2 food.');
+      s.skills.building = Math.min(1e9, s.skills.building + 1);
+      return done(`Harvested ${amount} grain. The village stores 2 food.`);
     }
     case 'harvestRemains':
       if (s.monster.hp > 0 || s.monster.looted)
@@ -664,17 +814,30 @@ export function applyAction(original: State, action: Action): Outcome {
       if (!Number.isFinite(action.amount) || action.amount <= 0)
         return fail('Invalid damage.');
       if (
+        action.spell &&
+        (!isSpellId(action.spell) ||
+          action.spell === 'ward' ||
+          !spellUnlocked(s, action.spell))
+      )
+        return fail('That offensive spell is not available.');
+      if (
         s.journey.location !== 'home' ||
         s.monster.hp <= 0 ||
-        distance(s.player, s.monster) > 3.6
+        distance(s.player, s.monster) >
+          (action.spell ? SPELLS[action.spell].range : 3.6)
       )
         return fail('There is no living boar within reach.');
       if (!hasAttackLineOfSight(s.player, s.monster, s.buildings))
         return fail('Path blocked. Find a clear line to your target.');
       const beforeHp = s.monster.hp;
       s.monster.hp = Math.max(0, beforeHp - action.amount);
-      if (action.magic) awardMagicHit(s, beforeHp, s.monster.hp);
+      if (action.magic || action.spell)
+        awardMagicHit(s, beforeHp, s.monster.hp);
+      if (action.spell === 'rime' && s.monster.hp > 0)
+        s.combatEffects.boarSlow =
+          SPELLS.rime.duration + perkBonus(s, 'rimeDuration');
       if (s.monster.hp > 0) return { state: s, ok: true, message: '' };
+      s.combatEffects.boarSlow = 0;
       s.kills++;
       s.monsterDefeatedAt = s.clock;
       s.inventory.coin += 3;
@@ -689,18 +852,34 @@ export function applyAction(original: State, action: Action): Outcome {
       if (!Number.isFinite(action.amount) || action.amount <= 0)
         return fail('Invalid damage.');
       if (
+        action.spell &&
+        (!isSpellId(action.spell) ||
+          action.spell === 'ward' ||
+          !spellUnlocked(s, action.spell))
+      )
+        return fail('That offensive spell is not available.');
+      if (
         boss.hp <= 0 ||
         s.campaign.defeatedBosses.includes(FIRST_REGIONAL_BOSS.id)
       )
         return fail('The woodland approach is already liberated.');
-      if (!bossInArena(s.player) || distance(s.player, boss) > 3.6)
+      if (
+        s.journey.location !== 'home' ||
+        !bossInArena(s.player) ||
+        distance(s.player, boss) >
+          (action.spell ? SPELLS[action.spell].range : 3.6)
+      )
         return fail('The Veyr-bound boar is out of reach.');
       if (!hasAttackLineOfSight(s.player, boss, s.buildings))
         return fail('Path blocked. Find a clear line to your target.');
       const beforeHp = boss.hp;
       boss.hp = Math.max(0, boss.hp - action.amount);
-      if (action.magic) awardMagicHit(s, beforeHp, boss.hp);
+      if (action.magic || action.spell) awardMagicHit(s, beforeHp, boss.hp);
+      if (action.spell === 'rime' && boss.hp > 0)
+        s.combatEffects.regionalSlow =
+          SPELLS.rime.duration + perkBonus(s, 'rimeDuration');
       if (boss.hp > 0) return { state: s, ok: true, message: '' };
+      s.combatEffects.regionalSlow = 0;
       const victory = resolveBossVictory(s.campaign, {
         id: FIRST_REGIONAL_BOSS.id,
         regionId: FIRST_REGIONAL_BOSS.regionId,
@@ -749,6 +928,7 @@ export function applyAction(original: State, action: Action): Outcome {
       s.player.hp = maxHp(s);
       s.player.mana = maxMana(s);
       s.player.stamina = maxStamina(s);
+      s.combatEffects = defaultCombatEffects();
       return done('One peaceful day passes. You return rested.');
     }
     case 'rest':
@@ -770,8 +950,14 @@ export function applyAction(original: State, action: Action): Outcome {
         const shielding =
           action.blocked &&
           absorbGuardImpact(s, action.shieldHand ?? 'leftHand', action.amount);
-        const amount =
+        let amount =
           action.amount * armorMultiplier(s) * (shielding ? 3 / 14 : 1);
+        if (amount > 0 && action.hostile && s.combatEffects.ward > 0) {
+          amount *= 0.6;
+          s.combatEffects.ward = 0;
+          s.skills.magic = Math.min(1e9, s.skills.magic + 1);
+          s.xp = Math.min(1e9, s.xp + (s.race === 'human' ? 2 : 1));
+        }
         if (amount > 0) {
           for (const slot of [
             'head',
@@ -780,9 +966,15 @@ export function applyAction(original: State, action: Action): Outcome {
             'legs',
             'feet',
           ] as const)
-            wear(activeEquipment(s, slot), 0.5);
+            wear(
+              activeEquipment(s, slot),
+              0.5 * (1 - perkBonus(s, 'armorWearReduction')),
+            );
           if (shielding)
-            wear(activeEquipment(s, action.shieldHand ?? 'leftHand'), 0.8);
+            wear(
+              activeEquipment(s, action.shieldHand ?? 'leftHand'),
+              0.8 * (1 - perkBonus(s, 'armorWearReduction')),
+            );
         }
         s.player.hp = clamp(s.player.hp - amount, 0, maxHp(s));
         if (s.player.hp <= 0) {
@@ -821,13 +1013,13 @@ export function parseSave(raw: string): State {
   if (!s || typeof s !== 'object')
     throw new Error('This save is not a game state.');
   const source = s as Record<string, unknown>;
-  if (![1, 2, 5, 6, 7, 8, 9].includes(source.version as number))
+  if (![1, 2, 5, 6, 7, 8, 9, 10].includes(source.version as number))
     throw new Error(
       'Unsupported save version. Your existing save was not changed.',
     );
   const sourceVersion = source.version as number;
   if (
-    sourceVersion === SAVE_VERSION
+    sourceVersion >= 9
       ? source.worldRevision !== WORLD_REVISION
       : source.worldRevision !== undefined && source.worldRevision !== 1
   )
@@ -835,7 +1027,7 @@ export function parseSave(raw: string): State {
       'Unsupported world revision. Your existing save was not changed.',
     );
   const legacy = source.version === 1 || source.version === 2;
-  if (![7, 8, 9].includes(source.version as number) && 'campaign' in source)
+  if (![7, 8, 9, 10].includes(source.version as number) && 'campaign' in source)
     throw new Error(
       'This older save uses an unrecognized campaign format. Your existing save was not changed.',
     );
@@ -850,7 +1042,20 @@ export function parseSave(raw: string): State {
       'This older save uses an unrecognized equipment or storage format. Your existing save was not changed.',
     );
   const candidate = s as State;
-  if (![6, 7, 8, 9].includes(source.version as number)) {
+  if (sourceVersion < 10) {
+    if (
+      ['mastery', 'spellAssignments', 'combatEffects'].some(
+        (key) => key in source,
+      )
+    )
+      throw new Error(
+        'This older save uses an unrecognized mechanics format. Your existing save was not changed.',
+      );
+    candidate.mastery = emptyMastery();
+    candidate.spellAssignments = defaultSpellAssignments();
+    candidate.combatEffects = defaultCombatEffects();
+  }
+  if (![6, 7, 8, 9, 10].includes(source.version as number)) {
     if ('storage' in source)
       throw new Error(
         'This older save uses an unrecognized storage format. Your existing save was not changed.',
@@ -907,17 +1112,16 @@ export function parseSave(raw: string): State {
     )
       candidate.monster.looted = candidate.monster.hp <= 0;
   }
-  if (![7, 8, 9].includes(source.version as number))
+  if (![7, 8, 9, 10].includes(source.version as number))
     candidate.campaign = newCampaign(candidate.era, legacyRunId(raw));
-  if (![8, 9].includes(source.version as number)) {
+  if (![8, 9, 10].includes(source.version as number)) {
     if ('journey' in source)
       throw new Error(
         'Unrecognized older journey data. Your save was preserved.',
       );
     candidate.journey = newJourney(candidate.relations?.trust ?? 15);
   }
-  if (sourceVersion < SAVE_VERSION)
-    migrateLegacyWorld(candidate, sourceVersion);
+  if (sourceVersion < 9) migrateLegacyWorld(candidate, sourceVersion);
   candidate.version = SAVE_VERSION;
   candidate.worldRevision = WORLD_REVISION;
   if (
@@ -960,6 +1164,12 @@ export function parseSave(raw: string): State {
       'building',
       'crafting',
     ]) ||
+    !validMastery(candidate.mastery, candidate.skills) ||
+    !validSpellAssignments(candidate.spellAssignments) ||
+    !Object.values(candidate.spellAssignments).every((spell) =>
+      spellUnlocked(candidate, spell),
+    ) ||
+    !validCombatEffects(candidate.combatEffects) ||
     !nums(candidate.civ, ['prosperity', 'organization', 'food', 'safety']) ||
     !nums(
       candidate.relations,
@@ -1128,6 +1338,7 @@ export class GameStore {
   private readCheckpoint() {
     const key = [
       CHECKPOINT_KEY,
+      'ascension.checkpoint.v9',
       'ascension.checkpoint.v8',
       'ascension.checkpoint.v7',
     ].find((candidate) => localStorage.getItem(candidate) !== null);
@@ -1137,7 +1348,7 @@ export class GameStore {
       throw new Error('There is no checkpoint in this browser yet.');
     if (
       (JSON.parse(raw) as { version?: number }).version !==
-      (key === CHECKPOINT_KEY ? SAVE_VERSION : key.endsWith('.v8') ? 8 : 7)
+      Number(key.match(/\.v(\d+)$/)?.[1])
     )
       throw new Error('This checkpoint has an unsupported format.');
     return { key, raw, checkpoint: parseSave(raw) };
@@ -1153,8 +1364,9 @@ export class GameStore {
         throw new Error(
           'This checkpoint predates a completed victory and was preserved. Use Load a previous save only if you intend to restore an earlier story.',
         );
+      loaded.combatEffects = defaultCombatEffects();
       if (key !== CHECKPOINT_KEY) {
-        const backupKey = key + '.backup.world-v9';
+        const backupKey = key + '.backup.mechanics-v10';
         const backup = localStorage.getItem(backupKey);
         if (backup !== null && backup !== raw)
           throw new Error(
@@ -1188,11 +1400,12 @@ export class GameStore {
         throw new Error(
           'The current save has an unsupported schema. Your existing save was not changed.',
         );
+      loaded.combatEffects = defaultCombatEffects();
       if (
         sourceKey !== SAVE_KEY ||
         (JSON.parse(raw) as { version: number }).version !== SAVE_VERSION
       ) {
-        const backupKey = sourceKey + '.backup.world-v9';
+        const backupKey = sourceKey + '.backup.mechanics-v10';
         const backup = localStorage.getItem(backupKey);
         if (backup !== null && backup !== raw)
           throw new Error(

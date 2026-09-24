@@ -6,7 +6,12 @@ import {
   newGame,
   parseSave,
 } from '../../src/model';
-import { activeEquipment, armorMultiplier } from '../../src/equipment';
+import {
+  activeEquipment,
+  armorMultiplier,
+  effectiveStat,
+} from '../../src/equipment';
+import { type ItemId } from '../../src/items';
 import {
   absorbGuardImpact,
   attackProfile,
@@ -18,24 +23,228 @@ import {
   JUMP,
   jumpEvades,
   spendAttack,
+  defaultCombatEffects,
+  defaultSpellAssignments,
+  SPELLS,
+  spellUnlocked,
+  tickCombatEffects,
   tickCombatVitals,
+  validCombatEffects,
+  validSpellAssignments,
+  WEAPON_PROFILES,
+  weaponFamily,
 } from '../../src/player-combat';
 import { WORKS_SITE, uniso } from '../../src/world';
 
 describe('shared combat resources', () => {
-  it('uses the same near-edge attack facing in every scene, without changing opening cones', () => {
+  it('changes weapon reach and recovery by family while keeping catalog damage and quality', () => {
+    const s = newGame();
+    const item = activeEquipment(s, 'rightHand')!;
+    for (const [id, family, cost, cooldown, range, angle] of [
+      ['rough-stone', 'stone', 10, 0.5, 1, 85],
+      ['wooden-club', 'club', 10, 0.5, 1.4, 85],
+      ['stone-knife', 'knife', 8, 0.32, 1.1, 65],
+      ['bronze-sword', 'sword', 12, 0.45, 1.5, 85],
+      ['iron-axe', 'axe', 16, 0.6, 1.4, 85],
+      ['stone-pickaxe', 'pickaxe', 16, 0.7, 1.2, 75],
+      ['iron-spear', 'spear', 16, 0.65, 2.2, 25],
+    ] as const) {
+      item.itemId = id satisfies ItemId;
+      item.quality = 'Fine';
+      item.condition = 65;
+      expect(weaponFamily(s, 'rightHand')).toBe(family);
+      expect(attackProfile(s, 'rightHand')).toMatchObject({
+        family,
+        cost,
+        cooldown,
+        range,
+        aimHalfAngle: angle,
+        damage: effectiveStat(item, 'damage'),
+      });
+    }
+    item.condition = 0;
+    expect(attackProfile(s, 'rightHand')).toMatchObject({
+      family: 'unarmed',
+      damage: 4,
+      cost: 6,
+      cooldown: 0.35,
+      range: 0.8,
+    });
+    delete s.equipmentSlots.rightHand;
+    expect(weaponFamily(s, 'rightHand')).toBe('unarmed');
+  });
+
+  it('makes selected combat and conservation perks affect actual spend, recovery and wear', () => {
+    const s = newGame();
+    s.mastery.selected = [
+      'measured-strikes',
+      'duelist',
+      'tempered-edge',
+      'conservation',
+    ];
+    const physical = attackProfile(s, 'rightHand');
+    expect(physical.cost).toBe(8);
+    expect(physical.cooldown).toBeCloseTo(0.425);
+    expect(spendAttack(s, physical)).toBe(true);
+    expect(s.player.stamina).toBe(92);
+    expect(activeEquipment(s, 'rightHand')!.condition).toBe(99.4);
+    s.leftHand = 'ember';
+    expect(attackProfile(s, 'leftHand')).toMatchObject({
+      cost: 13,
+      cooldown: 0.6,
+    });
+    s.mastery.selected = ['measured-strikes', 'bulwark'];
+    s.leftHand = 'shield';
+    s.player.stamina = 6;
+    expect(guardImpactCost(14, s)).toBe(6);
+    expect(absorbGuardImpact(s, 'leftHand', 14)).toBe(true);
+    expect(s.player.stamina).toBe(0);
+  });
+
+  it('gates tactical spells by earned magic XP and leaves locked or self-only offensive attempts untouched', () => {
+    const s = newGame();
+    s.leftHand = 'ember';
+    s.spellAssignments.leftHand = 'rime';
+    s.skills.magic = 39;
+    expect(spellUnlocked(s, 'rime')).toBe(false);
+    const before = structuredClone(s);
+    expect(spendAttack(s, attackProfile(s, 'leftHand'))).toBe(false);
+    expect(s).toEqual(before);
+    s.skills.magic = 40;
+    expect(spellUnlocked(s, 'rime')).toBe(true);
+    expect(attackProfile(s, 'leftHand')).toMatchObject({
+      spell: 'rime',
+      damage: 10,
+      cost: 18,
+      cooldown: 0.8,
+      range: 3.2,
+    });
+    expect(spendAttack(s, attackProfile(s, 'leftHand'))).toBe(true);
+    expect(s.skills.magic).toBe(40);
+    expect(s.player.mana).toBe(before.player.mana - 18);
+    s.spellAssignments.leftHand = 'ward';
+    const wardBefore = structuredClone(s);
+    expect(spendAttack(s, attackProfile(s, 'leftHand'))).toBe(false);
+    expect(s).toEqual(wardBefore);
+    s.skills.magic = 19;
+    expect(spellUnlocked(s, 'ward')).toBe(false);
+    s.skills.magic = 20;
+    expect(spellUnlocked(s, 'ward')).toBe(true);
+    expect(SPELLS.ward.duration).toBe(3);
+  });
+
+  it('validates saved spell choices and bounded remaining effect durations', () => {
+    expect(validSpellAssignments(defaultSpellAssignments())).toBe(true);
+    expect(validSpellAssignments({ leftHand: 'ward', rightHand: 'rime' })).toBe(
+      true,
+    );
+    for (const invalid of [
+      null,
+      [],
+      { leftHand: 'ember' },
+      { leftHand: 'other', rightHand: 'ember' },
+      { ...defaultSpellAssignments(), extra: 'ember' },
+    ])
+      expect(validSpellAssignments(invalid)).toBe(false);
+    expect(validCombatEffects(defaultCombatEffects())).toBe(true);
+    expect(
+      validCombatEffects({
+        ward: 5,
+        boarSlow: 6,
+        regionalSlow: 6,
+        encounterSlow: 6,
+      }),
+    ).toBe(true);
+    for (const invalid of [
+      null,
+      [],
+      {},
+      { ...defaultCombatEffects(), ward: 5.001 },
+      { ...defaultCombatEffects(), boarSlow: 6.001 },
+      { ...defaultCombatEffects(), encounterSlow: -1 },
+      { ...defaultCombatEffects(), regionalSlow: NaN },
+      { ...defaultCombatEffects(), ward: Infinity },
+    ])
+      expect(validCombatEffects(invalid)).toBe(false);
+  });
+
+  it('expires temporary effects by active delta even when the campaign refuge clock is frozen', () => {
+    const s = newGame();
+    s.journey.location = 'refuge';
+    s.combatEffects = {
+      ward: 3,
+      boarSlow: 3,
+      regionalSlow: 3,
+      encounterSlow: 6,
+    };
+    const clock = s.clock;
+    for (const dt of [0, -1, NaN, Infinity]) tickCombatEffects(s, dt);
+    expect(s.combatEffects.ward).toBe(3);
+    tickCombatEffects(s, 2);
+    expect(s.combatEffects).toEqual({
+      ward: 1,
+      boarSlow: 1,
+      regionalSlow: 1,
+      encounterSlow: 4,
+    });
+    expect(s.clock).toBe(clock);
+    tickCombatEffects(s, 3);
+    expect(s.combatEffects).toEqual({
+      ward: 0,
+      boarSlow: 0,
+      regionalSlow: 0,
+      encounterSlow: 1,
+    });
+    s.dead = true;
+    tickCombatEffects(s, 1);
+    expect(s.combatEffects.encounterSlow).toBe(1);
+  });
+
+  it('makes the spear a precise thrust while broad weapons and Ember retain their own cones', () => {
     const player = { x: 0, y: 0 };
     const facing = { x: 1, y: 0 };
-    const atDot = (dot: number) =>
-      uniso(dot * 100, Math.sqrt(1 - dot * dot) * 100);
-    expect(attackFacesTarget(player, facing, atDot(-0.15), false)).toBe(true);
-    expect(attackFacesTarget(player, facing, atDot(-0.15), true)).toBe(false);
-    expect(attackFacesTarget(player, facing, atDot(-0.19), false)).toBe(true);
-    expect(attackFacesTarget(player, facing, atDot(-0.21), false)).toBe(false);
-    expect(attackFacesTarget(player, facing, atDot(-0.09), true)).toBe(true);
-    expect(attackFacesTarget(player, facing, atDot(-0.11), true)).toBe(false);
+    const atAngle = (degrees: number) =>
+      uniso(
+        Math.cos((degrees * Math.PI) / 180) * 100,
+        Math.sin((degrees * Math.PI) / 180) * 100,
+      );
     expect(
-      attackFacesTarget(player, { x: 0, y: 0 }, { x: 1, y: 1 }, false),
+      attackFacesTarget(player, facing, atAngle(24.99), WEAPON_PROFILES.spear),
+    ).toBe(true);
+    expect(
+      attackFacesTarget(player, facing, atAngle(25.01), WEAPON_PROFILES.spear),
+    ).toBe(false);
+    expect(
+      attackFacesTarget(player, facing, atAngle(84.99), WEAPON_PROFILES.sword),
+    ).toBe(true);
+    expect(
+      attackFacesTarget(player, facing, atAngle(85.01), WEAPON_PROFILES.sword),
+    ).toBe(false);
+    const s = newGame();
+    s.leftHand = 'ember';
+    expect(
+      attackFacesTarget(
+        player,
+        facing,
+        atAngle(95),
+        attackProfile(s, 'leftHand'),
+      ),
+    ).toBe(true);
+    expect(
+      attackFacesTarget(
+        player,
+        facing,
+        atAngle(96),
+        attackProfile(s, 'leftHand'),
+      ),
+    ).toBe(false);
+    expect(
+      attackFacesTarget(
+        player,
+        { x: 0, y: 0 },
+        { x: 1, y: 1 },
+        WEAPON_PROFILES.sword,
+      ),
     ).toBe(false);
   });
 
@@ -261,10 +470,10 @@ describe('shared combat resources', () => {
     expect(attackProfile(s, 'rightHand')).toMatchObject({
       magic: false,
       vital: 'stamina',
-      cost: 12,
+      cost: 10,
       damage: 18,
-      range: 1.5,
-      cooldown: 0.35,
+      range: 1,
+      cooldown: 0.5,
     });
     s.leftHand = 'ember';
     expect(attackProfile(s, 'leftHand')).toMatchObject({

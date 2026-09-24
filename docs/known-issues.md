@@ -4,6 +4,14 @@
 
 ## Current checkout: missing implementation and assets
 
+**September 24 U007 continuation:** mastery choices, vital growth, weapon
+families, Ward/Rime, Toren equipment purchases/resale and version-10 preservation
+are now implemented. The [follow-up critique](reviews/mechanics-continuation-review.md)
+owns remaining quality findings. Whole-campaign build/economy comparisons and
+unassisted human difficulty testing remain incomplete; first-guardian victories
+do not establish balanced pacing or every spell's tactical value. The historical
+missing-equipment-trade notes below are superseded for Toren's approved scope.
+
 **September 24 mechanics review:** the stricter AAA-quality review is tracked
 separately in [mechanics quality](mechanics-quality.md), including numbered
 scores and remaining progression, build-choice and economy gaps. The earlier

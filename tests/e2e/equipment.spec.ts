@@ -1,7 +1,7 @@
 import { handClick } from './controls-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { newGame, SAVE_KEY, type State } from '../../src/model';
-import { fixtures } from '../../src/world';
+import { fixtures, boarHome } from '../../src/world';
 import { readFileSync } from 'node:fs';
 const oldSave = JSON.parse(
   readFileSync(new URL('../fixtures/save-v2.json', import.meta.url), 'utf8'),
@@ -161,7 +161,7 @@ test('old browser save is backed up and converted once without inventory loss', 
   expect(migrated.inventory.coin).toBe(91);
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('ascension.save.v3.backup.world-v9'),
+      localStorage.getItem('ascension.save.v3.backup.mechanics-v10'),
     ),
   ).toBe(raw);
   expect(
@@ -172,12 +172,13 @@ test('old browser save is backed up and converted once without inventory loss', 
   expect((await state(page)).equipment).toEqual(migrated.equipment);
 });
 
-test('actual hand attacks wear equipment and broken weapons use unarmed damage', async ({
+test('broken weapons use unarmed reach, cost and damage through actual hand input', async ({
   page,
 }) => {
   const s = newGame();
-  s.player.x = 34;
-  s.player.y = 27;
+  // A broken axe now has the documented 0.8-tile unarmed reach, not axe reach.
+  s.player.x = boarHome.x - 0.6;
+  s.player.y = boarHome.y;
   s.equipment[0].itemId = 'stone-axe';
   s.equipment[0].condition = 0;
   s.axe = true;
@@ -185,6 +186,9 @@ test('actual hand attacks wear equipment and broken weapons use unarmed damage',
   await handClick(page, 'right');
   await expect.poll(async () => 50 - (await state(page)).monster.hp).toBe(4);
   expect((await state(page)).equipment[0].condition).toBe(0);
+  await expect(page.locator('[data-command="right"]')).toContainText(
+    '6 stamina',
+  );
   await page.keyboard.press('I');
   await expect(page.locator('.inventory-summary')).toContainText('Damage 4');
 });

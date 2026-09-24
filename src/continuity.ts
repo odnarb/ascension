@@ -1,6 +1,7 @@
 import type { State, Child, Race } from './model';
 import { itemDefinition } from './items';
 import { CAMPAIGN_AGES, type CampaignAge } from './campaign';
+import { perkBonus } from './mastery';
 
 export type MaintenanceLine = {
   id: string;
@@ -50,7 +51,11 @@ export function preservationPlan(s: State): TransitionPlan | null {
         id: b.id,
         kind: 'building' as const,
         label: b.kind,
-        need: periods * (b.kind === 'field' ? 1 : 2),
+        need: Math.max(
+          1,
+          periods * (b.kind === 'field' ? 1 : 2) -
+            perkBonus(s, 'buildingUpkeepDiscount'),
+        ),
         paid: 0,
         loss: 0,
       })),
@@ -58,7 +63,7 @@ export function preservationPlan(s: State): TransitionPlan | null {
       id: e.uid,
       kind: 'gear' as const,
       label: itemDefinition(e.itemId)!.name,
-      need: periods,
+      need: Math.max(1, periods - perkBonus(s, 'equipmentUpkeepDiscount')),
       paid: 0,
       loss: 0,
     })),

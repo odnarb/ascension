@@ -13,6 +13,7 @@ import {
   type Station,
 } from './items';
 import { distance, fixtures } from './world';
+import { perkBonus, type MasteryState } from './mastery';
 
 export interface EquipmentInstance {
   uid: string;
@@ -21,6 +22,7 @@ export interface EquipmentInstance {
   condition: number;
 }
 export interface EquipmentState {
+  mastery?: MasteryState;
   inventory: Record<Resource, number>;
   equipment: EquipmentInstance[];
   equipmentSlots: Partial<Record<Slot, string>>;
@@ -87,8 +89,9 @@ export function carryWeight(s: EquipmentState) {
     RESOURCES.reduce((sum, r) => sum + s.inventory[r] * ITEM_DEFS[r].weight, 0)
   );
 }
+export const carryCapacity = (s: EquipmentState) => 100 + perkBonus(s, 'carry');
 export const carrySpeed = (s: EquipmentState) =>
-  Math.max(0.35, Math.min(1, 100 / Math.max(1, carryWeight(s))));
+  Math.max(0.35, Math.min(1, carryCapacity(s) / Math.max(1, carryWeight(s))));
 export const conditionText = (condition: number) =>
   condition <= 0
     ? 'Broken'

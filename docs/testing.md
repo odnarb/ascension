@@ -70,3 +70,15 @@ Its observation-guided test player can read state and warning geometry; that
 proves feasibility, not unaided human difficulty or balanced alternative builds.
 The prepared full-campaign fixture remains separately identified. No external
 service was added, so no new medium suite is warranted by these changes.
+
+## U007 mastery and market coverage
+
+Local unit checks additionally cover all six perk tracks, selection prerequisites,
+refunds without healing, modifier consumers, level caps, Ward/Rime transactions,
+equipment prices and UID integrity, and exact v9→v10 preservation. Browser tests
+distinguish prepared saves (boundary checks and controlled build comparisons)
+from fresh characters who earn their supplies and progress. Prepared gear or
+skill XP must never be reported as earned progression. Effect timers, paused
+menus, shop quotes/focus, respec and spell assignments are player-flow coverage.
+The [U007 ledger](mechanics-quality.md#u007-implementation-continuation) owns the
+actual final counts and limitations; human difficulty remains a separate check.

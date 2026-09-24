@@ -5,6 +5,7 @@ import {
   maxHp,
   maxMana,
   maxStamina,
+  masterySafetyFailure,
   level,
   COSTS,
   findSaveKey,
@@ -28,6 +29,7 @@ import {
   attackDamage,
   totalArmor,
   carryWeight,
+  carryCapacity,
   carrySpeed,
   compatibleSlots,
   conditionText,
@@ -36,13 +38,35 @@ import {
   recipeAvailable,
   recipeFailure,
   SLOT_LABELS,
+  type EquipmentInstance,
 } from './equipment';
 import type { WorldScene } from './scene';
 import { FOODS, storageAccessible } from './possessions';
 import { journeyObjective } from './journey';
 import { openCampaign, transitionDialog } from './campaign-ui';
 import type { CampaignScene } from './campaign-scene';
-import { attackProfile } from './player-combat';
+import {
+  attackProfile,
+  SPELLS,
+  selectedSpell,
+  type SpellId,
+} from './player-combat';
+import {
+  PERKS,
+  choosePerk,
+  respecMastery,
+  perkBonus,
+  levelVitalGrowth,
+  type MasterySkill,
+} from './mastery';
+import {
+  EQUIPMENT_STOCK,
+  equipmentBuyPrice,
+  equipmentSalePrice,
+  type EquipmentTradeAction,
+} from './trading';
+import { distance, trader } from './world';
+import { encounterDefinition } from './encounters';
 const esc = (v: unknown) =>
   String(v).replace(
     /[&<>"']/g,
@@ -75,13 +99,17 @@ export class GameUI {
   private inventoryFilter = 'All';
   private inventorySearch = '';
   private inventorySelected: string | null = null;
+  private marketMode: 'buy' | 'sell' = 'buy';
+  private marketSearch = '';
+  private marketPage = 0;
+  private activeEffectNames = new Map<string, string>();
   constructor(public store: GameStore) {
     document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 <main id="game-shell" aria-label="Ascension game"><div id="game-canvas" tabindex="0" aria-label="Game world. WASD or arrow keys move. E interacts. Left and right mouse buttons use the matching hands. I opens inventory."></div>
 <div id="hud" class="hud hidden">
 <header class="topbar"><div class="brand"><span class="brand-mark">Λ</span><span>ASCENSION<small>EMBER GLEN</small></span></div><nav class="top-actions" aria-label="Main menus"><button data-command="inventory"><kbd>I</kbd> Inventory</button><button data-command="legacy"><kbd>J</kbd> Journal</button><button data-command="save">Save</button><button data-command="menu" aria-label="Open game menu">☰ Menu</button></nav></header>
 <section class="character-panel panel hud-frame" aria-label="Character status"><div class="character-heading"><div class="portrait" aria-hidden="true"></div><div><small id="character-race"></small><h2 id="character-name"></h2><span id="character-age"></span></div><span class="level-seal" id="level"></span></div>
-<div class="vital"><span>Health</span><span id="health-value"></span></div><div class="meter"><i id="health-bar"></i></div><div class="sub-vitals"><div><span>Mana <b id="mana-value"></b></span><div class="meter mana"><i id="mana-bar"></i></div></div><div><span>Stamina <b id="stamina-value"></b></span><div class="meter stamina"><i id="stamina-bar"></i></div></div></div><div class="vital xp-label"><span>Experience</span><span id="xp-value"></span></div><div class="meter xp"><i id="xp-bar"></i></div><span id="character-trait" class="hidden"></span></section>
+<div class="vital"><span>Health</span><span id="health-value"></span></div><div class="meter"><i id="health-bar"></i></div><div class="sub-vitals"><div><span>Mana <b id="mana-value"></b></span><div class="meter mana"><i id="mana-bar"></i></div></div><div><span>Stamina <b id="stamina-value"></b></span><div class="meter stamina"><i id="stamina-bar"></i></div></div></div><div class="vital xp-label"><span>Experience</span><span id="xp-value"></span></div><div class="meter xp"><i id="xp-bar"></i></div><ul id="combat-effects" class="combat-effects hidden" aria-label="Active combat effects"></ul><span id="combat-effect-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span><span id="character-trait" class="hidden"></span></section>
 <aside class="quest-panel panel hud-frame" aria-label="Journey objectives"><div class="eyebrow">YOUR NEXT STEP</div><h2 id="quest-title"></h2><p id="quest-copy"></p><ul id="objectives"></ul><button class="text-button" data-command="campaign">Open journal <span>→</span></button></aside>
 <div class="location"><small id="era-label"></small><h1 id="location-name">Ember Glen</h1><p id="day-label"></p></div><div id="event-log" class="event-log" aria-label="Recent events"></div><div class="minimap-wrap hud-frame"><canvas id="minimap" width="144" height="112" aria-label="Settlement minimap"></canvas><small>N <span>EMBER GLEN</span></small></div><div id="context" class="context hud-frame hidden"></div>
 <nav class="actionbar hud-frame" aria-label="Game actions"><button data-command="left" class="hand-slot" title="Click to cycle left-hand equipment; left-click in the world to use it"><kbd>LMB</kbd><span class="hand-art" id="left-art" aria-hidden="true"></span><span><strong id="left-name"></strong><small>LEFT HAND · CLICK TO CYCLE</small></span></button><button data-command="right" class="hand-slot" title="Click to cycle right-hand equipment; right-click in the world to use it"><kbd>RMB</kbd><span class="hand-art" id="right-art" aria-hidden="true"></span><span><strong id="right-name"></strong><small>RIGHT HAND · CLICK TO CYCLE</small></span></button><span class="action-divider"></span><button data-command="interact"><kbd>E</kbd>Interact</button><button data-command="build"><kbd>B</kbd>Build & craft</button></nav>
@@ -173,6 +201,7 @@ export class GameUI {
     if (command === 'campaign') return this.campaignMenu();
     if (command === 'build') return this.build();
     if (command === 'legacy') return this.legacy();
+    if (command === 'magic') return this.magic();
     if (command === 'menu') return this.menu();
   }
   render() {
@@ -207,17 +236,18 @@ export class GameUI {
     this.bar('mana-bar', s.player.mana / maxMana(s));
     this.bar('stamina-bar', s.player.stamina / maxStamina(s));
     this.bar('xp-bar', (s.xp % 30) / 30);
+    this.renderCombatEffects();
     this.text(
       'left-name',
       s.leftHand === 'ember'
-        ? 'Ember spell'
+        ? SPELLS[selectedSpell(s, 'leftHand')].name + ' spell'
         : (itemDefinition(activeEquipment(s, 'leftHand')?.itemId ?? '')?.name ??
             'Unarmed'),
     );
     this.text(
       'right-name',
       s.rightHand === 'ember'
-        ? 'Ember spell'
+        ? SPELLS[selectedSpell(s, 'rightHand')].name + ' spell'
         : (itemDefinition(activeEquipment(s, 'rightHand')?.itemId ?? '')
             ?.name ?? 'Unarmed'),
     );
@@ -235,7 +265,9 @@ export class GameUI {
         : `${command} hand · ${attack.cost} ${attack.vital}`;
       button.title = shield
         ? 'Click to cycle. Hold this hand toward danger to guard. Guard drains stamina; each impact costs more. Release to recover.'
-        : `Click to cycle. Use this hand in the world: ${attack.damage} damage, ${attack.cost} ${attack.vital}, ${attack.cooldown}s recovery.`;
+        : attack.spell === 'ward'
+          ? `Click to cycle. Ward protects against the next hostile hit for ${SPELLS.ward.duration + perkBonus(s, 'wardDuration')}s; ${attack.cost} mana, ${attack.cooldown.toFixed(2)}s recovery.`
+          : `Click to cycle. ${attack.damage} damage, ${attack.cost} ${attack.vital}, ${attack.cooldown.toFixed(2)}s recovery, ${attack.range} tiles reach.${attack.spell === 'rime' ? ' Slows enemy approach and return movement.' : ''}`;
     }
     this.text('era-label', s.campaign.age.toUpperCase());
     this.text('day-label', 'Day ' + s.day);
@@ -286,6 +318,55 @@ export class GameUI {
   text(id: string, value: unknown) {
     document.getElementById(id)!.textContent = String(value);
   }
+  private renderCombatEffects() {
+    const s = this.store.state;
+    const encounter = s.journey.encounter;
+    const effects = [
+      { key: 'ward', name: 'Ward', seconds: s.combatEffects.ward },
+      {
+        key: 'boarSlow',
+        name: 'Rime · wild boar',
+        seconds: s.monster.hp > 0 ? s.combatEffects.boarSlow : 0,
+      },
+      {
+        key: 'regionalSlow',
+        name: 'Rime · Veyr-bound boar',
+        seconds:
+          s.campaign.regionalBoss.hp > 0 ? s.combatEffects.regionalSlow : 0,
+      },
+      {
+        key: 'encounterSlow',
+        name:
+          'Rime · ' +
+          (encounterDefinition(encounter?.id ?? '')?.name ?? 'enemy'),
+        seconds:
+          encounter && encounter.hp > 0 ? s.combatEffects.encounterSlow : 0,
+      },
+    ].filter((effect) => !s.dead && effect.seconds > 0);
+    const panel = document.querySelector('#combat-effects')!;
+    panel.classList.toggle('hidden', effects.length === 0);
+    panel.innerHTML = effects
+      .map((effect) => {
+        const seconds = (Math.ceil(effect.seconds * 10) / 10).toFixed(1);
+        return `<li id="effect-${effect.key}" data-effect="${effect.key}"><span>${esc(effect.name)}</span><b aria-label="${seconds} seconds remaining">${seconds}s</b></li>`;
+      })
+      .join('');
+    const current = new Map(effects.map((effect) => [effect.key, effect.name]));
+    const announcements = [
+      ...effects
+        .filter((effect) => !this.activeEffectNames.has(effect.key))
+        .map(
+          (effect) =>
+            `${effect.name} active for up to ${Math.ceil(effect.seconds)} seconds.`,
+        ),
+      ...[...this.activeEffectNames]
+        .filter(([key]) => !current.has(key))
+        .map(([, name]) => `${name} ended.`),
+    ];
+    if (announcements.length)
+      this.text('combat-effect-announcement', announcements.join(' '));
+    this.activeEffectNames = current;
+  }
   bar(id: string, value: number) {
     document.getElementById(id)!.style.width =
       Math.min(100, Math.max(0, value * 100)) + '%';
@@ -315,6 +396,7 @@ export class GameUI {
     if (this.store.state.dead) this.death();
   }
   private navigation(kind: string) {
+    if (kind === 'mastery' || kind === 'magic') kind = 'legacy';
     return (
       '<nav class="book-nav" aria-label="Journal sections"><span class="book-brand">Λ <b>ASCENSION</b></span>' +
       [
@@ -349,10 +431,12 @@ export class GameUI {
           : 0;
     const subScroll =
       previous === kind
-        ? ['.trade-list', '.market-buy'].map((selector) => ({
-            selector,
-            top: document.querySelector(selector)?.scrollTop ?? 0,
-          }))
+        ? ['.trade-list', '.market-buy', '.equipment-offers'].map(
+            (selector) => ({
+              selector,
+              top: document.querySelector(selector)?.scrollTop ?? 0,
+            }),
+          )
         : [];
     const focused = document.activeElement as HTMLElement | null;
     const focusKey =
@@ -503,7 +587,9 @@ export class GameUI {
       this.heading('YOUR BELONGINGS', 'The adventurer’s satchel') +
         '<div class="inventory-summary"><p>' +
         carryWeight(s).toFixed(1) +
-        ' / 100 lb · Damage ' +
+        ' / ' +
+        carryCapacity(s) +
+        ' lb · Damage ' +
         attackDamage(s) +
         ' · Armor ' +
         totalArmor(s) +
@@ -791,16 +877,24 @@ export class GameUI {
         (TRADE_RECEIPTS[r]
           ? '<div><dt>Trader pays / 3</dt><dd>' +
             ((TRADE_RECEIPTS[r] ?? 0) +
-              (this.store.state.race === 'halfling' ? 1 : 0)) +
+              (this.store.state.race === 'halfling' ? 1 : 0) +
+              perkBonus(s, 'bundleBonus')) +
             ' coin</dd></div>'
           : '') +
         '</dl><div class="item-use"><span class="eyebrow">USE & CRAFT</span><p>' +
-        ITEMS[r].use +
+        (FOODS.includes(r)
+          ? ITEMS[r].use.replace(
+              '15 stamina',
+              `${15 + perkBonus(s, 'foodBonus')} stamina`,
+            )
+          : ITEMS[r].use) +
         '</p></div>' +
         (FOODS.includes(r)
           ? '<button id="eat-food" class="primary full" ' +
             (s.player.stamina >= maxStamina(s) ? 'disabled' : '') +
-            '>Eat · Restore up to 15 stamina</button>' +
+            '>Eat · Restore up to ' +
+            (15 + perkBonus(s, 'foodBonus')) +
+            ' stamina</button>' +
             (s.player.stamina >= maxStamina(s)
               ? '<p>Stamina is already full.</p>'
               : '')
@@ -899,7 +993,9 @@ export class GameUI {
       this.heading('FAMILY COTTAGE', 'Cottage storage') +
         '<p class="intro">Carried: ' +
         carryWeight(s).toFixed(1) +
-        ' / 100 lb · Cottage storage is unlimited. Withdrawn equipment returns to your satchel.</p><div class="storage-layout">' +
+        ' / ' +
+        carryCapacity(s) +
+        ' lb · Cottage storage is unlimited. Withdrawn equipment returns to your satchel.</p><div class="storage-layout">' +
         panel('deposit') +
         panel('withdraw') +
         '</div>',
@@ -1082,7 +1178,7 @@ export class GameUI {
         itemIcon('coin') +
         '<b>' +
         s.inventory.coin +
-        '</b> coin</span></div><div class="market-layout"><section><h3>Your goods <small>Sold in bundles of 3</small></h3><div class="trade-list">' +
+        '</b> coin</span></div><div class="market-layout"><section><div class="market-section-heading"><h3>Your goods <small>Sold in bundles of 3</small></h3><button id="open-equipment-market" class="secondary" title="Browse tools, leather and iron gear">Buy & sell equipment</button></div><div class="trade-list">' +
         (sellable.length
           ? sellable
               .map(
@@ -1100,7 +1196,9 @@ export class GameUI {
                   ' carried' +
                   (s.inventory[r] < 3 ? ' · Need 3 to sell' : '') +
                   '</small></span><b>+' +
-                  ((TRADE_RECEIPTS[r] ?? 0) + (s.race === 'halfling' ? 1 : 0)) +
+                  ((TRADE_RECEIPTS[r] ?? 0) +
+                    (s.race === 'halfling' ? 1 : 0) +
+                    perkBonus(s, 'bundleBonus')) +
                   ' coin</b></button>',
               )
               .join('')
@@ -1126,6 +1224,9 @@ export class GameUI {
         '>Rebuild trading trust · 5 coin</button></aside></div>',
       true,
     );
+    document
+      .querySelector('#open-equipment-market')!
+      .addEventListener('click', () => this.equipmentMarket());
     document.querySelectorAll<HTMLButtonElement>('[data-offer]').forEach((b) =>
       b.addEventListener('click', () => {
         this.store.act({
@@ -1135,6 +1236,380 @@ export class GameUI {
         this.trade();
       }),
     );
+  }
+  private equipmentPreview(item: EquipmentInstance) {
+    const s = this.store.state,
+      def = itemDefinition(item.itemId)!;
+    const values: [string, string | number][] = [];
+    if (def.damage !== undefined) {
+      const profile = attackProfile(
+        {
+          ...s,
+          rightHand: 'axe',
+          equipment: [item],
+          equipmentSlots: { rightHand: item.uid },
+        },
+        'rightHand',
+      );
+      values.push(
+        ['Base damage', def.damage],
+        ['Piece damage', effectiveStat(item, 'damage')],
+        ['Your attack', `${profile.damage} damage`],
+        ['Stamina cost', profile.cost],
+        ['Recovery', `${profile.cooldown.toFixed(2)}s`],
+        ['Reach', `${profile.range} tiles`],
+      );
+    }
+    if (def.armor !== undefined)
+      values.push(
+        ['Base armor', def.armor],
+        ['Piece armor', effectiveStat(item, 'armor')],
+      );
+    if (def.primarySlot) values.push(['Slot', SLOT_LABELS[def.primarySlot]]);
+    const current = s.equipment.find(
+      (piece) =>
+        piece.uid ===
+        (def.primarySlot ? s.equipmentSlots[def.primarySlot] : undefined),
+    );
+    if (current && current.uid !== item.uid) {
+      const stat = def.damage !== undefined ? 'damage' : 'armor';
+      const difference =
+        effectiveStat(item, stat) - effectiveStat(current, stat);
+      values.push(
+        [
+          `Assigned ${def.primarySlot ? SLOT_LABELS[def.primarySlot].toLowerCase() : 'piece'}`,
+          ITEM_DEFS[current.itemId].name,
+        ],
+        [`Piece ${stat} change`, `${difference > 0 ? '+' : ''}${difference}`],
+      );
+    }
+    return `<dl class="equipment-preview" aria-label="Equipment combat stats">${values.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+  }
+  private equipmentMarket() {
+    const s = this.store.state;
+    const unavailable =
+      s.dead || s.journey.summary || s.journey.location !== 'home'
+        ? 'Return home during your current life to trade.'
+        : distance(s.player, trader) >= 1.7
+          ? 'Move closer to Toren to trade equipment.'
+          : s.relations.trust <= 0
+            ? 'Rebuild trading trust at the supplies counter.'
+            : '';
+    const offers =
+      this.marketMode === 'buy'
+        ? EQUIPMENT_STOCK.map((itemId) => ({
+            key: itemId,
+            itemId,
+            quality: 'Basic' as const,
+            condition: 100,
+            price: equipmentBuyPrice(s, itemId),
+            equipped: '',
+            action: {
+              type: 'buyEquipment',
+              itemId,
+              quantity: 1,
+            } as EquipmentTradeAction,
+          }))
+        : s.equipment.map((item) => ({
+            key: item.uid,
+            itemId: item.itemId,
+            quality: item.quality,
+            condition: item.condition,
+            price: equipmentSalePrice(s, item),
+            equipped: (Object.keys(s.equipmentSlots) as Slot[])
+              .filter((slot) => s.equipmentSlots[slot] === item.uid)
+              .map((slot) => SLOT_LABELS[slot])
+              .join(', '),
+            action: {
+              type: 'sellEquipment',
+              uid: item.uid,
+              quantity: 1,
+            } as EquipmentTradeAction,
+          }));
+    const filtered = offers.filter((offer) =>
+      `${ITEM_DEFS[offer.itemId].name} ${offer.quality} ${offer.key}`
+        .toLowerCase()
+        .includes(this.marketSearch.toLowerCase().trim()),
+    );
+    const pages = Math.max(1, Math.ceil(filtered.length / 30));
+    this.marketPage = Math.min(this.marketPage, pages - 1);
+    const shown = filtered.slice(
+      this.marketPage * 30,
+      (this.marketPage + 1) * 30,
+    );
+    this.show(
+      'equipment-market',
+      `<header class="page-heading"><h2 id="dialog-title">Toren’s equipment</h2></header>
+      <div class="market-navigation"><button id="back-to-supplies" class="secondary">Supplies & resource bundles</button><span class="coin-purse">${itemIcon('coin')}<b>${s.inventory.coin}</b> coin</span></div>
+      <div class="category-tabs" role="group" aria-label="Equipment trading"><button id="market-mode-buy" aria-pressed="${this.marketMode === 'buy'}">Buy equipment</button><button id="market-mode-sell" aria-pressed="${this.marketMode === 'sell'}">Sell carried equipment</button></div>
+      <p class="mechanics-note">${this.marketMode === 'buy' ? 'Every purchase is one Basic piece at 100% condition. Your exact price is shown before confirmation.' : 'Sell one specific piece at a time. Quality and condition affect the quote. Equipped pieces are unequipped when sold; stored gear must be withdrawn first.'} Piece stats include quality and condition; your attack includes character bonuses.</p>
+      ${unavailable ? `<p class="mechanics-warning" role="status">${esc(unavailable)}</p>` : ''}
+      <label class="search-box"><input id="equipment-search" type="search" aria-label="Search equipment market" placeholder="Search equipment or piece number…" value="${esc(this.marketSearch)}"></label>
+      <div class="equipment-offers">${
+        shown.length
+          ? shown
+              .map((offer) => {
+                const def = itemDefinition(offer.itemId)!;
+                const reason =
+                  unavailable ||
+                  (this.marketMode === 'buy' && s.inventory.coin < offer.price
+                    ? `Need ${offer.price - s.inventory.coin} more coin.`
+                    : '');
+                return `<article class="equipment-offer"><div><h3>${esc(def.name)}</h3><p>${esc(offer.quality)} · ${conditionText(offer.condition)} condition · ${def.weight} lb${this.marketMode === 'sell' ? ` · Piece ${esc(offer.key.replace('equipment-', ''))}` : ''}</p>${this.equipmentPreview({ uid: offer.key, itemId: offer.itemId, quality: offer.quality, condition: offer.condition })}${offer.equipped ? `<p>Equipped · ${esc(offer.equipped)}</p>` : ''}${reason ? `<p id="offer-note-${offer.key}" class="mechanics-note">${esc(reason)}</p>` : ''}</div><button id="market-offer-${offer.key}" data-equipment-offer="${offer.key}" ${reason ? `disabled aria-describedby="offer-note-${offer.key}"` : ''}>${this.marketMode === 'buy' ? 'Buy' : 'Sell'} ${esc(def.name)}<strong>${offer.price} coin</strong></button></article>`;
+              })
+              .join('')
+          : `<div class="empty-state"><h3>${this.marketSearch ? 'No matching equipment' : 'No carried equipment to sell'}</h3><p>${this.marketSearch ? 'Try another name, quality or piece number.' : 'Purchased or crafted equipment appears here. Withdraw stored pieces at your cottage to sell them.'}</p></div>`
+      }</div>
+      <div class="market-navigation"><button id="equipment-previous" ${this.marketPage === 0 ? 'disabled' : ''}>Previous</button><span>${filtered.length} pieces · Page ${this.marketPage + 1} of ${pages}</span><button id="equipment-next" ${this.marketPage + 1 >= pages ? 'disabled' : ''}>Next</button></div>`,
+      true,
+    );
+    document
+      .querySelector('#back-to-supplies')!
+      .addEventListener('click', () => this.trade());
+    for (const mode of ['buy', 'sell'] as const)
+      document
+        .querySelector(`#market-mode-${mode}`)!
+        .addEventListener('click', () => {
+          this.marketMode = mode;
+          this.marketPage = 0;
+          this.equipmentMarket();
+        });
+    document
+      .querySelector('#equipment-search')!
+      .addEventListener('input', (event) => {
+        const input = event.target as HTMLInputElement,
+          position = input.selectionStart;
+        this.marketSearch = input.value;
+        this.marketPage = 0;
+        this.equipmentMarket();
+        document
+          .querySelector<HTMLInputElement>('#equipment-search')!
+          .setSelectionRange(position, position);
+      });
+    for (const [id, delta] of [
+      ['equipment-previous', -1],
+      ['equipment-next', 1],
+    ] as const)
+      document.querySelector(`#${id}`)!.addEventListener('click', () => {
+        this.marketPage += delta;
+        this.equipmentMarket();
+      });
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-equipment-offer]')
+      .forEach((button) =>
+        button.addEventListener('click', () => {
+          const offer = shown.find(
+            (entry) => entry.key === button.dataset.equipmentOffer,
+          );
+          if (offer) this.confirmEquipment(offer.action, button.id);
+        }),
+      );
+  }
+  private confirmEquipment(action: EquipmentTradeAction, returnId: string) {
+    const s = this.store.state;
+    const previousOffers = [
+      ...document.querySelectorAll<HTMLButtonElement>('[data-equipment-offer]'),
+    ].map((button) => button.id);
+    const previousIndex = previousOffers.indexOf(returnId);
+    const previousScroll = {
+      page: document.querySelector('.book-content')?.scrollTop ?? 0,
+      offers: document.querySelector('.equipment-offers')?.scrollTop ?? 0,
+    };
+    const bought = action.type === 'buyEquipment';
+    const item =
+      action.type === 'buyEquipment'
+        ? {
+            uid: '',
+            itemId: action.itemId,
+            quality: 'Basic' as const,
+            condition: 100,
+          }
+        : s.equipment.find((piece) => piece.uid === action.uid);
+    if (!item) {
+      this.equipmentMarket();
+      this.toast('That piece is no longer in your satchel.');
+      return;
+    }
+    const price = bought
+      ? equipmentBuyPrice(s, item.itemId)
+      : equipmentSalePrice(s, item);
+    const equipped = Object.values(s.equipmentSlots).includes(item.uid);
+    const back = () => {
+      this.equipmentMarket();
+      const candidates = [
+        returnId,
+        ...previousOffers.slice(previousIndex + 1),
+        ...previousOffers.slice(0, previousIndex).reverse(),
+      ];
+      const remaining = [
+        ...document.querySelectorAll<HTMLButtonElement>(
+          '[data-equipment-offer]:not(:disabled)',
+        ),
+      ];
+      const focus =
+        candidates
+          .map((id) => document.getElementById(id))
+          .find(
+            (element) =>
+              element instanceof HTMLButtonElement && !element.disabled,
+          ) ??
+        remaining[Math.min(Math.max(previousIndex, 0), remaining.length - 1)] ??
+        document.querySelector<HTMLInputElement>('#equipment-search');
+      focus?.focus({ preventScroll: true });
+      document.querySelector('.book-content')!.scrollTop = previousScroll.page;
+      document.querySelector('.equipment-offers')!.scrollTop =
+        previousScroll.offers;
+    };
+    this.show(
+      'equipment-market',
+      `<header class="page-heading"><h2 id="dialog-title">${bought ? 'Buy' : 'Sell'} ${esc(ITEM_DEFS[item.itemId].name)}?</h2></header>
+      <p>${esc(item.quality)} · ${conditionText(item.condition)} condition${!bought ? ` · Piece ${esc(item.uid.replace('equipment-', ''))}` : ''}</p>
+      ${this.equipmentPreview(item)}<p class="mechanics-note">Piece stats include quality and condition; your attack includes character bonuses.</p>
+      <p class="transaction-quote">${bought ? 'Pay' : 'Receive'} <strong>${price} coin</strong> for one piece.</p>
+      <p>Your purse: ${s.inventory.coin} → ${s.inventory.coin + (bought ? -price : price)} coin.</p>
+      ${equipped ? '<p class="mechanics-warning">This piece is equipped. Selling it also removes it from its slot.</p>' : ''}
+      ${!bought ? '<p class="mechanics-note">Toren’s stock offers fresh Basic gear; this specific piece cannot be bought back.</p>' : ''}
+      <div class="menu-buttons"><button id="confirm-equipment" class="primary">Confirm ${bought ? 'purchase' : 'sale'} · ${price} coin</button><button id="cancel-equipment" class="secondary">Back to equipment</button></div>`,
+      true,
+    );
+    document
+      .querySelector('#cancel-equipment')!
+      .addEventListener('click', back);
+    document
+      .querySelector<HTMLButtonElement>('#confirm-equipment')!
+      .addEventListener('click', (event) => {
+        (event.currentTarget as HTMLButtonElement).disabled = true;
+        this.store.act(action);
+        back();
+      });
+  }
+  mastery(skill: MasterySkill = 'combat') {
+    const s = this.store.state;
+    const clone = () => ({
+      mastery: { selected: [...s.mastery.selected] },
+      skills: s.skills,
+      dead: s.dead,
+      journey: s.journey,
+      player: s.player,
+    });
+    const safetyFailure = masterySafetyFailure(s);
+    const reset = safetyFailure
+      ? { ok: false, message: safetyFailure }
+      : respecMastery(clone());
+    const skills = [...new Set(PERKS.map((perk) => perk.skill))];
+    const next = [20, 60].find((xp) => s.skills[skill] < xp);
+    this.show(
+      'mastery',
+      `<header class="page-heading"><h2 id="dialog-title">Mastery choices</h2></header>
+      <div class="category-tabs mastery-tabs" role="group" aria-label="Mastery skill">${skills.map((key) => `<button id="mastery-tab-${key}" data-mastery-skill="${key}" aria-pressed="${skill === key}">${key[0].toUpperCase() + key.slice(1)}</button>`).join('')}</div>
+      <div class="mastery-summary"><h3>${skill[0].toUpperCase() + skill.slice(1)} · ${s.skills[skill]} XP</h3><p>${next ? `${next - s.skills[skill]} XP to the ${next}-XP tier.` : 'Both practice milestones reached.'} Choose one perk at each tier. XP is retained, never spent.</p></div>
+      ${[20, 60]
+        .map(
+          (tier) =>
+            `<fieldset class="perk-tier"><legend>${tier} skill XP${tier === 60 ? ' · Choose a first-tier perk first' : ''}</legend>${PERKS.filter(
+              (perk) => perk.skill === skill && perk.threshold === tier,
+            )
+              .map((perk) => {
+                const selected = s.mastery.selected.includes(perk.id);
+                const eligibility = safetyFailure
+                  ? { ok: false, message: safetyFailure }
+                  : choosePerk(clone(), perk.id);
+                return `<article id="perk-row-${perk.id}" class="perk-choice" tabindex="-1" data-selected="${selected}"><div><h3>${esc(perk.name)}</h3><p>${esc(perk.description)}</p><small id="perk-reason-${perk.id}">${selected ? 'Selected · benefit active' : eligibility.ok ? 'Available to select' : esc(eligibility.message)}</small></div><button id="perk-${perk.id}" data-perk="${perk.id}" aria-describedby="perk-reason-${perk.id}" aria-pressed="${selected}" ${selected || !eligibility.ok ? 'disabled' : ''}>${selected ? 'Selected' : 'Select ' + esc(perk.name)}</button></article>`;
+              })
+              .join('')}</fieldset>`,
+        )
+        .join('')}
+      <section class="respec-row"><div><h3>Begin a different path</h3><p>Reset every selection for free at the legacy stone. XP and learned spells stay with you. Reselecting a perk does not refill vitals.</p><small id="respec-reason">${reset.ok ? 'The legacy stone is within reach.' : esc(reset.message)}</small></div><button id="respec-mastery" class="secondary" aria-describedby="respec-reason" ${reset.ok ? '' : 'disabled'}>Reset all perks · Free</button></section>
+      <div class="market-navigation"><button id="mastery-journal" class="secondary">Back to journal</button><button id="mastery-magic" class="secondary">Choose hand spells</button></div>`,
+      true,
+    );
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-mastery-skill]')
+      .forEach((button) =>
+        button.addEventListener('click', () =>
+          this.mastery(button.dataset.masterySkill as MasterySkill),
+        ),
+      );
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-perk]')
+      .forEach((button) =>
+        button.addEventListener('click', () => {
+          const perk = PERKS.find((entry) => entry.id === button.dataset.perk)!;
+          this.store.act({ type: 'choosePerk', id: perk.id });
+          this.mastery(skill);
+          document
+            .getElementById(`perk-row-${perk.id}`)
+            ?.focus({ preventScroll: true });
+        }),
+      );
+    document.querySelector('#respec-mastery')!.addEventListener('click', () => {
+      this.store.act({ type: 'respecMastery' });
+      this.mastery(skill);
+    });
+    document
+      .querySelector('#mastery-journal')!
+      .addEventListener('click', () => this.legacy());
+    document
+      .querySelector('#mastery-magic')!
+      .addEventListener('click', () => this.magic());
+  }
+  magic() {
+    const s = this.store.state;
+    this.show(
+      'magic',
+      `<header class="page-heading"><h2 id="dialog-title">Magic in your hands</h2></header>
+      <p class="mechanics-note">${s.skills.magic} magic XP. Land offensive spells or let Ward prevent a hostile hit to gain practice. Readying a spell keeps your physical gear assigned; the hand buttons switch back to it. Switching never resets attack recovery.</p>
+      <div class="spell-readiness">${(['leftHand', 'rightHand'] as const).map((hand) => `<p><strong>${SLOT_LABELS[hand]}</strong> ${s[hand] === 'ember' ? esc(SPELLS[selectedSpell(s, hand)].name) + ' ready' : esc(itemDefinition(activeEquipment(s, hand)?.itemId ?? '')?.name ?? 'Unarmed') + ' ready'} · ${esc(SPELLS[selectedSpell(s, hand)].name)} assigned</p>`).join('')}</div>
+      <div class="spell-list">${Object.values(SPELLS)
+        .map((spell) => {
+          const attack = attackProfile(
+            {
+              ...s,
+              leftHand: 'ember',
+              spellAssignments: { ...s.spellAssignments, leftHand: spell.id },
+            },
+            'leftHand',
+          );
+          const unlocked = s.skills.magic >= spell.requiredXp;
+          const effect =
+            spell.id === 'ward'
+              ? `The next hostile hit within ${spell.duration + perkBonus(s, 'wardDuration')} active seconds deals 40% less damage. Consumed on that hit; cannot be stacked.`
+              : spell.id === 'rime'
+                ? `${attack.damage} damage; slows the target's approach and return movement by 50% for ${spell.duration + perkBonus(s, 'rimeDuration')} active seconds. Charges and warnings keep their timing.`
+                : `${attack.damage} direct damage. Aim at a hostile target with a clear path.`;
+          return `<article class="spell-choice"><div><h3>${spell.name}</h3><p>${effect}</p><p>${attack.cost} mana · ${attack.cooldown.toFixed(2)}s recovery${attack.range ? ` · ${attack.range} tiles reach` : ' · Self'}</p><small>${unlocked ? 'Learned' : `${spell.requiredXp} magic XP required · ${spell.requiredXp - s.skills.magic} to go`}</small></div><div class="spell-hand-actions">${(
+            ['leftHand', 'rightHand'] as const
+          )
+            .map((hand) => {
+              const active =
+                s[hand] === 'ember' && selectedSpell(s, hand) === spell.id;
+              return `<button id="spell-${hand}-${spell.id}" data-spell="${spell.id}" data-spell-hand="${hand}" aria-pressed="${active}" ${!unlocked || active || s.dead || s.journey.summary ? 'disabled' : ''}>${active ? 'Ready' : 'Ready ' + spell.name} · ${SLOT_LABELS[hand].toLowerCase()}</button>`;
+            })
+            .join('')}</div></article>`;
+        })
+        .join(
+          '',
+        )}</div><div class="market-navigation"><button id="magic-journal" class="secondary">Back to journal</button><button id="magic-mastery" class="secondary">Magic mastery choices</button></div>`,
+      true,
+    );
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-spell]')
+      .forEach((button) =>
+        button.addEventListener('click', () => {
+          this.store.act({
+            type: 'selectSpell',
+            hand: button.dataset.spellHand as 'leftHand' | 'rightHand',
+            spell: button.dataset.spell as SpellId,
+          });
+          this.magic();
+        }),
+      );
+    document
+      .querySelector('#magic-journal')!
+      .addEventListener('click', () => this.legacy());
+    document
+      .querySelector('#magic-mastery')!
+      .addEventListener('click', () => this.mastery('magic'));
   }
   crafting(station: string) {
     const s = this.store.state;
@@ -1336,7 +1811,7 @@ export class GameUI {
       ],
       magic: [
         'Magic',
-        'Land Ember on hostile targets to earn magic and general XP.',
+        'Land offensive spells or prevent hostile damage with Ward.',
         'copper',
       ],
       trade: [
@@ -1349,7 +1824,11 @@ export class GameUI {
         'Create equipment, repair it, and improve its quality.',
         'leatherSheet',
       ],
-      building: ['Building', 'Add buildings to the settlement.', 'wood'],
+      building: [
+        'Building',
+        'Build, harvest fields and repair family structures.',
+        'wood',
+      ],
     };
     this.show(
       'legacy',
@@ -1370,7 +1849,19 @@ export class GameUI {
         (30 - (s.xp % 30)) +
         ' XP to level ' +
         (level(s) + 1) +
-        '</small><p class="journal-note">Experience comes from doing. Practice your craft and explore the world.</p></aside><section class="journal-skills"><div class="section-title"><h3>The paths you practice</h3><span>SKILL EXPERIENCE</span></div><div class="skill-list">' +
+        '</small><p class="journal-note">Level growth: +' +
+        levelVitalGrowth(s.xp).hp +
+        ' maximum HP, +' +
+        levelVitalGrowth(s.xp).mana +
+        ' maximum mana and +' +
+        levelVitalGrowth(s.xp).stamina +
+        ' maximum stamina. Growth caps at level 21; levels continue.</p><p>Maximum vitals with your current choices: ' +
+        maxHp(s) +
+        ' HP · ' +
+        maxMana(s) +
+        ' mana · ' +
+        maxStamina(s) +
+        ' stamina.</p><button id="journal-magic" class="secondary full">Choose hand spells</button></aside><section class="journal-skills"><div class="section-title"><h3>The paths you practice</h3><span>SKILL EXPERIENCE</span></div><div class="skill-list">' +
         Object.entries(s.skills)
           .map(
             ([key, xp]) =>
@@ -1384,10 +1875,18 @@ export class GameUI {
               descriptions[key][1] +
               '</p></div><strong>' +
               xp +
-              '<small>XP</small></strong></article>',
+              '<small>XP</small></strong><button id="journal-mastery-' +
+              key +
+              '" data-open-mastery="' +
+              key +
+              '" class="secondary" aria-label="Choose ' +
+              descriptions[key][0].toLowerCase() +
+              ' perks">Choose perks</button></article>',
           )
           .join('') +
-        '</div><p class="journal-footnote">Skill XP tracks your practice. Spendable perks and skill unlocks are not available in this build yet.</p><h3 class="chapter-title">Settlement notes</h3><div class="journal-objectives">' +
+        '</div><p class="journal-footnote">Choose a perk at 20 and 60 XP in each skill. XP is never spent. ' +
+        s.mastery.selected.length +
+        ' perks selected; reset them for free at the legacy stone.</p><h3 class="chapter-title">Settlement notes</h3><div class="journal-objectives">' +
         readiness(s)
           .filter(
             (t) => !['Leave a legacy', 'Secure your lineage'].includes(t.label),
@@ -1406,6 +1905,16 @@ export class GameUI {
         '</div></section></div>',
       true,
     );
+    document
+      .querySelector('#journal-magic')!
+      .addEventListener('click', () => this.magic());
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-open-mastery]')
+      .forEach((button) =>
+        button.addEventListener('click', () =>
+          this.mastery(button.dataset.openMastery as MasterySkill),
+        ),
+      );
   }
   death() {
     const s = this.store.state;

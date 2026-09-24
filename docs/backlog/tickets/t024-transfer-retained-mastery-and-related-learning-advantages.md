@@ -10,6 +10,12 @@
 
 All six existing skills explicitly map to retained XP. Race and its existing advantages carry forward unchanged, with no bonus replay. No transformed skills currently exist.
 
+U007 also retains selected [mastery perks](../../mastery-and-builds.md) and
+per-hand learned spell assignments. Derived vital capacity follows the retained
+XP/perks; the existing descendant refill happens once. Temporary combat effects
+clear. The integration and save suites cover this extension without inventing
+transformed-skill bonuses.
+
 Transformed-skill mappings and related-learning bonuses remain deferred until that content is defined; they are not gates on the POC.
 
 ## Implementation scope

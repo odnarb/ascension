@@ -8,6 +8,7 @@ import {
 } from './equipment';
 import { MovementAnimation } from './movement-animation';
 import { CombatAnimation } from './combat-animation';
+import { perkBonus } from './mastery';
 import { attackOutline } from './encounter-combat';
 import {
   GameStore,
@@ -55,6 +56,9 @@ import {
   JUMP,
   jumpEvades,
   spendAttack,
+  spellUnlocked,
+  SPELLS,
+  tickCombatEffects,
   tickCombatVitals,
 } from './player-combat';
 import { AI_SITES, AUREN_SITE } from './encounters';
@@ -997,7 +1001,10 @@ export class WorldScene extends Phaser.Scene {
         : ['stone', 'copper', 'iron', 'tin'].includes(kind)
           ? 7
           : 2;
-    return base / toolFactor(this.store.state, kind);
+    return (
+      (base / toolFactor(this.store.state, kind)) *
+      (1 - perkBonus(this.store.state, 'gatherDurationReduction'))
+    );
   }
   private startGather(
     target: { id: string; x: number; y: number },
@@ -1209,6 +1216,28 @@ export class WorldScene extends Phaser.Scene {
     const profile = attackProfile(s, hand);
     const { magic, range, damage } = profile;
     if (this.activeGather) this.cancelGathering('Gathering interrupted.');
+    if (profile.spell === 'ward') {
+      const unavailable =
+        s.combatEffects.ward > 0 ||
+        !spellUnlocked(s, 'ward') ||
+        s.player.mana < profile.cost;
+      if (unavailable && this.time.now < this.resourceFeedbackUntil) return;
+      const result = this.store.act({ type: 'castWard', hand });
+      if (result.ok) {
+        this.cooldown = profile.cooldown;
+        this.floatText(s.player.x, s.player.y, 'Ward ready', 0x9adbea);
+      } else this.resourceFeedbackUntil = this.time.now + 1200;
+      return;
+    }
+    if (profile.spell && !spellUnlocked(s, profile.spell)) {
+      if (this.time.now >= this.resourceFeedbackUntil) {
+        this.ui.toast(
+          `${SPELLS[profile.spell].name} requires ${SPELLS[profile.spell].requiredXp} magic XP.`,
+        );
+        this.resourceFeedbackUntil = this.time.now + 1200;
+      }
+      return;
+    }
     if (s.player[profile.vital] < profile.cost) {
       if (this.time.now >= this.resourceFeedbackUntil) {
         this.ui.toast(
@@ -1221,7 +1250,7 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     const ahead = (target: { x: number; y: number }) =>
-      attackFacesTarget(s.player, this.facing, target, magic);
+      attackFacesTarget(s.player, this.facing, target, profile);
     const targetsBoss =
       s.campaign.regionalBoss.hp > 0 &&
       bossInArena(s.player) &&
@@ -1257,7 +1286,12 @@ export class WorldScene extends Phaser.Scene {
       this.facing.y,
       false,
     );
-    this.combatAnimation.start(magic, direction.frame >= 8, direction.flipX);
+    this.combatAnimation.start(
+      magic,
+      direction.frame >= 8,
+      direction.flipX,
+      profile.cooldown,
+    );
     const p = iso(s.player.x, s.player.y),
       effect = this.add.graphics().setDepth(p.y + 300);
     if (magic) {
@@ -1291,6 +1325,7 @@ export class WorldScene extends Phaser.Scene {
         type: 'damageRegionalBoss',
         amount: damage,
         magic,
+        spell: profile.spell,
       });
       if (result.ok) {
         this.floatText(
@@ -1315,6 +1350,7 @@ export class WorldScene extends Phaser.Scene {
         type: 'damageBoar',
         amount: damage,
         magic,
+        spell: profile.spell,
       });
       if (!result.ok) return;
       this.boarHp = result.state.monster.hp;
@@ -1381,6 +1417,7 @@ export class WorldScene extends Phaser.Scene {
         s.player,
         dt,
         (x, y) => !this.blockedAt(x, y),
+        s.combatEffects.regionalSlow > 0 ? 0.5 : 1,
       );
       this.bossMotion = next.motion;
       Object.assign(s.campaign.regionalBoss, {
@@ -1398,11 +1435,12 @@ export class WorldScene extends Phaser.Scene {
             next.hitOrigins[0] ?? this.bossMotion,
           );
         const absorbed =
-          blocked && s.player.stamina >= guardImpactCost(next.damage);
+          blocked && s.player.stamina >= guardImpactCost(next.damage, s);
         const hpBefore = s.player.hp;
         const impact = this.store.act({
           type: 'damage',
           amount: next.damage,
+          hostile: true,
           blocked,
           shieldHand,
         });
@@ -1518,6 +1556,7 @@ export class WorldScene extends Phaser.Scene {
     this.lastClock = s.clock;
     if (active) {
       s.clock += dt;
+      tickCombatEffects(s, dt);
       advanceCalendar(s, dt);
       if (s.dead) {
         this.store.emit();
@@ -1893,13 +1932,21 @@ export class WorldScene extends Phaser.Scene {
     }
     let moved = false;
     if (this.boarMood === 'return') {
-      moved = this.moveBoarToward(this.boarRest, 1.25, dt);
+      moved = this.moveBoarToward(
+        this.boarRest,
+        1.25 * (s.combatEffects.boarSlow > 0 ? 0.5 : 1),
+        dt,
+      );
     } else if (this.boarMood === 'chase') {
       if (
         this.boarWarn <= 0 &&
         (d > 1 || !hasAttackLineOfSight(this.boarPos, s.player, s.buildings))
       )
-        moved = this.moveBoarToward(s.player, 1.35, dt);
+        moved = this.moveBoarToward(
+          s.player,
+          1.35 * (s.combatEffects.boarSlow > 0 ? 0.5 : 1),
+          dt,
+        );
     } else {
       this.boarWanderTime -= dt;
       if (this.boarWanderTime <= 0) {
@@ -1929,10 +1976,12 @@ export class WorldScene extends Phaser.Scene {
             guard &&
             this.cooldown <= 0 &&
             guardFacesAttacker(s.player, this.facing, this.boarPos);
-          const absorbed = blocked && s.player.stamina >= guardImpactCost(14);
+          const absorbed =
+            blocked && s.player.stamina >= guardImpactCost(14, s);
           this.store.act({
             type: 'damage',
             amount: 14,
+            hostile: true,
             blocked,
             shieldHand,
             physicalOrigin: { ...this.boarPos },

@@ -1,7 +1,7 @@
 # T014: Populate specialist shops and approved opening access
 
 - **Epic:** [E03: Trading and consumables](../epics/e03-trading-and-consumables.md)
-- **Status:** Blocked — decision/evidence
+- **Status:** Partial U007 scope — Toren approved; wider specialists remain blocked on their own decisions
 - **Requirement source:** [items-and-equipment.md](../../items-and-equipment.md#shop-roles-and-consumables)
 - **Dependencies:** [T011](t011-implement-identity-safe-equipment-trade-transactions.md), [T012](t012-build-quantity-trade-dialogs-with-stable-focus.md), [T013](t013-enable-catalog-potion-consumption.md)
 - **Decision/evidence gates:** B03; B07; C01. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
@@ -9,6 +9,11 @@
 ## Current boundary
 
 Public iron smelting/forge recipes, leatherwork, storage and maintenance already work; specialist shop stock is unfinished.
+
+On 2026-09-24 the user approved Toren's starter tools, leather and iron equipment
+as the first-pass purchase route. [The market contract](../../items-and-equipment.md#u007-equipment-market--2026-09-24)
+supersedes this ticket's scope only for Toren. It does not approve Eira, Sigrid
+or Borin schedules, additional metal access, or the broader T012 dialog work.
 
 ## Implementation scope
 

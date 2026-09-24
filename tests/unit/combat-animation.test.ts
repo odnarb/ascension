@@ -23,3 +23,16 @@ it('keeps casting direction fixed and clears transient poses on loading', () => 
   animation.start(false, false, false);
   expect(animation.pose).toEqual({ frame: 0, flipX: false });
 });
+it('keeps a committed heavy strike visible through its recovery and releases a fast knife sooner', () => {
+  const animation = new CombatAnimation();
+  animation.start(false, false, false, 0.7);
+  animation.advance(0.4);
+  expect(animation.pose?.frame).toBe(2);
+  animation.advance(0.3);
+  expect(animation.pose).toBeNull();
+  animation.start(false, false, true, 0.32);
+  animation.advance(0.319);
+  expect(animation.pose).toEqual({ frame: 3, flipX: true });
+  animation.advance(0.001);
+  expect(animation.pose).toBeNull();
+});

@@ -1,5 +1,17 @@
 # Implementation backlog
 
+**U007 continuation · September 24, 2026:** user approval now covers selectable
+mastery perks/free legacy-stone respec and Toren's starter/leather/iron equipment
+market. [Mastery](../mastery-and-builds.md) owns the former; the
+[market contract](../items-and-equipment.md#u007-equipment-market--2026-09-24)
+owns the latter. B02 is resolved. T011 delivers fixed-one equipment transactions;
+T014 is partial for Toren, with wider specialists and quantity dialogs deferred.
+T024 additionally retains selected perks and learned spells through descendants.
+Version 10 extends the existing version-9 map without repeating its relocation.
+[Mechanics quality](../mechanics-quality.md#u007-implementation-continuation)
+owns current validation and remaining whole-campaign balance work. The dated
+baseline below is retained for historical planning, not current feature discovery.
+
 **Prepared September 14, 2026 against commit `8b93c35`.** This local backlog translates settled master rules and retained subsystem requirements into **9 epics and 62 individual implementation tickets**. No GitHub issues have been created. Delivery updates below retain the original ticket IDs and source links.
 
 **Priority revision · September 24, 2026:** after approving D001–D009, the user

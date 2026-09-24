@@ -4,16 +4,20 @@
 
 ## Current checkout boundary
 
-**September 24 map continuation:** current state is **version 9**, with
-**world revision 2**, under `ascension.save.v9`; encounter checkpoints use
-`ascension.checkpoint.v9`. [Map scope and critique](map-layout.md) owns this
-bounded expansion and its evidence. The v8 delivery below is historical.
+**September 24 mechanics continuation:** current state is **version 10**, with
+**world revision 2**, under `ascension.save.v10`; encounter checkpoints use
+`ascension.checkpoint.v10`. [Mastery](mastery-and-builds.md) owns the additive
+selections, per-hand spell assignments and remaining combat-effect timers.
+The map remains 45×40; version 9's coordinates must not migrate again.
 
-Discovery checks v9 through v1 keys in descending order. Recognized local
-v8/v7/v6/v5/v2/v1 schemas receive explicit conversion; a key suffix alone does
+Discovery checks v10 through v1 keys in descending order. Recognized local
+v9/v8/v7/v6/v5/v2/v1 schemas receive explicit conversion; a key suffix alone does
 not establish support. Before activation, preserve the exact source text at
-`<source-key>.backup.world-v9`, retain the original key and validate the result.
-Current v9/world-revision-2 loads are no-ops. Unknown schemas/world revisions,
+`<source-key>.backup.mechanics-v10`, retain the original key and validate the result.
+Existing world-v9 backups remain untouched. Pre-v10 inputs receive empty perk
+selections, Ember in both spell assignments and zero timers. Current-format
+loads retain selections and assignments; explicit save/checkpoint restoration
+clears transient combat effects without rewriting the stored source. Unknown schemas/world revisions,
 invalid newest saves and backup/commit failures block activation without
 falling back to an older story. Saving also validates an existing current main
 save before overwriting it; damaged data stays intact.
@@ -28,11 +32,16 @@ positions stay unchanged; blocked positions receive safe connected destinations.
 Arena/refuge player coordinates remain local to those encounters. Necessary
 relocations are recorded once in history. Reload does not repeat them.
 
-Recognized v8/v7 checkpoints use the same exact-backup conversion on explicit
+Recognized v9/v8/v7 checkpoints use the same exact-backup conversion on explicit
 retry, subject to the living-character, journey-identity and completed-milestone
 guards described below. The mandatory life summary exposes **Save** so a failed
 write can be retried before descendant confirmation without applying upkeep twice.
 The frozen `tests/fixtures/save-v8.json` covers the pre-expansion layout.
+The frozen `tests/fixtures/save-v9.json` was generated from committed v9 code
+before this schema changed and includes positions beyond the old 30×30 bounds.
+Duplicate or under-earned perk tiers, locked spell assignments and invalid or
+excessive remaining-effect durations are rejected. Pre-v10 payloads containing
+these newer fields are rejected as unknown formats rather than silently reset.
 
 ## Previous local version 8
 
@@ -72,7 +81,7 @@ that snapshot rather than merging history.
 
 The earlier regional-only v7 release used `.backup.campaign-v7`. The v6 history
 below and recovered-format targets did not override v8 discovery or its backup
-suffix. The current v9 continuation above now supersedes this release boundary.
+suffix. The current v10 continuation above now supersedes this release boundary.
 Unverified recovered layouts are still unsupported.
 
 ## Previous local version 6

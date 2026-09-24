@@ -55,6 +55,12 @@ The [mechanics quality review](../mechanics-quality.md) records U006: the user's
 higher 9.5/10 threshold and AAA mechanics target. Its dated table separates that
 request, implementation recommendations and pending design choices.
 
+| ID                  | Date       | Origin                                  | Decision and explanation                                                                                                                                      | Status                                                                                           |
+| ------------------- | ---------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| U007                | 2026-09-24 | User request                            | Continue implementation after the five-round critique.                                                                                                        | Active continuation; does not rewrite earlier scores.                                            |
+| Q003 / mastery M001 | 2026-09-24 | Assistant recommendation; user approved | [Selectable milestone perks and free legacy-stone respec](../mastery-and-builds.md).                                                                          | Approved direction. Numerical thresholds/modifiers are separately attributed provisional tuning. |
+| Q004 / market E001  | 2026-09-24 | Assistant recommendation; user approved | [Toren sells starter tools, leather and iron gear; UID resale uses the existing quality factor](../items-and-equipment.md#u007-equipment-market--2026-09-24). | Approved first-pass scope and B02 pricing factor. Wider specialist schedules remain deferred.    |
+
 ## Existing authority and attribution limits
 
 | Reference                                                                                                    | Evidence date                                                      | Origin                                                                           | Treatment                                                                                                                                                                                                                        |

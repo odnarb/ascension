@@ -130,6 +130,37 @@ describe('regional boss telegraphs and attacks (unit, no network)', () => {
 });
 
 describe('regional boss movement and disengagement (unit, no network)', () => {
+  it('Rime halves approach and return speed while preserving committed attack timing and geometry', () => {
+    const start = newBossMotion(home);
+    const player = { x: home.x, y: home.y - 1.6 };
+    const normal = stepBoss(start, player, 0.2, clear).motion;
+    const slowed = stepBoss(start, player, 0.2, clear, 0.5).motion;
+    expect(home.y - slowed.y).toBeCloseTo((home.y - normal.y) / 2);
+    const returning: BossMotion = { ...start, x: home.x + 1, phase: 'return' };
+    const outside = { x: 15, y: 32 };
+    const normalReturn = stepBoss(returning, outside, 0.2, clear).motion;
+    const slowReturn = stepBoss(returning, outside, 0.2, clear, 0.5).motion;
+    expect(returning.x - slowReturn.x).toBeCloseTo(
+      (returning.x - normalReturn.x) / 2,
+    );
+    for (const phase of [
+      'chargeWarning',
+      'charge',
+      'sweepWarning',
+      'sweep',
+      'recover',
+    ] as const) {
+      const motion: BossMotion = {
+        ...start,
+        phase,
+        remaining: 0.4,
+        direction: { x: 0, y: -1 },
+      };
+      expect(stepBoss(motion, player, 0.2, clear, 0.5)).toEqual(
+        stepBoss(motion, player, 0.2, clear),
+      );
+    }
+  });
   it('stops a charge at a fixture without crossing it or hitting through it', () => {
     const started = step(newBossMotion(home), { x: 12.0, y: 29.2 }, 1 / 60);
     const charging = step(started.motion, { x: 12.0, y: 29.2 }, 0.8).motion;

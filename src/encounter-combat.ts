@@ -151,11 +151,17 @@ export function stepEncounter(
   enraged = false,
   encounterId?: string,
   playerVelocity: Point = { x: 0, y: 0 },
+  movementScale = 1,
 ) {
   if (!Number.isFinite(dt) || dt <= 0)
     return { motion: original, hits: 0, hitOrigins: [] as Point[] };
   const m = structuredClone(original),
     profile = encounterCombatProfile(encounterId);
+  const approachSpeed =
+    profile.approachSpeed *
+    (Number.isFinite(movementScale)
+      ? Math.max(0.01, Math.min(1, movementScale))
+      : 1);
   const count = Math.ceil(Math.min(dt, 1) * 60),
     step = Math.min(dt, 1) / count;
   let hits = 0;
@@ -189,16 +195,13 @@ export function stepEncounter(
             ? dischargeReach
             : profile.engageRange;
         if (d > engageRange + 1e-7) {
-          const travel = Math.min(
-            d - engageRange,
-            profile.approachSpeed * left,
-          );
+          const travel = Math.min(d - engageRange, approachSpeed * left);
           const next = {
             x: m.x + ((player.x - m.x) / d) * travel,
             y: m.y + ((player.y - m.y) / d) * travel,
           };
           if (inEncounterArena(next)) Object.assign(m, next);
-          const travelTime = travel / profile.approachSpeed;
+          const travelTime = travel / approachSpeed;
           m.remaining += travelTime;
           left = Math.max(0, left - travelTime);
           d = distance(m, player);

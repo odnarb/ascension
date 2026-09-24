@@ -5,9 +5,15 @@ export class CombatAnimation {
   private offset = 0;
   private flipX = false;
 
-  start(magic: boolean, back: boolean, flipX: boolean) {
+  start(
+    magic: boolean,
+    back: boolean,
+    flipX: boolean,
+    duration = magic ? 0.6 : 0.35,
+  ) {
     this.elapsed = 0;
-    this.duration = magic ? 0.6 : 0.35;
+    this.duration =
+      Number.isFinite(duration) && duration > 0 ? duration : magic ? 0.6 : 0.35;
     this.offset = (magic ? 8 : 0) + (back ? 4 : 0);
     this.flipX = flipX;
   }

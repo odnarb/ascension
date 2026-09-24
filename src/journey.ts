@@ -81,7 +81,12 @@ export const newJourney = (reputation = 15): Journey => ({
 });
 export type JourneyAction =
   | { type: 'enterEncounter'; id: string }
-  | { type: 'damageEncounter'; amount: number; magic?: boolean }
+  | {
+      type: 'damageEncounter';
+      amount: number;
+      magic?: boolean;
+      spell?: import('./player-combat').SpellId;
+    }
   | { type: 'leaveEncounter' }
   | { type: 'continueLineage'; name?: string }
   | { type: 'secureAi'; id: string }
@@ -232,7 +237,7 @@ export function journeyAction(
         !Number.isFinite(a.amount) ||
         a.amount <= 0 ||
         !inEncounterArena(s.player) ||
-        distance(s.player, fight) > 3.6
+        distance(s.player, fight) > (a.spell === 'rime' ? 3.2 : 3.6)
       )
         return fail('The encounter target is out of reach.');
       const def = encounterDefinition(fight.id)!;

@@ -15,6 +15,13 @@ new 9.5/10 threshold. [Combat rules](combat.md) document its provisional resourc
 defense, evasion and encounter refinements. Numbered files in `reviews/` are
 evidence records; subsystem documents continue to own current rules.
 
+**September 24 approved mechanics continuation:** [mastery and build choices](mastery-and-builds.md)
+records user approval of selectable perks and free legacy-stone respec. The
+[equipment market](items-and-equipment.md#u007-equipment-market--2026-09-24)
+records the approved Toren stock and price-quality factor. Combat owns weapon
+families, Ward and Rime; save version 10 adds these mechanics while retaining
+world revision 2. The earlier review's scores remain historical.
+
 **September 24 approved campaign direction:** the [decision register](decisions/README.md)
 records dated approvals and proposal origins. Its [campaign explanations](decisions/campaign-progression.md)
 settle four ages, the first regional/age bosses, continuity direction and finite
@@ -72,6 +79,7 @@ creating numbered passes, a second design source, or an archive of old docs.
 | [World and regions](world-and-regions.md)                   | Geography, settlements, routes and expansion proposals.                                                 |
 | [World interactions](world-interactions.md)                 | Controls, gathering, construction, hunting, NPC behavior and feedback.                                  |
 | [Items and equipment](items-and-equipment.md)               | Inventory, equipment, quality, condition, crafting, storage and trade.                                  |
+| [Mastery and build choices](mastery-and-builds.md)          | Six skill tracks, selectable perks, vital growth, respec and their dated approvals.                     |
 | [Item catalog](item-catalog.md)                             | Provisional item statistics and creation/processing recipes.                                            |
 | [Time and calendar](time-and-calendar.md)                   | Calendar/action clocks, sleep, aging and skip constraints.                                              |
 | [Terrain rendering](terrain-rendering.md)                   | Chunking, height, navigation, grounding and local simulation.                                           |

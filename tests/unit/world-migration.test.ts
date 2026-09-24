@@ -39,7 +39,7 @@ describe('expanded world migration (unit; no network)', () => {
     const legacy = structuredClone(v8);
     legacy.campaign.regionalBoss.hp = 71;
     const s = parseSave(JSON.stringify(legacy));
-    expect(s.version).toBe(9);
+    expect(s.version).toBe(10);
     expect(s.worldRevision).toBe(2);
     for (const key of [
       'inventory',
@@ -236,10 +236,10 @@ describe('expanded world migration (unit; no network)', () => {
     const store = new GameStore();
     expect(store.load()).toBe(true);
     expect(setItem.mock.calls.map(([key]) => key)).toEqual([
-      'ascension.save.v8.backup.world-v9',
+      'ascension.save.v8.backup.mechanics-v10',
       SAVE_KEY,
     ]);
-    expect(data.get('ascension.save.v8.backup.world-v9')).toBe(raw);
+    expect(data.get('ascension.save.v8.backup.mechanics-v10')).toBe(raw);
     expect(data.get('ascension.save.v8')).toBe(raw);
     setItem.mockClear();
     expect(store.load()).toBe(true);
@@ -252,7 +252,7 @@ describe('expanded world migration (unit; no network)', () => {
       const { data, setItem } = storage({
         'ascension.save.v8': raw,
         ...(conflict
-          ? { 'ascension.save.v8.backup.world-v9': 'another original' }
+          ? { 'ascension.save.v8.backup.mechanics-v10': 'another original' }
           : {}),
       });
       if (!conflict)
@@ -274,7 +274,7 @@ describe('expanded world migration (unit; no network)', () => {
     const store = new GameStore();
     store.state = parseSave(raw);
     expect(store.loadCheckpoint()).toBe(true);
-    expect(data.get('ascension.checkpoint.v8.backup.world-v9')).toBe(raw);
+    expect(data.get('ascension.checkpoint.v8.backup.mechanics-v10')).toBe(raw);
     expect(data.get('ascension.checkpoint.v8')).toBe(raw);
     expect(JSON.parse(data.get(CHECKPOINT_KEY)!).worldRevision).toBe(2);
   });

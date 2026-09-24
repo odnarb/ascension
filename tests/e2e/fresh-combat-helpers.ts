@@ -1,9 +1,14 @@
 import { expect, type Page } from '@playwright/test';
 import { aimAt, readState } from './gameplay-helpers';
+import { attackProfile } from '../../src/player-combat';
 
 // Observation-guided test player: no state writes, time acceleration, or rewards.
 // This proves earned equipment can win with correct responses, not human balance.
-export async function fightWithEarnedGear(page: Page, regional: boolean) {
+export async function fightWithEarnedGear(
+  page: Page,
+  regional: boolean,
+  options: { magicOnly?: boolean } = {},
+) {
   const deadline = Date.now() + 180000;
   while (Date.now() < deadline) {
     const s = await readState(page);
@@ -12,99 +17,125 @@ export async function fightWithEarnedGear(page: Page, regional: boolean) {
     );
     const boss = regional ? s.campaign.regionalBoss : s.journey.encounter;
     if (!boss || boss.hp <= 0) return;
-    const decision = await page.evaluate(async (regional) => {
-      const entry = (
-        document.querySelector(
-          'script[src*="/src/main.ts"]',
-        ) as HTMLScriptElement
-      ).src;
-      const combatUrl = new URL('./encounter-combat.ts', entry).href;
-      const regionalUrl = new URL('./regional-boss.ts', entry).href;
-      const equipmentUrl = new URL('./equipment.ts', entry).href;
-      const { game } = await import(/* @vite-ignore */ entry);
-      const { encounterAttackGeometry, attackContains } = await import(
-        /* @vite-ignore */ combatUrl
-      );
-      const { bossAttackGeometry } = await import(
-        /* @vite-ignore */ regionalUrl
-      );
-      const { carrySpeed } = await import(/* @vite-ignore */ equipmentUrl);
-      const scene = game.scene.getScene(regional ? 'world' : 'campaign');
-      const s = scene.store.state,
-        p = s.player;
-      const enemy = regional ? s.campaign.regionalBoss : s.journey.encounter;
-      if (!enemy) return { keys: [] as string[], evade: false, cooldown: 1 };
-      const motion = regional ? scene.bossMotion : scene.motion;
-      const shape = regional
-        ? bossAttackGeometry(
-            motion,
-            (x: number, y: number) => !scene.blockedAt(x, y),
-          )
-        : encounterAttackGeometry(motion, enemy.id);
-      const inDanger = (q: { x: number; y: number }) =>
-        !!shape && attackContains({ ...shape, radius: shape.radius + 0.2 }, q);
-      const clear = (q: { x: number; y: number }) =>
-        regional
-          ? q.x > 10.2 &&
-            q.x < 13.8 &&
-            q.y > 29.1 &&
-            q.y < 32.9 &&
-            !scene.blockedAt(q.x, q.y)
-          : q.x > 10.2 && q.x < 19.8 && q.y > 10.2 && q.y < 19.8;
-      const distance = (q: { x: number; y: number }) =>
-        Math.hypot(q.x - enemy.x, q.y - enemy.y);
-      const threatened = inDanger(p);
-      const desiredRange =
-        p.mana < 15 && motion.phase === 'recover' ? 1.15 : 2.5;
-      if (!threatened && Math.abs(distance(p) - desiredRange) < 0.35)
-        return { keys: [] as string[], evade: false, cooldown: scene.cooldown };
-      const speed = 145 * carrySpeed(s);
-      const keys = [
-        ['d'],
-        ['d', 's'],
-        ['s'],
-        ['a', 's'],
-        ['a'],
-        ['a', 'w'],
-        ['w'],
-        ['d', 'w'],
-      ];
-      const options = keys
-        .map((keys, i) => {
-          const sx = Math.cos((i * Math.PI) / 4) * speed * 0.18;
-          const sy = Math.sin((i * Math.PI) / 4) * speed * 0.18;
-          const q = { x: p.x + sx / 80 + sy / 40, y: p.y + sy / 40 - sx / 80 };
+    const decision = await page.evaluate(
+      async ({ regional, magicOnly }) => {
+        const entry = (
+          document.querySelector(
+            'script[src*="/src/main.ts"]',
+          ) as HTMLScriptElement
+        ).src;
+        const combatUrl = new URL('./encounter-combat.ts', entry).href;
+        const regionalUrl = new URL('./regional-boss.ts', entry).href;
+        const equipmentUrl = new URL('./equipment.ts', entry).href;
+        const playerCombatUrl = new URL('./player-combat.ts', entry).href;
+        const { game } = await import(/* @vite-ignore */ entry);
+        const { encounterAttackGeometry, attackContains } = await import(
+          /* @vite-ignore */ combatUrl
+        );
+        const { bossAttackGeometry } = await import(
+          /* @vite-ignore */ regionalUrl
+        );
+        const { carrySpeed } = await import(/* @vite-ignore */ equipmentUrl);
+        const { attackProfile } = await import(
+          /* @vite-ignore */ playerCombatUrl
+        );
+        const scene = game.scene.getScene(regional ? 'world' : 'campaign');
+        const s = scene.store.state,
+          p = s.player;
+        const enemy = regional ? s.campaign.regionalBoss : s.journey.encounter;
+        if (!enemy) return { keys: [] as string[], evade: false, cooldown: 1 };
+        const motion = regional ? scene.bossMotion : scene.motion;
+        const shape = regional
+          ? bossAttackGeometry(
+              motion,
+              (x: number, y: number) => !scene.blockedAt(x, y),
+            )
+          : encounterAttackGeometry(motion, enemy.id);
+        const inDanger = (q: { x: number; y: number }) =>
+          !!shape &&
+          attackContains({ ...shape, radius: shape.radius + 0.2 }, q);
+        const clear = (q: { x: number; y: number }) =>
+          regional
+            ? q.x > 10.2 &&
+              q.x < 13.8 &&
+              q.y > 29.1 &&
+              q.y < 32.9 &&
+              !scene.blockedAt(q.x, q.y)
+            : q.x > 10.2 && q.x < 19.8 && q.y > 10.2 && q.y < 19.8;
+        const distance = (q: { x: number; y: number }) =>
+          Math.hypot(q.x - enemy.x, q.y - enemy.y);
+        const threatened = inDanger(p);
+        const physical = attackProfile(s, 'rightHand');
+        const spell = attackProfile(s, 'leftHand');
+        const desiredRange =
+          !magicOnly && p.mana < spell.cost && motion.phase === 'recover'
+            ? Math.max(0.5, physical.range - 0.25)
+            : Math.max(0.5, spell.range - 1.1);
+        if (!threatened && Math.abs(distance(p) - desiredRange) < 0.35)
           return {
-            keys,
-            q,
-            score:
-              (inDanger(q) ? 100 : 0) + Math.abs(distance(q) - desiredRange),
+            keys: [] as string[],
+            evade: false,
+            cooldown: scene.cooldown,
           };
-        })
-        .filter((o) => clear(o.q))
-        .sort((a, b) => a.score - b.score);
-      return {
-        keys: options[0]?.keys ?? [],
-        evade:
-          threatened &&
-          motion.remaining < 0.3 &&
-          String(motion.phase).endsWith('Warning'),
-        cooldown: scene.cooldown,
-      };
-    }, regional);
+        const speed = 145 * carrySpeed(s);
+        const keys = [
+          ['d'],
+          ['d', 's'],
+          ['s'],
+          ['a', 's'],
+          ['a'],
+          ['a', 'w'],
+          ['w'],
+          ['d', 'w'],
+        ];
+        const options = keys
+          .map((keys, i) => {
+            const sx = Math.cos((i * Math.PI) / 4) * speed * 0.18;
+            const sy = Math.sin((i * Math.PI) / 4) * speed * 0.18;
+            const q = {
+              x: p.x + sx / 80 + sy / 40,
+              y: p.y + sy / 40 - sx / 80,
+            };
+            return {
+              keys,
+              q,
+              score:
+                (inDanger(q) ? 100 : 0) + Math.abs(distance(q) - desiredRange),
+            };
+          })
+          .filter((o) => clear(o.q))
+          .sort((a, b) => a.score - b.score);
+        return {
+          keys: options[0]?.keys ?? [],
+          evade:
+            threatened &&
+            motion.remaining < 0.3 &&
+            String(motion.phase).endsWith('Warning'),
+          cooldown: scene.cooldown,
+        };
+      },
+      { regional, magicOnly: options.magicOnly ?? false },
+    );
     if (decision.evade && s.player.stamina >= 15)
       await page.keyboard.press('Space');
     for (const key of decision.keys) await page.keyboard.down(key);
     const distance = Math.hypot(boss.x - s.player.x, boss.y - s.player.y);
-    if (decision.cooldown <= 0 && distance < 3.5 && s.player.mana >= 15) {
+    const spell = attackProfile(s, 'leftHand');
+    const physical = attackProfile(s, 'rightHand');
+    if (
+      decision.cooldown <= 0 &&
+      distance < spell.range - 0.1 &&
+      s.player.mana >= spell.cost
+    ) {
       await aimAt(page, boss);
       await page.mouse.down({ button: 'left' });
       await page.waitForTimeout(30);
       await page.mouse.up({ button: 'left' });
     } else if (
+      !options.magicOnly &&
       decision.cooldown <= 0 &&
-      distance < 1.4 &&
-      s.player.stamina >= 12
+      distance < physical.range - 0.1 &&
+      s.player.stamina >= physical.cost
     ) {
       await aimAt(page, boss);
       await page.mouse.down({ button: 'right' });

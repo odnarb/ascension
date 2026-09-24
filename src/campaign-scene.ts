@@ -24,6 +24,9 @@ import {
   JUMP,
   jumpEvades,
   spendAttack,
+  spellUnlocked,
+  SPELLS,
+  tickCombatEffects,
   tickCombatVitals,
 } from './player-combat';
 import { iso, uniso, distance } from './world';
@@ -283,9 +286,32 @@ export class CampaignScene extends Phaser.Scene {
   private attack(hand: 'leftHand' | 'rightHand') {
     const s = this.store.state,
       f = s.journey.encounter;
-    if (!f || this.cooldown > 0) return;
+    if (this.cooldown > 0) return;
     const profile = attackProfile(s, hand);
     const { magic, damage } = profile;
+    if (profile.spell === 'ward') {
+      const unavailable =
+        s.combatEffects.ward > 0 ||
+        !spellUnlocked(s, 'ward') ||
+        s.player.mana < profile.cost;
+      if (unavailable && this.time.now < this.resourceFeedbackUntil) return;
+      const result = this.store.act({ type: 'castWard', hand });
+      if (result.ok) {
+        this.cooldown = profile.cooldown;
+        this.impactFeedback('Ward ready', true);
+      } else this.resourceFeedbackUntil = this.time.now + 1200;
+      return;
+    }
+    if (!f) return;
+    if (profile.spell && !spellUnlocked(s, profile.spell)) {
+      if (this.time.now >= this.resourceFeedbackUntil) {
+        this.ui.toast(
+          `${SPELLS[profile.spell].name} requires ${SPELLS[profile.spell].requiredXp} magic XP.`,
+        );
+        this.resourceFeedbackUntil = this.time.now + 1200;
+      }
+      return;
+    }
     if (s.player[profile.vital] < profile.cost) {
       if (this.time.now >= this.resourceFeedbackUntil) {
         this.ui.toast(
@@ -311,17 +337,18 @@ export class CampaignScene extends Phaser.Scene {
       this.facing.y,
       false,
     );
-    this.combat.start(magic, pose.frame >= 8, pose.flipX);
+    this.combat.start(magic, pose.frame >= 8, pose.flipX, profile.cooldown);
     if (!spendAttack(s, profile)) return;
     this.cooldown = profile.cooldown;
     if (
       distance(s.player, f) < profile.range &&
-      attackFacesTarget(s.player, this.facing, f, magic)
+      attackFacesTarget(s.player, this.facing, f, profile)
     ) {
       const result = this.store.act({
         type: 'damageEncounter',
         amount: damage,
         magic,
+        spell: profile.spell,
       });
       if (result.ok && !result.state.journey.encounter) {
         const saved = this.store.save();
@@ -348,6 +375,7 @@ export class CampaignScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05);
     const s = this.store.state,
       j = s.journey;
+    tickCombatEffects(s, dt);
     if ((j.encounter?.id ?? '') !== this.encounterId) this.sync();
     if (this.take('escape')) {
       this.ui.menu();
@@ -450,6 +478,7 @@ export class CampaignScene extends Phaser.Scene {
           x: (current.player.x - previousPosition.x) / dt,
           y: (current.player.y - previousPosition.y) / dt,
         },
+        current.combatEffects.encounterSlow > 0 ? 0.5 : 1,
       );
       this.motion = next.motion;
       Object.assign(f, { x: next.motion.x, y: next.motion.y });
@@ -461,10 +490,12 @@ export class CampaignScene extends Phaser.Scene {
             this.cooldown <= 0 &&
             guardFacesAttacker(before.player, this.facing, origin);
           const absorbed =
-            blocked && before.player.stamina >= guardImpactCost(def.damage);
+            blocked &&
+            before.player.stamina >= guardImpactCost(def.damage, before);
           const result = this.store.act({
             type: 'damage',
             amount: def.damage,
+            hostile: true,
             blocked,
             shieldHand: shield,
           });

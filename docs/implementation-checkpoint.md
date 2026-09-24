@@ -1,3 +1,29 @@
+# Mechanics continuation · 2026-09-24
+
+U007 resumes after commit `e1acb04`. The user approved selectable mastery perks
+and free legacy-stone respec, plus Toren’s starter/leather/iron equipment market.
+[Mastery and builds](mastery-and-builds.md), [combat](combat.md) and the
+[market contract](items-and-equipment.md#u007-equipment-market--2026-09-24) own
+the implemented rules and distinguish approved direction from provisional numbers.
+Save version 10 retains world revision 2 and preserves existing map coordinates.
+Current verification and the independent follow-up are recorded in
+[mechanics quality](mechanics-quality.md#u007-implementation-continuation).
+
+The candidate passes 235 unit tests and all 82 distinct large browser cases
+across the full regression and a 22-case affected-suite rerun. Typecheck, lint
+and the production build pass. The verification ledger records both initial
+browser failures and their corrections. Whole-campaign build/economy balance
+and unassisted human testing remain open; this is not a finished AAA-quality
+claim.
+
+The [final independent follow-up](reviews/mechanics-continuation-review.md#final-stable-rubric-score)
+scores U007 **8.4/10**, with map arrangement **8.8/10**. C01–C05 are resolved;
+C06's balance/playtesting work remains open. The five historical U006 scores
+below remain unchanged.
+
+The sections below are historical checkpoints; their former pending approvals
+and version-9 boundary are superseded by U007, not erased.
+
 # Mechanics review completed · 2026-09-24
 
 U006's independent review finished all five rounds: **5.9 → 6.6 → 7.0 → 7.2 →

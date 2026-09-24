@@ -1,8 +1,8 @@
 import { ITEM_DEFS, RESOURCES, SLOTS, type Resource } from './items';
 import { validEquipmentState, type EquipmentInstance } from './equipment';
-import type { State } from './model';
+import { maxStamina, type State } from './model';
 import { distance } from './world';
-import { campaignStaminaMax } from './campaign';
+import { perkBonus } from './mastery';
 
 export type HouseStorage = {
   inventory: Record<Resource, number>;
@@ -43,10 +43,13 @@ export function possessionAction(s: State, action: PossessionAction) {
         ok: false,
         message: 'You have none of that food in your satchel.',
       };
-    const maxStamina = campaignStaminaMax(s.campaign);
-    if (s.player.stamina >= maxStamina)
+    const capacity = maxStamina(s);
+    if (s.player.stamina >= capacity)
       return { ok: false, message: 'Stamina is already full.' };
-    const restored = Math.min(15, maxStamina - s.player.stamina);
+    const restored = Math.min(
+      15 + perkBonus(s, 'foodBonus'),
+      capacity - s.player.stamina,
+    );
     s.inventory[action.item]--;
     s.player.stamina += restored;
     return {

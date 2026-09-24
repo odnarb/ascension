@@ -12,6 +12,13 @@ Do not revise the master as a side effect of equipment, terrain, animation, or s
 
 ## Current checkout status
 
+**September 24 U007 continuation:** [mastery](mastery-and-builds.md), tactical
+spell/weapon profiles and the approved Toren equipment market extend the playable
+POC. The current save schema is version 10/world revision 2. Approved directions,
+provisional numbers and validation evidence are linked from
+[mechanics quality](mechanics-quality.md#u007-implementation-continuation).
+The older version-9 boundary below describes the map's original delivery.
+
 **September 24 map continuation:** the home map is 45×40 tiles with connected
 village, gathering and campaign routes. Save version 9/world revision 2 migrates
 supported older local layouts while preserving holdings and progress. See

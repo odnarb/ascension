@@ -12,9 +12,9 @@ Workbench/grindstone actions validate proximity, materials, full repair, quality
 
 Existing resource identifiers are preserved. Legacy rough-stone/shield/axe hand representations migrate to unique equipment, with exact save backups; see [save compatibility](save-compatibility.md). Spells remain separate hand modes, suspending a readied physical item's contribution until switched back. The September 24 campaign POC now retains possessions and mastery through boss-driven descendants and applies the documented provisional upkeep once. Death-driven prototype succession is disabled.
 
-Cottage storage and food consumption are now implemented. Use E near a player-built cottage to transfer resource quantities or individual equipment; deposited equipment is unequipped, keeps its identity/quality/condition, and no longer contributes carried weight. Withdrawn equipment returns to the satchel. Grain, berries, and meat each restore up to 15 stamina from inventory; full stamina rejects consumption without spending food.
+Cottage storage and food consumption are now implemented. Use E near a player-built cottage to transfer resource quantities or individual equipment; deposited equipment is unequipped, keeps its identity/quality/condition, and no longer contributes carried weight. Withdrawn equipment returns to the satchel. Grain, berries, and meat each restore up to 15 stamina from inventory (20 with Hearthkeeper); full stamina rejects consumption without spending food.
 
-The September 24 continuation adds potion consumption and the campaign POC. Equipment trading and final recipe/shop access remain unfinished. Construction still uses instant placement; active-construction stages remain future work. The following sections describe the broader intended subsystem, not a claim that every feature is delivered.
+The September 24 continuation adds potion consumption, the campaign POC and U007’s approved Toren equipment market. Wider specialist shops and final recipe access remain unfinished. Construction still uses instant placement; active-construction stages remain future work. The following sections describe the broader intended subsystem, not a claim that every feature is delivered.
 
 ## Role in progression
 
@@ -93,6 +93,8 @@ Equipped shields contribute armor. Active guarding also reduces boar damage; its
 | Successful shield block           | 0.8 on the shield.                     |
 | Completed matching-tool gathering | 1 on the used tool.                    |
 
+These are base wear costs; [selected mastery perks](mastery-and-builds.md) can reduce the relevant wear without changing repair materials.
+
 At zero condition, gear is **Broken** but stays equipped, identifiable, repairable, and included in weight and salvage value. It supplies no armor, shield block, or tool-speed bonus. Weapon actions fall back to unarmed damage, documented as 4 before character bonuses. Repair restores the same item in its slot. Automatic unequipping is an unaccepted alternative, not the default.
 
 ## Repair and improvement
@@ -115,7 +117,7 @@ Improvement costs `current quality index + 1` appropriate materials and requires
 | Arcane table      | Enchanting; future implementation.                                                                       |
 | Alchemy table/lab | Potion crafting; future implementation.                                                                  |
 
-Stations are public. Personal stations remain future work. The forge is a round fire pit with bellows and anvil; sleeping uses a separate public bedroll. Accessible handcrafting must permit the first basic weapon without requiring a hide that the weapon is needed to obtain.
+Stations are public. A buildable family forge is also available; additional personal station types remain future work. The forge is a round fire pit with bellows and anvil; sleeping uses a separate public bedroll. Accessible handcrafting must permit the first basic weapon without requiring a hide that the weapon is needed to obtain.
 
 Crafting/processing completes per click, consumes ingredients, and has no fuel or processing-time simulation. Tanning and smelting require no crafting skill and grant no crafting XP. Other supplied creation recipes grant 5 crafting XP and have no creation-skill threshold. Improvement is skill-gated. Batch processing, fuel, and processing times remain open.
 
@@ -140,11 +142,11 @@ Documented equipment valuation is:
 max(1, round(base_value × quality_multiplier × (0.3 + 0.7 × condition / 100)))
 ```
 
-The price rule names a quality multiplier without separately spelling out its price-specific definition. Verify that multiplier in the repository before rebalancing; do not assume new coefficients. The damage/armor quality factor is specified above.
+B02 was resolved by the user on 2026-09-24: equipment prices use `quality_multiplier = 1 + 0.2 × quality index`. This reuses the existing stat factor as explicitly approved for pricing; the separate price-condition factor remains as written. See E002 below.
 
 Toren purchases from the player at 60% of item value, or 75% for Halflings, rounded down with a one-coin minimum. Stock purchase prices are 125% of value, rounded up. Positive trust is required. All carried materials and equipment may be sold. Other shops share village trust and proximity requirements; their full price schedules are not independently specified here.
 
-Buying/selling opens a quantity popup with exact coin total. Buy defaults to one and is limited by affordability; sell defaults to the maximum held, up to 10,000 per transaction. Unique equipment sells one piece at a time, clearing an assigned slot when necessary. Cancel, Escape, or backdrop click closes without a transaction.
+The broader intended trading system opens a quantity popup with exact coin total. U007 currently implements fixed-one equipment confirmation and retains existing resource bundles; general quantity dialogs remain T012. In that broader scope, buy defaults to one and is limited by affordability; sell defaults to the maximum held, up to 10,000 per transaction. Unique equipment sells one piece at a time, clearing an assigned slot when necessary. Cancel, Escape, or backdrop click closes without a transaction.
 
 Inventory/trade dialogs have a fixed viewport height. Trade panes scroll independently and retain focus/scroll through transactions. Transaction rows should not jump while the dialog is open; the supplied descriptions differ on whether exhausted player-sale rows remain disabled or disappear. Resolve that display detail in [open decisions](open-decisions.md); do not alter item counts to suit the view.
 
@@ -160,3 +162,33 @@ separate.
 Herbal potions weigh 0.5 lb. Healing restores up to 35 HP and mana restores up to 35 mana without exceeding the respective maximum. Base values are 12 and 14 coin; documented purchase prices are 15 and 18. Consumption at the respective full stat is rejected without spending the potion. Alchemy crafting remains future work.
 
 One grain, berries, or meat restores 15 stamina in the documented prototype. Safe sleep restores all vitals. These are current consumable rules, not a complete future food or alchemy system.
+
+## U007 equipment market — 2026-09-24
+
+| ID   | Date       | Origin                                  | Decision                                                                                                                                                                                    | Status                                                                                                 |
+| ---- | ---------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| E001 | 2026-09-24 | Assistant recommendation; user approved | Toren stocks starter tools/weapons/shield, leather armor and iron gear; purchases and UID-based resale use the documented margins.                                                          | Approved first-pass scope.                                                                             |
+| E002 | 2026-09-24 | Assistant recommendation; user approved | Adopt `1 + 0.2 × quality index` as the equipment price multiplier.                                                                                                                          | Resolves B02 for this implementation. This factor previously existed for stats, not equipment pricing. |
+| E003 | 2026-09-24 | Assistant implementation tuning         | Opening equipment catalog has unlimited replenishment; unavailable catalog entries cannot be purchased. Each equipment transaction transfers exactly one UID and grants one trade practice. | Provisional; no finite-stock counter or restock fiction.                                               |
+| E004 | 2026-09-24 | Assistant implementation tuning         | Retain current resource-bundle offers and consumable prices. Add equipment trade separately; do not mix in new per-unit material sale prices.                                               | Prevents accidental arbitrage between old and new quantity systems.                                    |
+
+Equipment value uses the existing symbolic condition formula with E002's now
+approved factor. Purchases are Basic/100%; 125% buy, 60% sell (75% Halfling),
+existing rounding/minimums, and [selected mastery](mastery-and-builds.md) apply.
+Buying then immediately reselling must always lose coin. Trust must be positive,
+the player must be at Toren within 1.7 tiles, alive, at home and outside a life
+summary. The reducer rechecks the quote, item identity and funds before mutation.
+
+Resale accepts any known carried equipment UID, including old metal heirlooms,
+broken gear and equipped items. It removes exactly that piece and clears all of
+its slot references. Stored, missing and duplicate sales fail without mutation.
+Equipment purchases use the existing monotonically increasing UID allocator;
+container-count and numeric limits still apply. No new creation-XP gate is added.
+
+The equipment confirmation dialog shows the specific piece, condition, quality
+and exact total. Quantity is one because each item has its own identity. Cancel,
+Escape and backdrop exit without a transaction. Quote confirmation reruns model
+validation, and the market retains useful focus/scroll after a completed trade.
+T011 is the equipment transaction owner; T014's wider specialist rollout remains
+separate. This scope does not claim general material quantity dialogs, specialist
+price schedules, finite inventories or their unrelated evidence gates are done.

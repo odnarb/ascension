@@ -81,6 +81,9 @@ describe('expanded overworld', () => {
     old.monster.x = 22;
     old.monster.y = 18;
     delete old.worldRevision;
+    delete old.mastery;
+    delete old.spellAssignments;
+    delete old.combatEffects;
     delete old.campaign;
     delete old.journey;
     delete old.storage;
