@@ -1,5 +1,10 @@
 /** Local encounter simulation; rendering, health and campaign rewards live elsewhere. */
 import { WOODLAND_ARENA } from './world';
+import {
+  attackContains,
+  attackPathEnd,
+  type AttackGeometry,
+} from './encounter-combat';
 export type BossPoint = { x: number; y: number };
 export type BossPhase =
   | 'idle'
@@ -19,6 +24,52 @@ export type BossMotion = BossPoint & {
 };
 
 export const BOSS_ARENA = WOODLAND_ARENA;
+export const REGIONAL_ATTACKS = {
+  charge: {
+    speed: 4.5,
+    duration: 0.9,
+    radius: 0.55,
+    warning: 0.8,
+    recovery: 1.1,
+    damage: 22,
+  },
+  sweep: {
+    duration: 0.18,
+    radius: 1.3,
+    warning: 0.65,
+    recovery: 0.9,
+    damage: 16,
+  },
+} as const;
+
+export function bossAttackGeometry(
+  motion: BossMotion,
+  canOccupy?: (x: number, y: number) => boolean,
+): AttackGeometry | null {
+  if (motion.phase === 'chargeWarning' || motion.phase === 'charge')
+    return {
+      kind: 'capsule',
+      start: { x: motion.x, y: motion.y },
+      end: attackPathEnd(
+        motion,
+        motion.direction,
+        REGIONAL_ATTACKS.charge.speed *
+          (motion.phase === 'chargeWarning'
+            ? REGIONAL_ATTACKS.charge.duration
+            : motion.remaining),
+        BOSS_ARENA,
+        canOccupy,
+      ),
+      radius: REGIONAL_ATTACKS.charge.radius,
+    };
+  if (motion.phase === 'sweepWarning' || motion.phase === 'sweep')
+    return {
+      kind: 'circle',
+      center: { x: motion.x, y: motion.y },
+      radius: REGIONAL_ATTACKS.sweep.radius,
+    };
+  return null;
+}
 
 export function bossInArena(point: BossPoint) {
   return (
@@ -89,28 +140,12 @@ function moveToward(
   }
 }
 
-/** Distance from a point to this frame's charge segment, so fast motion cannot skip a hit. */
-function segmentDistance(point: BossPoint, start: BossPoint, end: BossPoint) {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const lengthSquared = dx * dx + dy * dy;
-  const t = lengthSquared
-    ? Math.max(
-        0,
-        Math.min(
-          1,
-          ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared,
-        ),
-      )
-    : 0;
-  return distance(point, { x: start.x + t * dx, y: start.y + t * dy });
-}
-
 function advance(
   motion: BossMotion,
   player: BossPoint,
   dt: number,
   canOccupy: CanOccupy,
+  hitOrigins: BossPoint[],
 ) {
   if (!bossInArena(player) && motion.phase !== 'return') {
     setPhase(motion, 'return');
@@ -128,10 +163,10 @@ function advance(
     const d = distance(motion, player);
     if (d <= 1.1) {
       aim(motion, player);
-      setPhase(motion, 'sweepWarning', 0.65);
+      setPhase(motion, 'sweepWarning', REGIONAL_ATTACKS.sweep.warning);
     } else if (d >= 2) {
       aim(motion, player);
-      setPhase(motion, 'chargeWarning', 0.8);
+      setPhase(motion, 'chargeWarning', REGIONAL_ATTACKS.charge.warning);
     } else {
       setPhase(motion, 'approach');
       moveToward(motion, player, 1, dt, canOccupy);
@@ -143,25 +178,55 @@ function advance(
   if (motion.phase === 'charge') {
     const start = { x: motion.x, y: motion.y };
     const travelTime = Math.min(dt, motion.remaining);
-    const next = {
-      x: motion.x + motion.direction.x * 4.5 * travelTime,
-      y: motion.y + motion.direction.y * 4.5 * travelTime,
-    };
-    if (canMoveTo(next, canOccupy)) {
-      motion.x = next.x;
-      motion.y = next.y;
-    } else {
-      setPhase(motion, 'recover', 1.1);
-      return 0;
-    }
-    if (!motion.attackHit && segmentDistance(player, start, next) <= 0.55) {
-      damage = 22;
+    const next = attackPathEnd(
+      start,
+      motion.direction,
+      REGIONAL_ATTACKS.charge.speed * travelTime,
+      BOSS_ARENA,
+      canOccupy,
+    );
+    Object.assign(motion, next);
+    if (
+      !motion.attackHit &&
+      attackContains(
+        {
+          kind: 'capsule',
+          start,
+          end: next,
+          radius: REGIONAL_ATTACKS.charge.radius,
+        },
+        player,
+      )
+    ) {
+      damage = REGIONAL_ATTACKS.charge.damage;
       motion.attackHit = true;
+      hitOrigins.push({
+        x: player.x - motion.direction.x,
+        y: player.y - motion.direction.y,
+      });
+    }
+    if (
+      distance(start, next) + 1e-8 <
+      REGIONAL_ATTACKS.charge.speed * travelTime
+    ) {
+      setPhase(motion, 'recover', REGIONAL_ATTACKS.charge.recovery);
+      return damage;
     }
   } else if (motion.phase === 'sweep') {
-    if (!motion.attackHit && distance(motion, player) <= 1.3) {
-      damage = 16;
+    if (
+      !motion.attackHit &&
+      attackContains(
+        {
+          kind: 'circle',
+          center: motion,
+          radius: REGIONAL_ATTACKS.sweep.radius,
+        },
+        player,
+      )
+    ) {
+      damage = REGIONAL_ATTACKS.sweep.damage;
       motion.attackHit = true;
+      hitOrigins.push({ x: motion.x, y: motion.y });
     }
   }
 
@@ -169,16 +234,16 @@ function advance(
   if (motion.remaining <= 0.000001) {
     switch (motion.phase) {
       case 'chargeWarning':
-        setPhase(motion, 'charge', 0.9);
+        setPhase(motion, 'charge', REGIONAL_ATTACKS.charge.duration);
         break;
       case 'sweepWarning':
-        setPhase(motion, 'sweep', 0.18);
+        setPhase(motion, 'sweep', REGIONAL_ATTACKS.sweep.duration);
         break;
       case 'charge':
-        setPhase(motion, 'recover', 1.1);
+        setPhase(motion, 'recover', REGIONAL_ATTACKS.charge.recovery);
         break;
       case 'sweep':
-        setPhase(motion, 'recover', 0.9);
+        setPhase(motion, 'recover', REGIONAL_ATTACKS.sweep.recovery);
         break;
       case 'recover':
         setPhase(motion, 'idle');
@@ -198,18 +263,21 @@ export function stepBoss(
   player: BossPoint,
   dt: number,
   canOccupy: CanOccupy,
-): { motion: BossMotion; damage: number } {
-  if (!Number.isFinite(dt) || dt <= 0) return { motion, damage: 0 };
+): { motion: BossMotion; damage: number; hitOrigins: BossPoint[] } {
+  if (!Number.isFinite(dt) || dt <= 0)
+    return { motion, damage: 0, hitOrigins: [] };
   const next: BossMotion = {
     ...motion,
     home: { ...motion.home },
     direction: { ...motion.direction },
   };
-  const steps = Math.ceil(dt * 60);
-  const stepTime = dt / steps;
+  const elapsed = Math.min(dt, 1);
+  const steps = Math.ceil(elapsed * 60);
+  const stepTime = elapsed / steps;
   let damage = 0;
+  const hitOrigins: BossPoint[] = [];
   for (let i = 0; i < steps; i++) {
-    damage += advance(next, player, stepTime, canOccupy);
+    damage += advance(next, player, stepTime, canOccupy, hitOrigins);
   }
-  return { motion: next, damage };
+  return { motion: next, damage, hitOrigins };
 }

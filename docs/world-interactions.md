@@ -44,9 +44,16 @@ Resource recovery is documented at 20 simulation seconds. Chopping, mining, plan
 
 ## Active construction and crops
 
+**Current implementation:** placement immediately creates a completed cottage,
+field or forge and spends its materials once. A field then uses the implemented
+25-second harvest cycle. There are no reserved construction sites or resumable
+building-work timers in this checkout. The retained active-work requirements
+below remain [T007](backlog/tickets/t007-persist-reserved-construction-sites-and-active-progress.md)
+and stage artwork remains [T008](backlog/tickets/t008-show-construction-and-crop-stages.md).
+
 For now, the player may place their cottage anywhere that passes the normal clear-ground and playable-boundary checks. No land purchase or designated homestead plot is required.
 
-A field requires 15 seconds of active work; a cottage requires 90. Materials are reserved once when the site is created. The player must stay within two world tiles and actively work. Interruptions preserve construction progress, and E resumes unfinished work. No refund/demolition flow is established.
+**Retained future requirement:** a field requires 15 seconds of active work; a cottage requires 90. Materials are reserved once when the site is created. The player must stay within two world tiles and actively work. Interruptions preserve construction progress, and E resumes unfinished work. No refund/demolition flow is established.
 
 Cottages display foundation, timber frame, partial walls, and thatching/scaffolding. Crop plots display bare soil, sprouts, green wheat, and ripe grain. New fields grow for 25 simulation seconds before first harvest; each harvest begins another 25-second cycle. Sleep/skips can expire crop deadlines but do not supply active construction work.
 
@@ -56,9 +63,9 @@ Construction is local development, not itself the age-ending trigger. The master
 
 ## Hunting and remains
 
-**Current small-map boar behavior:** the single live boar wanders slowly within roughly 1.2 tiles of its home at (22, 18). It notices a player within 3 tiles, approaches at 1.35 tiles per second, and retains the existing 0.65-second attack warning, 14 base damage, and 1.6-second recovery. Pursuit is limited to 5 tiles from home; leaving that territory or entering protected space cancels the attack and sends it walking home. Movement avoids water, fixture collisions, the village craft/residential area, and a 2-tile buffer around player buildings. Menus pause the behavior. Living boars in older saves with invalid village positions return to the current home on load; dead remains retain their saved location. The larger territory/respawn requirements below remain broader design scope.
+**Current 45×40-map boar behavior:** the single live boar wanders slowly within roughly 1.2 tiles of its home at (35, 27). It notices a player within 3 tiles, approaches at 1.35 tiles per second, and retains the existing 0.65-second attack warning, 14 base damage, and 1.6-second recovery. Pursuit is limited to 5 tiles from home; leaving that territory or entering protected space cancels the attack and sends it walking home. Movement avoids water, fixture collisions, the village craft/residential area, and a 2-tile buffer around player buildings. Menus pause the behavior. During world-revision migration, the boar and its remains follow the documented habitat translation while retaining HP and loot. Current-format remains retain their saved location. See [save compatibility](save-compatibility.md#current-checkout-boundary). The larger territory/respawn requirements below remain broader design scope.
 
-Wildlife has visible nearby health bars and levels, fleeing behavior, remains collection, and respawn. Each territory's state is separate. Animals must respect the habitat and protected-area rules in [world and regions](world-and-regions.md).
+**Retained wildlife requirements:** wildlife has visible nearby health bars and levels, fleeing behavior, remains collection, and respawn. Current rabbits, foxes and deer are ambient wildlife with safe movement, not independently saved huntable populations; those lifecycles remain [T026–T028](backlog/epics/e05-wildlife-and-settlement-actors.md). Each territory's state is separate. Animals must respect the habitat and protected-area rules in [world and regions](world-and-regions.md).
 
 | Animal | Documented material yield                             |
 | ------ | ----------------------------------------------------- |
@@ -69,7 +76,7 @@ Wildlife has visible nearby health bars and levels, fleeing behavior, remains co
 
 Boars leave visible remains. The kill awards combat experience, coin, and road-safety effects; E harvests the meat/hides afterward. The supplied coin default is 3 per boar kill. The exact experience amount and road-safety calculation are not specified here.
 
-Three boar territories have independent saved remains. Unharvested materials survive reload. Harvest cannot reward twice, and respawn clears an outstanding loot flag before a new life can reward it. A save whose kill already awarded materials must not receive those materials again.
+**Retained future requirement:** three boar territories have independent saved remains. The current checkout implements one ordinary boar, separately from the regional boss. Unharvested materials survive reload. Harvest cannot reward twice, and respawn clears an outstanding loot flag before a new life can reward it. A save whose kill already awarded materials must not receive those materials again.
 
 Documented respawn delays are 120 simulation seconds for ordinary wildlife and 35 for boars. A timer expiring is not sufficient to spawn: home must be valid, outside protected areas, out of view, and away from the player. Every boar participates in combat, safe-rest checks, saving, health bars, and the minimap.
 
@@ -77,7 +84,7 @@ Documented respawn delays are 120 simulation seconds for ordinary wildlife and 3
 
 NPCs wander locally, roughly 1.3 tiles around their workplace, with pauses near the player. Documented travel speed is 0.55 world tiles per second. Stationary actors retain facing, and gait follows actual distance traveled rather than time alone.
 
-NPCs are protected from death, including player attacks and world effects, in the documented prototype. Attacking them still damages reputation. This is a prototype protection rule, not the complete campaign's significant-harm/restitution system; that system remains to be designed.
+NPCs are protected from death, including player attacks and world effects, in the documented prototype. Attacking them still damages reputation. The campaign POC also records an authored injury obligation for each assault, with supplies and active service as the remedy; generic trading-trust restoration does not clear it. See [responsibility](campaign-poc.md#responsibility-and-ai). Broader authored harms remain future work.
 
 Bay, grey, and chestnut horses are protected decorative residents of the stable area. They make short local walks with pauses and collision checks. Ownership, riding, and horse equipment remain future work.
 

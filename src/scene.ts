@@ -2,19 +2,17 @@ import Phaser from 'phaser';
 import { ATLAS_GROUNDING, WORLD_SPRITES } from './world-sprites';
 import {
   activeEquipment,
-  attackDamage,
   carrySpeed,
   effectiveStat,
   toolFactor,
-  wear,
 } from './equipment';
 import { MovementAnimation } from './movement-animation';
 import { CombatAnimation } from './combat-animation';
+import { attackOutline } from './encounter-combat';
 import {
   GameStore,
   maxMana,
   maxStamina,
-  clamp,
   type BuildingKind,
   type Gatherable,
 } from './model';
@@ -47,11 +45,23 @@ import {
 } from './world';
 import type { GameUI } from './ui';
 import { FIRST_REGIONAL_BOSS } from './campaign';
-import { advanceCalendar, journeyDamageBonus } from './journey';
+import { advanceCalendar } from './journey';
+import {
+  attackProfile,
+  attackFacesTarget,
+  guardFacesAttacker,
+  guardImpactCost,
+  hasAttackLineOfSight,
+  JUMP,
+  jumpEvades,
+  spendAttack,
+  tickCombatVitals,
+} from './player-combat';
 import { AI_SITES, AUREN_SITE } from './encounters';
 import {
   newBossMotion,
   stepBoss,
+  bossAttackGeometry,
   bossInArena,
   type BossMotion,
 } from './regional-boss';
@@ -127,6 +137,8 @@ export class WorldScene extends Phaser.Scene {
     return this.ready;
   }
   private cooldown = 0;
+  private resourceFeedbackUntil = 0;
+  private pathFeedbackUntil = 0;
   private jumpTime = 0;
   private facing = { x: 1, y: 0 };
   private hudTime = 0;
@@ -1091,6 +1103,10 @@ export class WorldScene extends Phaser.Scene {
         this.ui.toast(
           'The woodland approach is free. Your family retains the stamina boon.',
         );
+      } else if (!bossInArena(state.player)) {
+        this.ui.toast(
+          'Step into the woodland clearing to challenge the Veyr-bound boar.',
+        );
       } else this.beginRegionalEncounter();
       return;
     }
@@ -1187,38 +1203,53 @@ export class WorldScene extends Phaser.Scene {
       'Stay beside the affected household while helping with recovery. Moving interrupts the work.',
     );
   }
-  private attack(magic: boolean, hand: 'rightHand' | 'leftHand' = 'rightHand') {
+  private attack(hand: 'rightHand' | 'leftHand' = 'rightHand') {
     const s = this.store.state;
     if (this.cooldown > 0) return;
+    const profile = attackProfile(s, hand);
+    const { magic, range, damage } = profile;
     if (this.activeGather) this.cancelGathering('Gathering interrupted.');
-    if (magic && s.player.mana < 15) {
-      this.ui.toast('Not enough mana. It returns over time.');
+    if (s.player[profile.vital] < profile.cost) {
+      if (this.time.now >= this.resourceFeedbackUntil) {
+        this.ui.toast(
+          magic
+            ? 'Not enough mana. Lower your guard and recover.'
+            : 'Catch your breath. Lower your guard to recover stamina.',
+        );
+        this.resourceFeedbackUntil = this.time.now + 1200;
+      }
       return;
     }
-    if (!magic && s.player.stamina < 12) {
-      this.ui.toast('Catch your breath. Stamina is low.');
-      return;
-    }
-    const range = magic ? 3.6 : 1.5;
-    const ahead = (target: { x: number; y: number }) => {
-      const screen = iso(target.x - s.player.x, target.y - s.player.y),
-        len = Math.hypot(screen.x, screen.y);
-      return (
-        len < 1 ||
-        (screen.x * this.facing.x + screen.y * this.facing.y) / len >
-          (magic ? -0.1 : -0.2)
-      );
-    };
+    const ahead = (target: { x: number; y: number }) =>
+      attackFacesTarget(s.player, this.facing, target, magic);
     const targetsBoss =
       s.campaign.regionalBoss.hp > 0 &&
       bossInArena(s.player) &&
       distance(s.player, this.bossMotion) < range &&
       ahead(this.bossMotion);
-    if (targetsBoss && !this.bossEngaged && !this.beginRegionalEncounter())
+    const targetsBoar =
+      this.boar.image.visible &&
+      distance(s.player, this.boarPos) < range &&
+      ahead(this.boarPos);
+    const npcTarget = villagers
+      .filter((npc) => distance(s.player, npc) < range && ahead(npc))
+      .sort((a, b) => distance(s.player, a) - distance(s.player, b))[0];
+    const target = targetsBoss
+      ? this.bossMotion
+      : targetsBoar
+        ? this.boarPos
+        : npcTarget;
+    const pathBlocked =
+      target && !hasAttackLineOfSight(s.player, target, s.buildings);
+    if (
+      targetsBoss &&
+      !pathBlocked &&
+      !this.bossEngaged &&
+      !this.beginRegionalEncounter()
+    )
       return;
-    const weaponDamage = attackDamage(s, hand);
-    if (!magic) wear(activeEquipment(s, hand), 0.8);
-    this.cooldown = magic ? 0.6 : 0.35;
+    if (!spendAttack(s, profile)) return;
+    this.cooldown = profile.cooldown;
     const direction = this.movementAnimation.sample(
       0,
       0,
@@ -1227,10 +1258,6 @@ export class WorldScene extends Phaser.Scene {
       false,
     );
     this.combatAnimation.start(magic, direction.frame >= 8, direction.flipX);
-    if (magic) {
-      s.player.mana -= 15;
-      s.skills.magic += 1;
-    } else s.player.stamina -= 12;
     const p = iso(s.player.x, s.player.y),
       effect = this.add.graphics().setDepth(p.y + 300);
     if (magic) {
@@ -1251,16 +1278,19 @@ export class WorldScene extends Phaser.Scene {
       duration: 250,
       onComplete: () => effect.destroy(),
     });
+    if (pathBlocked) {
+      if (this.time.now >= this.pathFeedbackUntil) {
+        this.ui.toast('Path blocked. Find a clear line to your target.');
+        this.pathFeedbackUntil = this.time.now + 1200;
+      }
+      this.store.emit();
+      return;
+    }
     if (targetsBoss) {
-      const damage =
-        (magic
-          ? 20
-          : weaponDamage +
-            (s.race === 'orc' ? 4 : 0) +
-            Math.floor(s.skills.combat / 30) * 2) + journeyDamageBonus(s);
       const result = this.store.act({
         type: 'damageRegionalBoss',
         amount: damage,
+        magic,
       });
       if (result.ok) {
         this.floatText(
@@ -1280,19 +1310,14 @@ export class WorldScene extends Phaser.Scene {
         }
         this.drawRegionalBoss();
       }
-    } else if (
-      this.boar.image.visible &&
-      distance(s.player, this.boarPos) < range &&
-      ahead(this.boarPos)
-    ) {
-      const damage =
-        (magic
-          ? 20
-          : weaponDamage +
-            (s.race === 'orc' ? 4 : 0) +
-            Math.floor(s.skills.combat / 30) * 2) + journeyDamageBonus(s);
-      this.boarHp -= damage;
-      s.monster.hp = Math.max(0, this.boarHp);
+    } else if (targetsBoar) {
+      const result = this.store.act({
+        type: 'damageBoar',
+        amount: damage,
+        magic,
+      });
+      if (!result.ok) return;
+      this.boarHp = result.state.monster.hp;
       this.floatText(
         this.boarPos.x,
         this.boarPos.y,
@@ -1304,18 +1329,17 @@ export class WorldScene extends Phaser.Scene {
       if (this.boarHp <= 0) {
         this.boar.image.setVisible(false);
         this.boar.shadow.setVisible(false);
-        this.store.act({ type: 'kill' });
       }
     } else {
-      const target = villagers
-        .filter((npc) => distance(s.player, npc) < range && ahead(npc))
-        .sort((a, b) => distance(s.player, a) - distance(s.player, b))[0];
-      if (target) {
-        const result = this.store.act({ type: 'harmNpc', name: target.name });
+      if (npcTarget) {
+        const result = this.store.act({
+          type: 'harmNpc',
+          name: npcTarget.name,
+        });
         if (result.ok)
           this.floatText(
-            target.x,
-            target.y,
+            npcTarget.x,
+            npcTarget.y,
             'Injury recorded · Trust −30',
             0xf2a497,
           );
@@ -1363,10 +1387,20 @@ export class WorldScene extends Phaser.Scene {
         x: next.motion.x,
         y: next.motion.y,
       });
-      if (next.damage > 0 && this.jumpTime <= 0.15) {
+      if (next.damage > 0 && !jumpEvades(this.jumpTime)) {
         this.cancelGathering('Gathering interrupted.');
-        const blocked = guard && s.player.stamina > 8;
-        this.store.act({
+        const blocked =
+          guard &&
+          this.cooldown <= 0 &&
+          guardFacesAttacker(
+            s.player,
+            this.facing,
+            next.hitOrigins[0] ?? this.bossMotion,
+          );
+        const absorbed =
+          blocked && s.player.stamina >= guardImpactCost(next.damage);
+        const hpBefore = s.player.hp;
+        const impact = this.store.act({
           type: 'damage',
           amount: next.damage,
           blocked,
@@ -1375,7 +1409,7 @@ export class WorldScene extends Phaser.Scene {
         this.floatText(
           s.player.x,
           s.player.y,
-          blocked ? 'Blocked' : 'Hit',
+          `${absorbed ? 'Blocked' : blocked ? 'Guard broken' : 'Hit'} · −${Math.ceil(hpBefore - impact.state.player.hp)} HP`,
           0xf2a497,
         );
       }
@@ -1419,21 +1453,18 @@ export class WorldScene extends Phaser.Scene {
     this.bossFeedback.clear().setDepth(p.y - 0.2);
     if (alive && this.bossEngaged) {
       this.bossFeedback.lineStyle(3, 0xedaf65, 0.9);
-      if (
-        this.bossMotion.phase === 'chargeWarning' ||
-        this.bossMotion.phase === 'charge'
-      ) {
-        const end = iso(
-          this.bossMotion.x + this.bossMotion.direction.x * 4,
-          this.bossMotion.y + this.bossMotion.direction.y * 4,
+      const shape = bossAttackGeometry(
+        this.bossMotion,
+        (x, y) => !this.blockedAt(x, y),
+      );
+      if (shape) {
+        const points = attackOutline(shape).map((point) =>
+          iso(point.x, point.y),
         );
-        this.bossFeedback.lineBetween(p.x, p.y, end.x, end.y);
+        this.bossFeedback.fillStyle(0xedaf65, 0.18);
+        this.bossFeedback.fillPoints(points, true);
+        this.bossFeedback.strokePoints(points, true);
       }
-      if (
-        this.bossMotion.phase === 'sweepWarning' ||
-        this.bossMotion.phase === 'sweep'
-      )
-        this.bossFeedback.strokeEllipse(p.x, p.y, 145, 72);
     }
     this.ward.clear();
     const closed = this.wardBlocks(WORKS_SITE.x, WORKS_SITE.y);
@@ -1495,8 +1526,6 @@ export class WorldScene extends Phaser.Scene {
       this.cooldown = Math.max(0, this.cooldown - dt);
       this.combatAnimation.advance(dt);
       this.boarAttack = Math.max(0, this.boarAttack - dt);
-      s.player.mana = clamp(s.player.mana + dt * 3, 0, maxMana(s));
-      s.player.stamina = clamp(s.player.stamina + dt * 15, 0, maxStamina(s));
       if (this.consume('build')) this.ui.build();
       if (this.consume('legacy')) this.ui.legacy();
       if (this.consume('inventory')) this.ui.inventory();
@@ -1504,11 +1533,11 @@ export class WorldScene extends Phaser.Scene {
       if (
         this.consume('jump') &&
         this.jumpTime <= 0 &&
-        s.player.stamina >= 15
+        s.player.stamina >= JUMP.cost
       ) {
         if (this.activeGather) this.cancelGathering('Gathering interrupted.');
-        this.jumpTime = 0.65;
-        s.player.stamina -= 15;
+        this.jumpTime = JUMP.duration;
+        s.player.stamina -= JUMP.cost;
       }
       if (this.ui.blocked) return;
       let sx =
@@ -1540,8 +1569,13 @@ export class WorldScene extends Phaser.Scene {
               (this.mouseHands.rightHand || rightTap)
             ? 'rightHand'
             : undefined;
-      const guard = !!shieldHand;
-      if (guard) s.player.stamina = Math.max(0, s.player.stamina - dt * 5);
+      const guard = !!shieldHand && this.cooldown <= 0;
+      tickCombatVitals(s, dt, {
+        guarding: guard,
+        recovering: this.cooldown > 0,
+        manaMax: maxMana(s),
+        staminaMax: maxStamina(s),
+      });
       const speed =
           145 *
           (s.race === 'beastkin' ? 1.15 : 1) *
@@ -1569,12 +1603,12 @@ export class WorldScene extends Phaser.Scene {
       )
         this.aimAtPointer();
       if ((rightTap || this.mouseHands.rightHand) && shieldHand !== 'rightHand')
-        this.attack(s.rightHand === 'ember');
+        this.attack();
       if (shieldHand !== 'leftHand' && (leftTap || this.mouseHands.leftHand))
-        this.attack(s.leftHand === 'ember', 'leftHand');
+        this.attack('leftHand');
       this.jumpTime = Math.max(0, this.jumpTime - dt);
       const jump =
-          Math.sin((this.jumpTime / 0.65) * Math.PI) * 33 +
+          Math.sin((this.jumpTime / JUMP.duration) * Math.PI) * 33 +
           (s.journey.ascended ? 12 : 0),
         p = iso(s.player.x, s.player.y);
       const pose = this.movementAnimation.sample(
@@ -1861,7 +1895,10 @@ export class WorldScene extends Phaser.Scene {
     if (this.boarMood === 'return') {
       moved = this.moveBoarToward(this.boarRest, 1.25, dt);
     } else if (this.boarMood === 'chase') {
-      if (this.boarWarn <= 0 && d > 1)
+      if (
+        this.boarWarn <= 0 &&
+        (d > 1 || !hasAttackLineOfSight(this.boarPos, s.player, s.buildings))
+      )
         moved = this.moveBoarToward(s.player, 1.35, dt);
     } else {
       this.boarWanderTime -= dt;
@@ -1882,21 +1919,40 @@ export class WorldScene extends Phaser.Scene {
       if (this.boarWarn <= 0) {
         this.boar.image.clearTint();
         this.boarAttack = 1.6;
-        if (d < 1.35 && this.jumpTime <= 0.1) {
+        if (
+          d < 1.35 &&
+          !jumpEvades(this.jumpTime) &&
+          hasAttackLineOfSight(this.boarPos, s.player, s.buildings)
+        ) {
           const hpBefore = this.store.state.player.hp;
-          const blocked = guard && s.player.stamina > 8;
-          this.store.act({ type: 'damage', amount: 14, blocked, shieldHand });
+          const blocked =
+            guard &&
+            this.cooldown <= 0 &&
+            guardFacesAttacker(s.player, this.facing, this.boarPos);
+          const absorbed = blocked && s.player.stamina >= guardImpactCost(14);
+          this.store.act({
+            type: 'damage',
+            amount: 14,
+            blocked,
+            shieldHand,
+            physicalOrigin: { ...this.boarPos },
+          });
           const damage = Math.ceil(hpBefore - this.store.state.player.hp);
           this.floatText(
             s.player.x,
             s.player.y,
-            blocked ? 'Blocked' : '−' + damage,
-            guard ? 0xaed8cd : 0xec9f8f,
+            `${absorbed ? 'Blocked' : blocked ? 'Guard broken' : 'Hit'} · −${damage} HP`,
+            absorbed ? 0xaed8cd : 0xec9f8f,
           );
           this.cameras.main.shake(80, 0.002);
         }
       }
-    } else if (this.boarMood === 'chase' && d < 1.15 && this.boarAttack <= 0) {
+    } else if (
+      this.boarMood === 'chase' &&
+      d < 1.15 &&
+      this.boarAttack <= 0 &&
+      hasAttackLineOfSight(this.boarPos, s.player, s.buildings)
+    ) {
       this.boarWarn = 0.65;
       this.floatText(this.boarPos.x, this.boarPos.y, '!', 0xf9bd60);
     }

@@ -20,11 +20,32 @@ import {
   REFUGE_SITES,
 } from '../../src/encounters';
 import { preservationPlan } from '../../src/continuity';
-import { advanceCalendar, outstandingHarms } from '../../src/journey';
+import {
+  advanceCalendar,
+  outstandingHarms,
+  journeyObjective,
+} from '../../src/journey';
 import { createEquipment } from '../../src/equipment';
 import { FIRST_REGIONAL_BOSS } from '../../src/campaign';
 import { trader } from '../../src/world';
 import v7 from '../fixtures/save-v7.json';
+
+it('teaches the active guardian response instead of giving directions to its entrance', () => {
+  const s = newGame();
+  s.journey.location = 'arena';
+  for (const [id, response] of [
+    ['intake-guardian', 'Sidestep'],
+    ['grid-sentinel', 'discharge'],
+    ['relay-warden', 'Change direction'],
+  ]) {
+    s.journey.encounter = { id, ...ARENA.boss, hp: 100 };
+    const objective = journeyObjective(s);
+    expect(objective.direction).toContain(response);
+    expect(objective.direction).toContain('retreat');
+    expect(objective.direction).toContain('Victory concludes this incarnation');
+    expect(objective.direction).not.toContain('before entry');
+  }
+});
 
 function act(s: State, a: Action) {
   const result = applyAction(s, a);

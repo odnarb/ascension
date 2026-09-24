@@ -42,6 +42,7 @@ import { FOODS, storageAccessible } from './possessions';
 import { journeyObjective } from './journey';
 import { openCampaign, transitionDialog } from './campaign-ui';
 import type { CampaignScene } from './campaign-scene';
+import { attackProfile } from './player-combat';
 const esc = (v: unknown) =>
   String(v).replace(
     /[&<>"']/g,
@@ -220,6 +221,22 @@ export class GameUI {
         : (itemDefinition(activeEquipment(s, 'rightHand')?.itemId ?? '')
             ?.name ?? 'Unarmed'),
     );
+    for (const [command, hand] of [
+      ['left', 'leftHand'],
+      ['right', 'rightHand'],
+    ] as const) {
+      const button = document.querySelector<HTMLButtonElement>(
+        `[data-command="${command}"]`,
+      )!;
+      const attack = attackProfile(s, hand);
+      const shield = effectiveStat(activeEquipment(s, hand), 'armor') > 0;
+      button.querySelector('small')!.textContent = shield
+        ? `${command} hand · guard costs stamina`
+        : `${command} hand · ${attack.cost} ${attack.vital}`;
+      button.title = shield
+        ? 'Click to cycle. Hold this hand toward danger to guard. Guard drains stamina; each impact costs more. Release to recover.'
+        : `Click to cycle. Use this hand in the world: ${attack.damage} damage, ${attack.cost} ${attack.vital}, ${attack.cooldown}s recovery.`;
+    }
     this.text('era-label', s.campaign.age.toUpperCase());
     this.text('day-label', 'Day ' + s.day);
     const objective = journeyObjective(s);
@@ -1319,7 +1336,7 @@ export class GameUI {
       ],
       magic: [
         'Magic',
-        'Cycle a hand to Ember, then practice your spell.',
+        'Land Ember on hostile targets to earn magic and general XP.',
         'copper',
       ],
       trade: [

@@ -169,6 +169,33 @@ async function fight(page: Page, regional = false) {
       continue;
     }
     if (!String(current.phase).endsWith('Warning')) lastWarning = '';
+    // Later guardians can begin their own attacks beyond Ember's range.
+    // Close the distance during a safe opening rather than waiting forever
+    // for the enemy to move inside the old shared 3.2-tile engage distance.
+    if (
+      !regional &&
+      current.distance >= 3.35 &&
+      ['approach', 'recover'].includes(String(current.phase))
+    ) {
+      const target = s.journey.encounter!;
+      const dx = target.x - s.player.x,
+        dy = target.y - s.player.y;
+      const angle = Math.atan2((dx + dy) * 20, (dx - dy) * 40);
+      const keys = [
+        ['d'],
+        ['d', 's'],
+        ['s'],
+        ['a', 's'],
+        ['a'],
+        ['a', 'w'],
+        ['w'],
+        ['d', 'w'],
+      ][(Math.round(angle / (Math.PI / 4)) + 8) % 8];
+      for (const key of keys) await page.keyboard.down(key);
+      await page.waitForTimeout(150);
+      for (const key of keys) await page.keyboard.up(key);
+      continue;
+    }
     if (
       current.distance < 3.55 &&
       current.cooldown === 0 &&

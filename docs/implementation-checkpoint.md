@@ -1,3 +1,24 @@
+# Mechanics review completed · 2026-09-24
+
+U006's independent review finished all five rounds: **5.9 → 6.6 → 7.0 → 7.2 →
+7.3/10**. Map arrangement scored **8.8/10**. The requested 9.5 target was not
+reached, so the review stops at the user's five-round limit with a concrete
+remaining-work list in the [final report](reviews/mechanics-quality-round-5.md).
+This does not supersede or inflate the earlier bounded POC score below.
+
+Shared resource costs, guard payment/direction, hit-based magical practice,
+attack cover/facing, warning geometry, guardian profiles and moving-target
+engagement fixes are implemented. The 45×40 map, catalog scale, story and
+save version 9/world revision 2 are retained. **172 unit tests and all 70 large
+browser tests pass**, including fresh earned-gear progression through the first
+age transition and the prepared complete campaign. Typecheck, lint and production
+build also pass. See [review evidence and decisions](mechanics-quality.md).
+
+Skill-tree/mastery and equipment-market questions remain pending. Spell and
+weapon roles, vital growth and broader human/build balance also remain open;
+do not treat passing tests as completed AAA mechanical depth or silently approve
+those proposals. The review implementation follows baseline commit `4222bac`.
+
 # Recovery checkpoint · 2026-09-24
 
 User requested this checkpoint commit after repeated Codex interruptions, then

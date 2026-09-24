@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   BOSS_ARENA,
+  bossAttackGeometry,
+  REGIONAL_ATTACKS,
   bossInArena,
   newBossMotion,
   stepBoss,
   type BossMotion,
   type BossPoint,
 } from '../../src/regional-boss';
+import { attackContains, attackOutline } from '../../src/encounter-combat';
 
 const home = { x: 12.0, y: 31.7 };
 const clear = () => true;
@@ -14,6 +17,58 @@ const step = (motion: BossMotion, player: BossPoint, dt: number) =>
   stepBoss(motion, player, dt, clear);
 
 describe('regional boss telegraphs and attacks (unit, no network)', () => {
+  it('keeps the incoming charge direction after crossing a player within one normal frame', () => {
+    const motion: BossMotion = {
+      ...newBossMotion(home),
+      phase: 'charge',
+      remaining: 0.5,
+      direction: { x: 0, y: -1 },
+    };
+    const player = { x: home.x, y: home.y - 0.03 };
+    const result = step(motion, player, 0.05);
+    expect(result.motion.y).toBeLessThan(player.y);
+    expect(result.damage).toBe(22);
+    expect(result.hitOrigins).toEqual([{ x: player.x, y: player.y + 1 }]);
+    const sweep = step(
+      { ...motion, phase: 'sweep' },
+      { x: home.x + 0.5, y: home.y },
+      0.05,
+    );
+    expect(sweep.hitOrigins).toEqual([home]);
+  });
+  it('shares charge width and sweep radius with rendered warnings and clips to arena obstacles', () => {
+    const warning = step(
+      newBossMotion(home),
+      { x: 12, y: 29.2 },
+      1 / 60,
+    ).motion;
+    const shape = bossAttackGeometry(warning, (_x, y) => y >= 30.7)!;
+    expect(shape.kind).toBe('capsule');
+    expect(shape.radius).toBe(REGIONAL_ATTACKS.charge.radius);
+    if (shape.kind !== 'capsule') throw new Error('Expected charge capsule');
+    expect(shape.end.y).toBeGreaterThanOrEqual(30.7);
+    expect(shape.end.y).toBeLessThan(30.73);
+    expect(attackContains(shape, { x: 12.54, y: 31.2 })).toBe(true);
+    expect(attackContains(shape, { x: 12.56, y: 31.2 })).toBe(false);
+    for (const vertex of attackOutline(shape))
+      expect(
+        attackContains({ ...shape, radius: shape.radius + 1e-8 }, vertex),
+      ).toBe(true);
+    const sweep = {
+      ...newBossMotion(home),
+      phase: 'sweep' as const,
+      remaining: 0.18,
+    };
+    const circle = bossAttackGeometry(sweep)!;
+    for (const offset of [1.299, 1.301]) {
+      const player = { x: home.x + offset, y: home.y };
+      expect(attackContains(circle, player)).toBe(offset < 1.3);
+      expect(step(sweep, player, 0.1).damage).toBe(offset < 1.3 ? 16 : 0);
+    }
+    expect(step(warning, { x: 13.3, y: 29.2 }, 1e6)).toEqual(
+      step(warning, { x: 13.3, y: 29.2 }, 1),
+    );
+  });
   it('locks the charge direction during its harmless warning and allows a sidestep', () => {
     const original = newBossMotion(home);
     const warning = step(original, { x: 12.0, y: 29.2 }, 1 / 60);
@@ -213,6 +268,7 @@ describe('regional boss movement and disengagement (unit, no network)', () => {
       expect(step(motion, { x: 14.5, y: 31.7 }, dt)).toEqual({
         motion: before,
         damage: 0,
+        hitOrigins: [],
       });
     }
     step(motion, { x: 12.5, y: 31.7 }, 1);

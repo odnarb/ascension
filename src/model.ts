@@ -11,6 +11,11 @@ import {
 } from './world';
 import { migrateLegacyWorld } from './world-migration';
 import {
+  absorbGuardImpact,
+  awardMagicHit,
+  hasAttackLineOfSight,
+} from './player-combat';
+import {
   newCampaign,
   legacyRunId,
   validCampaign,
@@ -40,7 +45,6 @@ import {
   wear,
   validEquipmentState,
   activeEquipment,
-  effectiveStat,
   type EquipmentAction,
   type EquipmentInstance,
 } from './equipment';
@@ -228,7 +232,8 @@ export type Action =
       recipe: 'hideSheet' | 'hideStrips' | 'sheetStrips' | 'smeltCopper';
     }
   | { type: 'kill' }
-  | { type: 'damageRegionalBoss'; amount: number }
+  | { type: 'damageBoar'; amount: number; magic?: boolean }
+  | { type: 'damageRegionalBoss'; amount: number; magic?: boolean }
   | { type: 'sleep' }
   | { type: 'year' }
   | { type: 'harmNpc'; name?: string }
@@ -238,6 +243,7 @@ export type Action =
       amount: number;
       blocked?: boolean;
       shieldHand?: 'leftHand' | 'rightHand';
+      physicalOrigin?: { x: number; y: number };
     }
   | { type: 'hand'; hand: 'left' | 'right'; item: 'shield' | 'axe' | 'ember' }
   | { type: 'succeed'; advance: boolean };
@@ -418,8 +424,14 @@ export function applyAction(original: State, action: Action): Outcome {
     case 'supplyAmends':
     case 'workAmends':
     case 'repairBuilding': {
+      const magicHitBefore =
+        action.type === 'damageEncounter' && action.magic
+          ? s.journey.encounter?.hp
+          : undefined;
       const result = journeyAction(s, action);
       if (!result.ok) return fail(result.message);
+      if (magicHitBefore !== undefined)
+        awardMagicHit(s, magicHitBefore, s.journey.encounter?.hp ?? 0);
       if (result.refill) {
         s.player.hp = maxHp(s);
         s.player.mana = maxMana(s);
@@ -647,6 +659,22 @@ export function applyAction(original: State, action: Action): Outcome {
       family(s);
       return { state: s, ok: true, message: '' };
     case 'kill':
+      return fail('Ordinary wildlife rewards require a successful final hit.');
+    case 'damageBoar': {
+      if (!Number.isFinite(action.amount) || action.amount <= 0)
+        return fail('Invalid damage.');
+      if (
+        s.journey.location !== 'home' ||
+        s.monster.hp <= 0 ||
+        distance(s.player, s.monster) > 3.6
+      )
+        return fail('There is no living boar within reach.');
+      if (!hasAttackLineOfSight(s.player, s.monster, s.buildings))
+        return fail('Path blocked. Find a clear line to your target.');
+      const beforeHp = s.monster.hp;
+      s.monster.hp = Math.max(0, beforeHp - action.amount);
+      if (action.magic) awardMagicHit(s, beforeHp, s.monster.hp);
+      if (s.monster.hp > 0) return { state: s, ok: true, message: '' };
       s.kills++;
       s.monsterDefeatedAt = s.clock;
       s.inventory.coin += 3;
@@ -655,6 +683,7 @@ export function applyAction(original: State, action: Action): Outcome {
       return done(
         'The wild boar falls. +12 experience · +3 coin · safer roads.',
       );
+    }
     case 'damageRegionalBoss': {
       const boss = s.campaign.regionalBoss;
       if (!Number.isFinite(action.amount) || action.amount <= 0)
@@ -666,7 +695,11 @@ export function applyAction(original: State, action: Action): Outcome {
         return fail('The woodland approach is already liberated.');
       if (!bossInArena(s.player) || distance(s.player, boss) > 3.6)
         return fail('The Veyr-bound boar is out of reach.');
+      if (!hasAttackLineOfSight(s.player, boss, s.buildings))
+        return fail('Path blocked. Find a clear line to your target.');
+      const beforeHp = boss.hp;
       boss.hp = Math.max(0, boss.hp - action.amount);
+      if (action.magic) awardMagicHit(s, beforeHp, boss.hp);
       if (boss.hp > 0) return { state: s, ok: true, message: '' };
       const victory = resolveBossVictory(s.campaign, {
         id: FIRST_REGIONAL_BOSS.id,
@@ -725,13 +758,18 @@ export function applyAction(original: State, action: Action): Outcome {
     case 'damage':
       if (!Number.isFinite(action.amount) || action.amount < 0)
         return fail('Invalid damage.');
+      if (
+        action.physicalOrigin &&
+        (s.journey.location !== 'home' ||
+          !Number.isFinite(action.physicalOrigin.x) ||
+          !Number.isFinite(action.physicalOrigin.y) ||
+          !hasAttackLineOfSight(action.physicalOrigin, s.player, s.buildings))
+      )
+        return fail('That attack is blocked by cover.');
       {
         const shielding =
           action.blocked &&
-          effectiveStat(
-            activeEquipment(s, action.shieldHand ?? 'leftHand'),
-            'armor',
-          ) > 0;
+          absorbGuardImpact(s, action.shieldHand ?? 'leftHand', action.amount);
         const amount =
           action.amount * armorMultiplier(s) * (shielding ? 3 / 14 : 1);
         if (amount > 0) {
@@ -793,7 +831,9 @@ export function parseSave(raw: string): State {
       ? source.worldRevision !== WORLD_REVISION
       : source.worldRevision !== undefined && source.worldRevision !== 1
   )
-    throw new Error('Unsupported world revision. Your existing save was not changed.');
+    throw new Error(
+      'Unsupported world revision. Your existing save was not changed.',
+    );
   const legacy = source.version === 1 || source.version === 2;
   if (![7, 8, 9].includes(source.version as number) && 'campaign' in source)
     throw new Error(
@@ -876,7 +916,8 @@ export function parseSave(raw: string): State {
       );
     candidate.journey = newJourney(candidate.relations?.trust ?? 15);
   }
-  if (sourceVersion < SAVE_VERSION) migrateLegacyWorld(candidate, sourceVersion);
+  if (sourceVersion < SAVE_VERSION)
+    migrateLegacyWorld(candidate, sourceVersion);
   candidate.version = SAVE_VERSION;
   candidate.worldRevision = WORLD_REVISION;
   if (
@@ -1085,8 +1126,11 @@ export class GameStore {
     return progressMarkers(this.state).every((id) => retained.has(id));
   }
   private readCheckpoint() {
-    const key = [CHECKPOINT_KEY, 'ascension.checkpoint.v8', 'ascension.checkpoint.v7']
-      .find((candidate) => localStorage.getItem(candidate) !== null);
+    const key = [
+      CHECKPOINT_KEY,
+      'ascension.checkpoint.v8',
+      'ascension.checkpoint.v7',
+    ].find((candidate) => localStorage.getItem(candidate) !== null);
     if (!key) throw new Error('There is no checkpoint in this browser yet.');
     const raw = localStorage.getItem(key);
     if (raw === null)

@@ -57,3 +57,16 @@ reload in the expanded area and Save retry from the mandatory life summary.
 These are local tests; this expansion introduces no remote service or dedicated
 medium suite. Earlier campaign test counts remain historical evidence, not proof
 that a new map revision passed.
+
+## Mechanics quality coverage
+
+The [mechanics review](mechanics-quality.md#current-verification) owns the new
+review's execution results. Unit tests cover shared costs, guard direction and
+impact payment, committed-hit practice, cover, warning geometry and moving-target
+encounter progress. Large tests exercise the same contracts through actual
+browser controls. The fresh route starts through character creation and earns
+its materials, crafting XP and victories without seeding supplies or progress.
+Its observation-guided test player can read state and warning geometry; that
+proves feasibility, not unaided human difficulty or balanced alternative builds.
+The prepared full-campaign fixture remains separately identified. No external
+service was added, so no new medium suite is warranted by these changes.

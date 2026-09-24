@@ -81,7 +81,7 @@ export const newJourney = (reputation = 15): Journey => ({
 });
 export type JourneyAction =
   | { type: 'enterEncounter'; id: string }
-  | { type: 'damageEncounter'; amount: number }
+  | { type: 'damageEncounter'; amount: number; magic?: boolean }
   | { type: 'leaveEncounter' }
   | { type: 'continueLineage'; name?: string }
   | { type: 'secureAi'; id: string }
@@ -577,6 +577,20 @@ export function journeyObjective(s: State) {
       detail: 'Your family carries its learning forward.',
       direction: 'Continue the saved life summary.',
     };
+  if (j.location === 'arena' && j.encounter) {
+    const encounter = encounterDefinition(j.encounter.id)!;
+    const advice =
+      encounter.id === 'grid-sentinel'
+        ? 'Leave the discharge area, then close in during recovery.'
+        : encounter.id === 'relay-warden'
+          ? 'Change direction when the ground is marked; sidestep line strikes.'
+          : 'Sidestep the charge and leave marked ground; strike during recovery.';
+    return {
+      title: `Face the ${encounter.name.toLowerCase()}`,
+      detail: encounter.barrier,
+      direction: `${advice} E opens the retreat option. Victory concludes this incarnation.`,
+    };
+  }
   if (j.ascended)
     return {
       title: 'Pursue Veyr',
@@ -627,7 +641,8 @@ export function validJourney(v: unknown, s: State): v is Journey {
     Array.isArray(x) &&
     x.every((e) => typeof e === 'string') &&
     new Set(x).size === x.length;
-  const point = (x: unknown) => obj(x) && num(x.x, 0, MAP_WIDTH) && num(x.y, 0, MAP_HEIGHT);
+  const point = (x: unknown) =>
+    obj(x) && num(x.x, 0, MAP_WIDTH) && num(x.y, 0, MAP_HEIGHT);
   const plan = (x: unknown): boolean =>
     obj(x) &&
     CAMPAIGN_AGES.includes(x.from as never) &&

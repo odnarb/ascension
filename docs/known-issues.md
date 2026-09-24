@@ -4,6 +4,11 @@
 
 ## Current checkout: missing implementation and assets
 
+**September 24 mechanics review:** the stricter AAA-quality review is tracked
+separately in [mechanics quality](mechanics-quality.md), including numbered
+scores and remaining progression, build-choice and economy gaps. The earlier
+POC score does not establish production mechanical depth.
+
 **September 24 map continuation:** the bounded 45×40 overworld and save version
 9/world revision 2 are described in [map scope and critique](map-layout.md).
 That review owns the remaining actionable findings and its final score; the

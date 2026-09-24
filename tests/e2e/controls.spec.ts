@@ -76,9 +76,10 @@ test('mouse aims both hands and HUD clicks do not attack', async ({ page }) => {
   await aimHand(page, { x: -1, y: -0.3 });
   await page.mouse.down({ button: 'right' });
   await expect
-    .poll(async () => (await state(page)).skills.magic)
-    .toBeGreaterThan(initial.skills.magic);
+    .poll(async () => (await state(page)).player.mana)
+    .toBeLessThan(initial.player.mana - 10);
   await page.mouse.up({ button: 'right' });
+  expect((await state(page)).skills.magic).toBe(initial.skills.magic);
   const facing = await page.evaluate(async () => {
     const entry = (
       document.querySelector('script[src*="/src/main.ts"]') as HTMLScriptElement
@@ -105,8 +106,9 @@ test('mouse aims both hands and HUD clicks do not attack', async ({ page }) => {
   const beforeLeft = await state(page);
   await handClick(page, 'left');
   await expect
-    .poll(async () => (await state(page)).skills.magic)
-    .toBeGreaterThan(beforeLeft.skills.magic);
+    .poll(async () => (await state(page)).player.mana)
+    .toBeLessThan(beforeLeft.player.mana - 10);
+  expect((await state(page)).skills.magic).toBe(beforeLeft.skills.magic);
 });
 
 test('opening a menu or leaving the canvas releases held hand actions', async ({

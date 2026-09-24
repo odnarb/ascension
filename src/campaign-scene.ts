@@ -1,20 +1,31 @@
 import Phaser from 'phaser';
 import { GameStore, maxMana, maxStamina } from './model';
 import type { GameUI } from './ui';
-import { ARENA, REFUGE_SITES, encounterDefinition } from './encounters';
+import {
+  ARENA,
+  REFUGE_SITES,
+  encounterDefinition,
+  encounterCombatProfile,
+} from './encounters';
 import {
   newEncounterMotion,
   stepEncounter,
+  encounterAttackGeometry,
+  attackOutline,
   type EncounterMotion,
 } from './encounter-combat';
+import { activeEquipment, carrySpeed, effectiveStat } from './equipment';
+import { advanceCalendar } from './journey';
 import {
-  activeEquipment,
-  attackDamage,
-  carrySpeed,
-  effectiveStat,
-  wear,
-} from './equipment';
-import { journeyDamageBonus, advanceCalendar } from './journey';
+  attackProfile,
+  attackFacesTarget,
+  guardFacesAttacker,
+  guardImpactCost,
+  JUMP,
+  jumpEvades,
+  spendAttack,
+  tickCombatVitals,
+} from './player-combat';
 import { iso, uniso, distance } from './world';
 import { MovementAnimation } from './movement-animation';
 import { CombatAnimation } from './combat-animation';
@@ -33,6 +44,7 @@ export class CampaignScene extends Phaser.Scene {
   private motion: EncounterMotion = newEncounterMotion();
   private encounterId = '';
   private cooldown = 0;
+  private resourceFeedbackUntil = 0;
   private jump = 0;
   private lastRender = 0;
   private ready = false;
@@ -149,6 +161,7 @@ export class CampaignScene extends Phaser.Scene {
     this.motion = newEncounterMotion(f ? { x: f.x, y: f.y } : ARENA.boss);
     this.encounterId = f?.id ?? '';
     this.cooldown = 0;
+    this.resourceFeedbackUntil = 0;
     this.jump = 0;
     this.combat.reset();
     this.movement.reset();
@@ -271,9 +284,19 @@ export class CampaignScene extends Phaser.Scene {
     const s = this.store.state,
       f = s.journey.encounter;
     if (!f || this.cooldown > 0) return;
-    const magic =
-      hand === 'leftHand' ? s.leftHand === 'ember' : s.rightHand === 'ember';
-    if (magic ? s.player.mana < 15 : s.player.stamina < 12) return;
+    const profile = attackProfile(s, hand);
+    const { magic, damage } = profile;
+    if (s.player[profile.vital] < profile.cost) {
+      if (this.time.now >= this.resourceFeedbackUntil) {
+        this.ui.toast(
+          magic
+            ? 'Not enough mana. Lower your guard and recover.'
+            : 'Catch your breath. Lower your guard to recover stamina.',
+        );
+        this.resourceFeedbackUntil = this.time.now + 1200;
+      }
+      return;
+    }
     const pointer = this.input.activePointer;
     pointer.updateWorldPoint(this.cameras.main);
     const p = iso(s.player.x, s.player.y),
@@ -289,31 +312,16 @@ export class CampaignScene extends Phaser.Scene {
       false,
     );
     this.combat.start(magic, pose.frame >= 8, pose.flipX);
-    const damage =
-      (magic
-        ? 20
-        : attackDamage(s, hand) +
-          (s.race === 'orc' ? 4 : 0) +
-          Math.floor(s.skills.combat / 30) * 2) + journeyDamageBonus(s);
-    if (magic) {
-      s.player.mana -= 15;
-      s.skills.magic++;
-    } else {
-      s.player.stamina -= 12;
-      wear(activeEquipment(s, hand), 0.8);
-    }
-    this.cooldown = magic ? 0.6 : 0.35;
-    const target = iso(f.x - s.player.x, f.y - s.player.y),
-      targetLen = Math.hypot(target.x, target.y);
+    if (!spendAttack(s, profile)) return;
+    this.cooldown = profile.cooldown;
     if (
-      distance(s.player, f) < (magic ? 3.6 : 1.5) &&
-      (targetLen < 1 ||
-        (target.x * this.facing.x + target.y * this.facing.y) / targetLen >
-          -0.1)
+      distance(s.player, f) < profile.range &&
+      attackFacesTarget(s.player, this.facing, f, magic)
     ) {
       const result = this.store.act({
         type: 'damageEncounter',
         amount: damage,
+        magic,
       });
       if (result.ok && !result.state.journey.encounter) {
         const saved = this.store.save();
@@ -377,17 +385,27 @@ export class CampaignScene extends Phaser.Scene {
         : right && effectiveStat(activeEquipment(s, 'rightHand'), 'armor') > 0
           ? 'rightHand'
           : undefined;
-    const guard = !!shield && s.player.stamina > 0;
     this.cooldown = Math.max(0, this.cooldown - dt);
+    const guard = !!shield && this.cooldown <= 0;
     this.combat.advance(dt);
-    s.player.mana = Math.min(maxMana(s), s.player.mana + dt * 3);
-    s.player.stamina = Math.min(
-      maxStamina(s),
-      s.player.stamina + dt * (guard ? 10 : 15),
-    );
-    if (this.take('jump') && this.jump <= 0 && s.player.stamina >= 15) {
-      this.jump = 0.65;
-      s.player.stamina -= 15;
+    tickCombatVitals(s, dt, {
+      guarding: guard,
+      recovering: this.cooldown > 0,
+      manaMax: maxMana(s),
+      staminaMax: maxStamina(s),
+    });
+    if (left || right) {
+      const pointer = this.input.activePointer;
+      pointer.updateWorldPoint(this.cameras.main);
+      const p = iso(s.player.x, s.player.y),
+        dx = pointer.worldX - p.x,
+        dy = pointer.worldY - (p.y - 24),
+        aimLength = Math.hypot(dx, dy);
+      if (aimLength > 2) this.facing = { x: dx / aimLength, y: dy / aimLength };
+    }
+    if (this.take('jump') && this.jump <= 0 && s.player.stamina >= JUMP.cost) {
+      this.jump = JUMP.duration;
+      s.player.stamina -= JUMP.cost;
     }
     this.jump = Math.max(0, this.jump - dt);
     const speed =
@@ -397,7 +415,8 @@ export class CampaignScene extends Phaser.Scene {
       (j.ascended ? 1.65 : 1) *
       (guard ? 0.6 : 1);
     const move = uniso(sx * speed * dt, sy * speed * dt),
-      old = iso(s.player.x, s.player.y);
+      old = iso(s.player.x, s.player.y),
+      previousPosition = { x: s.player.x, y: s.player.y };
     s.player.x = Math.max(
       ARENA.min + 0.15,
       Math.min(ARENA.max - 0.15, s.player.x + move.x),
@@ -426,16 +445,36 @@ export class CampaignScene extends Phaser.Scene {
         current.player,
         dt,
         f.hp < def.hp / 2,
+        f.id,
+        {
+          x: (current.player.x - previousPosition.x) / dt,
+          y: (current.player.y - previousPosition.y) / dt,
+        },
       );
       this.motion = next.motion;
       Object.assign(f, { x: next.motion.x, y: next.motion.y });
-      if (next.hits && this.jump <= 0)
-        this.store.act({
-          type: 'damage',
-          amount: def.damage * next.hits,
-          blocked: guard,
-          shieldHand: shield,
-        });
+      if (next.hits && !jumpEvades(this.jump)) {
+        for (const origin of next.hitOrigins) {
+          const before = this.store.state;
+          const blocked =
+            guard &&
+            this.cooldown <= 0 &&
+            guardFacesAttacker(before.player, this.facing, origin);
+          const absorbed =
+            blocked && before.player.stamina >= guardImpactCost(def.damage);
+          const result = this.store.act({
+            type: 'damage',
+            amount: def.damage,
+            blocked,
+            shieldHand: shield,
+          });
+          if (result.ok)
+            this.impactFeedback(
+              `${absorbed ? 'Blocked' : blocked ? 'Guard broken' : 'Hit'} · −${Math.ceil(before.player.hp - result.state.player.hp)} HP`,
+              absorbed,
+            );
+        }
+      }
     }
     if (j.location !== 'refuge') {
       this.store.state.clock += dt;
@@ -456,13 +495,35 @@ export class CampaignScene extends Phaser.Scene {
       this.ui.render();
     }
   }
+  private impactFeedback(message: string, blocked: boolean) {
+    const p = iso(this.store.state.player.x, this.store.state.player.y);
+    const text = this.add
+      .text(p.x, p.y - 45, message, {
+        fontFamily: 'Arial',
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: blocked ? '#aed8cd' : '#ec9f8f',
+        stroke: '#172820',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(20000);
+    this.tweens.add({
+      targets: text,
+      y: text.y - 35,
+      alpha: 0,
+      duration: 1100,
+      onComplete: () => text.destroy(),
+    });
+  }
   private draw() {
     const s = this.store.state,
       j = s.journey,
       p = iso(s.player.x, s.player.y),
       f = j.encounter;
     const lift =
-      (j.ascended ? 12 : 0) + Math.sin((this.jump / 0.65) * Math.PI) * 33;
+      (j.ascended ? 12 : 0) +
+      Math.sin((this.jump / JUMP.duration) * Math.PI) * 33;
     this.hero.setPosition(p.x, p.y - lift).setDepth(p.y);
     this.shadow.setPosition(p.x, p.y).setDepth(p.y - 0.5);
     this.warning.clear().setDepth(200);
@@ -476,11 +537,16 @@ export class CampaignScene extends Phaser.Scene {
         .setDepth(q.y)
         .setTint(def.role === 'pursuit' ? 0x645282 : 0x93a9a6);
       const m = this.motion;
+      const profile = encounterCombatProfile(f.id);
       const label =
         m.phase === 'lineWarning'
           ? 'Line strike — step aside'
           : m.phase === 'blastWarning'
-            ? 'Marked ground — move away'
+            ? profile.blastTarget === 'self'
+              ? 'Discharge — leave the ring'
+              : profile.blastTarget === 'lead'
+                ? 'Predicted ground — change direction'
+                : 'Marked ground — move away'
             : m.phase === 'recover'
               ? 'Recovering — strike now'
               : '';
@@ -490,13 +556,14 @@ export class CampaignScene extends Phaser.Scene {
           `${def.name}\n${Math.ceil(f.hp)} / ${def.hp} HP${label ? '\n' + label : ''}`,
         );
       this.warning.lineStyle(4, 0xf2ad6a, 0.9);
-      if (m.phase === 'lineWarning' || m.phase === 'line') {
-        const end = iso(m.x + m.direction.x * 4.2, m.y + m.direction.y * 4.2);
-        this.warning.lineBetween(q.x, q.y, end.x, end.y);
-      }
-      if (m.phase === 'blastWarning' || m.phase === 'blast') {
-        const t = iso(m.target.x, m.target.y);
-        this.warning.strokeEllipse(t.x, t.y, 180, 90);
+      const shape = encounterAttackGeometry(m, f.id);
+      if (shape) {
+        const points = attackOutline(shape).map((point) =>
+          iso(point.x, point.y),
+        );
+        this.warning.fillStyle(0xf2ad6a, 0.18);
+        this.warning.fillPoints(points, true);
+        this.warning.strokePoints(points, true);
       }
       this.ui.context('<kbd>SPACE</kbd> Dodge · Strike during recovery');
     } else

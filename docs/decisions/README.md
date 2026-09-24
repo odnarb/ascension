@@ -49,6 +49,12 @@ dimensions are the assistant's interpretation of doubling the former 30×30
 area, not a separately confirmed user-selected dimension. The owning document
 keeps that distinction and records the implementation choices and review results.
 
+## Mechanics quality continuation
+
+The [mechanics quality review](../mechanics-quality.md) records U006: the user's
+higher 9.5/10 threshold and AAA mechanics target. Its dated table separates that
+request, implementation recommendations and pending design choices.
+
 ## Existing authority and attribution limits
 
 | Reference                                                                                                    | Evidence date                                                      | Origin                                                                           | Treatment                                                                                                                                                                                                                        |

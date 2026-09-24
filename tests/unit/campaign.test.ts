@@ -75,7 +75,12 @@ describe('regional campaign rules', () => {
     }
   });
   it('does not classify ordinary wildlife kills as regional victories', () => {
-    const s = applyAction(newGame(), { type: 'kill' }).state;
+    const initial = newGame();
+    Object.assign(initial.player, {
+      x: initial.monster.x,
+      y: initial.monster.y,
+    });
+    const s = applyAction(initial, { type: 'damageBoar', amount: 50 }).state;
     expect(s.kills).toBe(1);
     expect(s.campaign.defeatedBosses).toEqual([]);
     expect(s.campaign.liberatedRegions).toEqual([]);
