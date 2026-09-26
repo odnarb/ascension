@@ -17,8 +17,10 @@ must not silently override its settled rules.
 extends the closed critique without changing game values. Its
 [magic timing measurement](magic-milestone-evidence.md) records 56 magic XP
 before final Veyr and the second perk becoming selectable only after victory
-on the sampled direct route. Equipment and estate results have separate
-evidence records; human feedback remains distinct from automated feasibility.
+on the sampled direct route. Three [earned equipment campaigns](earned-equipment-evidence.md)
+and the [fully funded estate route](earned-estate-evidence.md) also pass with
+independently checked artifacts. These close F01–F03's bounded measurements;
+human feedback remains distinct from automated feasibility.
 
 **September 26 critique continuation:** [U010 decisions and results](critique-continuation.md)
 address the current critique with an independent review loop completed after

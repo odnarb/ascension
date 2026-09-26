@@ -34,7 +34,7 @@ The corrected fresh run passed **1/1 large tests** with process exit 0 on 2026-0
 
 The first attempt reached the savings target in 457.340 wall seconds, then failed a test accounting assertion before construction. The game's trade counter correctly included 76 resource sales **and one axe purchase**; the original test expected only the sales. Exact coin reconciliation already passed: 359 coin earned minus the 18-coin axe left 341. The driver now counts the purchase explicitly and checks its own counter increment. No runtime change was needed. The complete failed attempt, JSON, screenshot and trace are retained under `test-results/u011-estate-attempt-1`; the rerun begins again through fresh creation and does not reuse its saved state.
 
-The reproducible large command is `playwright test tests/e2e/earned-estate.spec.ts --output test-results/u011-estate`, using the running localhost server on port 5173. Its isolated Playwright context does not modify the user's game save. The final retained report is `test-results/u011-estate/earned-estate-earned-cotta-ca50e-e-victories-and-six-reloads/earned-estate-metrics.json`; incremental route provenance is also retained beside it as `earned-estate-progress.json`.
+The reproducible large command is `npm run test:large -- tests/e2e/earned-estate.spec.ts --output test-results/u011-estate --workers=1`, using the running localhost server on port 5173. Its isolated Playwright context does not modify the user's game save. The final retained report is `test-results/u011-estate/earned-estate-earned-cotta-ca50e-e-victories-and-six-reloads/earned-estate-metrics.json`; incremental route provenance is also retained beside it as `earned-estate-progress.json`.
 
 ### Acquisition cost and effort
 

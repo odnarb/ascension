@@ -19,6 +19,13 @@ became selectable only after final Veyr. Record whether players reach it earlier
 through their own preparation, notice the milestone, and have useful encounters
 left after selecting it. The observation is not itself an approved XP change.
 
+The [fully funded estate route](earned-estate-evidence.md) required a much larger
+reserve than the sum of its three upkeep charges because each transition caps
+spending at 10% of current wealth. Economic preparation also earned substantial
+general XP. Record whether the preview helps players predict payment order,
+deterioration and the value of keeping a reserve. Keep progression earned through
+preparation separate from the effect of the equipment purchased with that money.
+
 ## Session procedure
 
 Use a separate browser profile for a fresh game so an existing player's save is

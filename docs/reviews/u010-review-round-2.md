@@ -1,5 +1,10 @@
 # U010 mechanics critique — round 2
 
+Follow-up update, 2026-09-26: [U011 earned measurements](../nonhuman-followups.md)
+answer the bounded magic-timing, equipment-route and funded-estate follow-ups
+identified below. Human feedback remains open. This review's original findings
+and scores are retained as the assessment of its stated checkpoint.
+
 ## Decision and provenance
 
 | Date       | Origin / role                | Record                                                                                                                                                                                                            |
