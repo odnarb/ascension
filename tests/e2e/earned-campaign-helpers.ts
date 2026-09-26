@@ -4,6 +4,19 @@ import { attackProfile } from '../../src/player-combat';
 import { aimAt, readState } from './gameplay-helpers';
 
 export type EarnedBuild = 'melee' | 'caster';
+export const earnedCampaignEncounters = [
+  'woodland-anchor',
+  'intake-guardian',
+  'grid-sentinel',
+  'relay-warden',
+  'veyr-first',
+  'veyr-second',
+  'veyr-final',
+] as const;
+export const remainingEarnedEncounters = (s: State) =>
+  earnedCampaignEncounters.filter(
+    (id) => !s.campaign.defeatedBosses.includes(id),
+  );
 export type EarnedFightMetrics = {
   encounter: string;
   activeSeconds: number | null;
@@ -20,6 +33,21 @@ export type EarnedFightMetrics = {
   healingPotions: number;
   manaPotions: number;
   retries: number;
+  magicXpAtEntry: number;
+  magicXpAtExit: number;
+  magicMilestones: {
+    threshold: number;
+    xpBefore: number;
+    xpAfter: number;
+    attempt: number;
+    wallSeconds: number;
+    enemyHpBefore: number | null;
+    enemyHpAfter: number | null;
+    encounterStillActive: boolean;
+    dead: boolean;
+    selectedPerks: string[];
+    remainingEncounters: readonly string[];
+  }[];
 };
 
 // The driver reads the same telegraph geometry visible to the player. It never
@@ -52,12 +80,42 @@ export async function fightEarnedCampaign(
     healingPotions: 0,
     manaPotions: 0,
     retries: 0,
+    magicXpAtEntry: previous.skills.magic,
+    magicXpAtExit: previous.skills.magic,
+    magicMilestones: [],
   };
   metrics.push(metric);
   const startedAt = Date.now();
   const deadline = startedAt + 240000;
   while (Date.now() < deadline) {
     const state = await readState(page);
+    metric.magicXpAtExit = state.skills.magic;
+    for (const threshold of [20, 40, 60]) {
+      if (
+        previous.skills.magic < threshold &&
+        state.skills.magic >= threshold
+      ) {
+        const beforeBoss = regional
+          ? previous.campaign.regionalBoss
+          : previous.journey.encounter;
+        const afterBoss = regional
+          ? state.campaign.regionalBoss
+          : state.journey.encounter;
+        metric.magicMilestones.push({
+          threshold,
+          xpBefore: previous.skills.magic,
+          xpAfter: state.skills.magic,
+          attempt: metric.retries + 1,
+          wallSeconds: (Date.now() - startedAt) / 1000,
+          enemyHpBefore: beforeBoss?.hp ?? null,
+          enemyHpAfter: afterBoss?.hp ?? null,
+          encounterStillActive: !!afterBoss && afterBoss.hp > 0,
+          dead: state.dead,
+          selectedPerks: [...state.mastery.selected],
+          remainingEncounters: remainingEarnedEncounters(state),
+        });
+      }
+    }
     const activeDelta = state.clock - previous.clock;
     // Checkpoint restores move the clock backward. Count actual observed time
     // across attempts; do not subtract an unsuccessful attempt from the result.

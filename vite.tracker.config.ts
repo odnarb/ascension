@@ -9,6 +9,9 @@ const docsRoot = process.env.TRACKER_DOCS_ROOT || projectRoot;
 const trackerPort = Number(process.env.TRACKER_PORT || 5174);
 
 export default defineConfig({
+  cacheDir: fileURLToPath(
+    new URL('./node_modules/.vite-tracker', import.meta.url),
+  ),
   root: fileURLToPath(new URL('./tracker', import.meta.url)),
   publicDir: fileURLToPath(new URL('./tracker/public', import.meta.url)),
   server: { host: '127.0.0.1', port: trackerPort, strictPort: true },

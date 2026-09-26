@@ -12,6 +12,7 @@ import { readState, walkTo } from './gameplay-helpers';
 import {
   earnedSnapshot,
   fightEarnedCampaign,
+  remainingEarnedEncounters,
   type EarnedBuild,
   type EarnedFightMetrics,
 } from './earned-campaign-helpers';
@@ -27,10 +28,14 @@ for (const build of [
     page,
   }, testInfo) => {
     test.setTimeout(1200000);
+    page.setDefaultTimeout(15000);
+    page.setDefaultNavigationTimeout(30000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     const fights: EarnedFightMetrics[] = [];
     const stages: object[] = [];
+    const perkSelections: object[] = [];
+    let preFinal: ReturnType<typeof earnedSnapshot> | null = null;
     let sleeps = 0;
     let equipmentCoinSpent = 0;
     let potionCoinSpent = 0;
@@ -118,6 +123,19 @@ for (const build of [
         await page.locator(`#journal-mastery-${choice.skill}`).click();
         await page.locator(`#perk-${choice.id}`).click();
         await page.keyboard.press('Escape');
+        const chosen = await readState(page);
+        expect(chosen.mastery.selected).toContain(choice.id);
+        expect(chosen.skills).toEqual(state.skills);
+        perkSelections.push({
+          perk: choice.id,
+          threshold: choice.tier,
+          magicXp: chosen.skills.magic,
+          encounter: chosen.journey.encounter?.id ?? null,
+          location: chosen.journey.location,
+          refuge: chosen.journey.refuge,
+          defeatedBosses: [...chosen.campaign.defeatedBosses],
+          remainingEncounters: remainingEarnedEncounters(chosen),
+        });
       }
       if (
         build === 'caster' &&
@@ -306,12 +324,38 @@ for (const build of [
         await page.keyboard.press('E');
       });
       await record(
-        'Win the narrowing refuge and final Veyr encounter',
+        'Win the narrowing refuge and inspect earned perks before final Veyr',
         async () => {
           await fightEarnedCampaign(page, build, fights);
           await selectEarnedBuild();
+          const cleared = await readState(page);
+          expect(cleared.journey.encounter).toBeNull();
+          expect(cleared.journey.wounds).toEqual(['veyr-first', 'veyr-second']);
+          expect(remainingEarnedEncounters(cleared)).toEqual(['veyr-final']);
+          preFinal = earnedSnapshot(cleared);
+          if (build === 'caster') {
+            expect(cleared.mastery.selected.includes('winter-grip')).toBe(
+              cleared.skills.magic >= 60,
+            );
+          }
+          await page.getByRole('button', { name: 'Save', exact: true }).click();
+          await page.reload();
+          await expect(page.locator('#hud')).toBeVisible();
+          const reloaded = await readState(page);
+          expect(reloaded.skills).toEqual(cleared.skills);
+          expect(reloaded.mastery).toEqual(cleared.mastery);
+          expect(reloaded.journey.wounds).toEqual(cleared.journey.wounds);
+        },
+      );
+      await record(
+        'Defeat final Veyr with the pre-final earned build',
+        async () => {
           await walkTo(page, REFUGE_SITES.portal, 0.8);
           await page.keyboard.press('E');
+          const entered = await readState(page);
+          expect(entered.journey.encounter?.id).toBe('veyr-final');
+          expect(entered.skills).toEqual(preFinal!.skills);
+          expect(entered.mastery).toEqual(preFinal!.mastery);
           await fightEarnedCampaign(page, build, fights);
           expect((await readState(page)).journey.victory).toBe(true);
           await selectEarnedBuild();
@@ -363,8 +407,23 @@ for (const build of [
             (fight) => fight.emberInputs === 0 && fight.rimeInputs === 0,
           ),
         ).toBe(true);
-      else
+      else {
         expect(fights.every((fight) => fight.physicalInputs === 0)).toBe(true);
+        expect(
+          fights.find((fight) => fight.encounter === 'veyr-final')
+            ?.magicXpAtEntry,
+        ).toBe(preFinal!.skills.magic);
+        // The observed route decides the answer. Do not require the milestone
+        // to occur early or force extra practice to make this evidence green.
+        for (const threshold of [20, 40, 60]) {
+          if ((await readState(page)).skills.magic < threshold) continue;
+          expect(
+            fights
+              .flatMap((fight) => fight.magicMilestones)
+              .some((event) => event.threshold === threshold),
+          ).toBe(true);
+        }
+      }
       expect(errors).toEqual([]);
     } finally {
       const metricsPath = testInfo.outputPath(
@@ -383,6 +442,8 @@ for (const build of [
             sleptDays: sleeps,
             fights,
             stages,
+            preFinal,
+            perkSelections,
             final: earnedSnapshot(await readState(page)),
             errors,
           },
