@@ -61,6 +61,16 @@ request, implementation recommendations and pending design choices.
 | Q003 / mastery M001 | 2026-09-24 | Assistant recommendation; user approved | [Selectable milestone perks and free legacy-stone respec](../mastery-and-builds.md).                                                                          | Approved direction. Numerical thresholds/modifiers are separately attributed provisional tuning. |
 | Q004 / market E001  | 2026-09-24 | Assistant recommendation; user approved | [Toren sells starter tools, leather and iron gear; UID resale uses the existing quality factor](../items-and-equipment.md#u007-equipment-market--2026-09-24). | Approved first-pass scope and B02 pricing factor. Wider specialist schedules remain deferred.    |
 
+## Gathering and broken equipment
+
+| ID  | Approval date | Origin                                                 | Decision                                                       | Explanation                                                                                                                                                     |
+| --- | ------------- | ------------------------------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B06 | 2026-09-26    | Existing documented default; user confirmed in tracker | Broken gear stays equipped until repaired or manually removed. | [Recorded choice](../project-tracker/actions.md); [equipment rules](../items-and-equipment.md). This confirms existing code, rather than adding a new mechanic. |
+
+[T009 gathering feedback](../gathering-feedback.md#decisions-and-origin) records
+the user's September 26 implementation request and the separate presentation
+choices made to deliver it.
+
 ## Perk readiness feedback
 
 [U009 and PR001](../perk-readiness.md#decision-and-origin) record the

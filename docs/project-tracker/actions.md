@@ -13,3 +13,4 @@ so each action remains a single readable table row.
 
 | ID  | Recorded at (UTC) | Target | Action | Value | Note | Actor | Origin | Source |
 | --- | ----------------- | ------ | ------ | ----- | ---- | ----- | ------ | ------ |
+| 938eb608-701a-4b4c-ac19-50a03ac89602 | 2026-09-26T22:43:56.130Z | B06 | accept-proposal | stay-equipped |  | User | Documented provisional default | docs/items-and-equipment.md |

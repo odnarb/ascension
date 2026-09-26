@@ -10,6 +10,11 @@ Auren appears after the AI breakthrough and before first portal entry. Meaningfu
 
 **Equipment clarification — September 13, 2026:** B01 is resolved: improvement requires `20 × target quality index` crafting XP, so Basic → Fine requires 20 XP. Its material cost remains `current quality index + 1`. Early armor repair consumes one leather sheet. These rules are now implemented; [items and equipment](items-and-equipment.md) owns the rules and current delivery scope.
 
+**Broken gear — September 26, 2026:** B06 is resolved. The user selected
+`stay-equipped` in the [tracker](project-tracker/actions.md), confirming the
+existing behavior: broken gear stays in its slot, keeps its identity and weight,
+and can be repaired there. It supplies no equipment stat or tool-speed bonus.
+
 ## POC resolution boundary — September 24, 2026
 
 Under the user’s complete-POC scope, [P001–P005](campaign-poc.md#first-pass-decisions)
@@ -63,7 +68,6 @@ Opening access partially settled September 13: replace the current map's copper 
 | B03 | What is available at the opening, and what governs shop stock, recipes, deposits, and stations?                                   | Preserve numeric item/recipe data without chronological gate metadata. Do not assume every item is freely available.                                                                                                                   |
 | B04 | How do iron and later tools affect gathering efficiency?                                                                          | Retain the supplied formula's explicit bronze bonus without inventing later-metal bonuses; tune alongside the new access model.                                                                                                        |
 | B05 | Resolved for U012, 2026-09-26: exhausted sale rows remain disabled until the shop session closes.                                 | Assistant implementation choice under the user's alpha request, as permitted by the original UI-time resolution gate; [dated origin](alpha-readiness.md). Exact counts, next usable focus and independent scroll remain authoritative. |
-| B06 | Do broken items stay equipped or automatically unequip?                                                                           | Staying equipped is the documented provisional default. Automatic removal is an unaccepted alternative.                                                                                                                                |
 | B07 | Exact additional active-guard mitigation, species/pelt conversions beyond documented yields, and full specialist price schedules. | Not fully specified; do not manufacture missing balance values.                                                                                                                                                                        |
 | B08 | First-pass resolution, 2026-09-26: earned perks can be selected in cleared, encounter-free refuges.                               | [CC002](critique-continuation.md#decisions-and-origin), an assistant implementation choice under the user's U010 fix request. Threshold pacing still needs human feedback; respec remains at the home legacy stone.                    |
 

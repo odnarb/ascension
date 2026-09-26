@@ -4,11 +4,17 @@ import {
   activeEquipment,
   carrySpeed,
   effectiveStat,
-  toolFactor,
+  gatheringTool,
 } from './equipment';
 import { MovementAnimation } from './movement-animation';
 import { CombatAnimation } from './combat-animation';
-import { perkBonus } from './mastery';
+import {
+  gatherBeat,
+  gatherDuration,
+  gatherLabel,
+  RESOURCE_KINDS,
+} from './gathering';
+import { DEPLETED_SPRITES, GatheringFeedback } from './gathering-feedback';
 import {
   constructionDuration,
   constructionStage,
@@ -94,6 +100,7 @@ type ActiveGather = {
   elapsed: number;
   duration: number;
   startHp: number;
+  toolUid?: string;
 };
 export class WorldScene extends Phaser.Scene {
   private hero!: Actor;
@@ -135,6 +142,7 @@ export class WorldScene extends Phaser.Scene {
   private gatherBar!: Phaser.GameObjects.Graphics;
   private gatherLabel!: Phaser.GameObjects.Text;
   private activeGather: ActiveGather | null = null;
+  private gatherFeedback!: GatheringFeedback;
   private activeConstruction: { id: string; startHp: number } | null = null;
   private builtStages = new Map<string, string>();
   private activeAmends: string | null = null;
@@ -178,6 +186,11 @@ export class WorldScene extends Phaser.Scene {
     super('world');
   }
   preload() {
+    for (const [kind, sprite] of Object.entries(DEPLETED_SPRITES))
+      this.load.image(
+        'depleted-' + kind,
+        '/assets/world/' + sprite.file + '.png',
+      );
     for (const sprite of Object.values(WORLD_SPRITES))
       this.load.image(
         'world-' + sprite.file,
@@ -202,6 +215,16 @@ export class WorldScene extends Phaser.Scene {
     this.drawGround();
     this.preview = this.add.graphics().setDepth(9999);
     for (const fixture of fixtures) this.drawFixture(fixture);
+    this.gatherFeedback = new GatheringFeedback(this);
+    for (const fixture of fixtures) {
+      const image = this.fixtureImages.get(fixture.id);
+      if (image)
+        this.gatherFeedback.register(
+          fixture,
+          image,
+          this.fixtureShadows.get(fixture.id),
+        );
+    }
     this.drawWayfinding();
     for (const villager of villagers) {
       const actor = this.actor(villager.x, villager.y, 4, 1);
@@ -438,10 +461,16 @@ export class WorldScene extends Phaser.Scene {
     });
     this.events.once('shutdown', () => {
       this.ready = false;
+      this.gatherFeedback.clear();
+    });
+    this.events.on('sleep', () => {
+      this.cancelGathering();
+      this.gatherFeedback.clear();
     });
   }
   resetKeys() {
     this.cancelConstruction();
+    this.cancelGathering();
     this.taps.clear();
     this.resetMouseHands();
     if (this.keys) Object.values(this.keys).forEach((k) => k.reset());
@@ -550,6 +579,11 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.centerOn(point.x, point.y);
     this.building = null;
     this.cancelGathering();
+    this.gatherFeedback.clear();
+    this.gatherFeedback.sync(
+      this.store.state.resources,
+      this.store.state.clock,
+    );
     this.preview.clear();
     this.syncBuildings();
     this.updateWayfinding();
@@ -1242,22 +1276,11 @@ export class WorldScene extends Phaser.Scene {
       )
       .sort((a, b) => distance(a, p) - distance(b, p))[0];
   }
-  private gatherDuration(kind: Gatherable) {
-    const base =
-      kind === 'wood'
-        ? 5
-        : ['stone', 'copper', 'iron', 'tin'].includes(kind)
-          ? 7
-          : 2;
-    return (
-      (base / toolFactor(this.store.state, kind)) *
-      (1 - perkBonus(this.store.state, 'gatherDurationReduction'))
-    );
-  }
   private startGather(
     target: { id: string; x: number; y: number },
     kind: Gatherable,
   ) {
+    if (this.activeGather?.id === target.id) return;
     this.cancelConstruction();
     if ((this.store.state.resources[target.id] ?? 0) > this.store.state.clock) {
       this.ui.toast('This resource needs time to recover.');
@@ -1269,9 +1292,15 @@ export class WorldScene extends Phaser.Scene {
       x: target.x,
       y: target.y,
       elapsed: 0,
-      duration: this.gatherDuration(kind),
+      duration: gatherDuration(this.store.state, kind),
       startHp: this.store.state.player.hp,
+      toolUid: gatheringTool(this.store.state, kind)?.uid,
     };
+    const p = iso(this.store.state.player.x, this.store.state.player.y);
+    const t = iso(target.x, target.y);
+    const length = Math.hypot(t.x - p.x, t.y - p.y);
+    if (length)
+      this.facing = { x: (t.x - p.x) / length, y: (t.y - p.y) / length };
     this.ui.toast(
       'Gathering ' +
         (kind === 'wood' ? 'timber' : kind) +
@@ -1281,6 +1310,7 @@ export class WorldScene extends Phaser.Scene {
   private cancelGathering(message?: string) {
     if (!this.activeGather) return;
     this.activeGather = null;
+    this.hero?.image.setAngle(0);
     this.gatherIndicator?.setVisible(false);
     if (message) this.ui.toast(message);
   }
@@ -1291,22 +1321,37 @@ export class WorldScene extends Phaser.Scene {
     if (
       distance(s.player, work) > 1.7 ||
       s.player.hp < work.startHp ||
+      gatheringTool(s, work.kind)?.uid !== work.toolUid ||
+      s.dead ||
+      this.ui.blocked ||
       this.jumpTime > 0
     ) {
       this.cancelGathering('Gathering interrupted.');
       return;
     }
+    const beat = gatherBeat(work.kind);
+    const previousBeat = Math.floor(work.elapsed / beat);
     work.elapsed = Math.min(work.duration, work.elapsed + dt);
     const p = iso(work.x, work.y);
+    const currentBeat = Math.floor(work.elapsed / beat);
+    if (currentBeat > previousBeat)
+      this.gatherFeedback.burst(work.kind, p.x, p.y, currentBeat);
+    const lean = Math.sin((work.elapsed / beat) * Math.PI * 2);
+    const direction = this.facing.x < 0 ? -1 : 1;
+    this.hero.image.setAngle(direction * (2 + lean * 3));
+    this.hero.image.y += (1 + lean) * 1.5;
     const ratio = work.elapsed / work.duration;
-    this.gatherIndicator.setPosition(p.x, p.y - 62).setVisible(true);
+    this.gatherIndicator
+      .setPosition(p.x, p.y - 62)
+      .setScale(1 / this.cameras.main.zoom)
+      .setVisible(true);
     this.gatherBar.clear();
     this.gatherBar.fillStyle(0x172820, 0.9);
     this.gatherBar.fillRoundedRect(-34, -4, 68, 8, 3);
     this.gatherBar.fillStyle(0xd8bd6d, 1);
     this.gatherBar.fillRoundedRect(-32, -2, 64 * ratio, 4, 2);
     this.gatherLabel.setText(
-      (work.kind === 'wood' ? 'Gathering timber' : 'Gathering ' + work.kind) +
+      gatherLabel(work.kind) +
         ' ' +
         Math.ceil(Math.max(0, work.duration - work.elapsed)) +
         's',
@@ -1318,23 +1363,19 @@ export class WorldScene extends Phaser.Scene {
       id: work.id,
     });
     this.activeGather = null;
+    this.hero.image.setAngle(0);
     this.gatherIndicator.setVisible(false);
     if (!result.ok) return;
+    if (work.kind === 'wood')
+      this.gatherFeedback.finishTree(work.id, iso(s.player.x, s.player.y).x);
+    this.gatherFeedback.burst(work.kind, p.x, p.y, currentBeat + 1, true);
+    this.gatherFeedback.sync(result.state.resources, result.state.clock);
     this.floatText(
       work.x,
       work.y,
       '+ ' + (work.kind === 'wood' ? 'timber' : work.kind),
       0xe2d197,
     );
-    const image = this.fixtureImages.get(work.id);
-    if (image)
-      this.tweens.add({
-        targets: image,
-        angle: 3,
-        duration: 70,
-        yoyo: true,
-        repeat: 1,
-      });
   }
   private cancelConstruction(message?: string) {
     if (!this.activeConstruction) return;
@@ -1376,6 +1417,7 @@ export class WorldScene extends Phaser.Scene {
     const duration = constructionDuration(site.kind);
     this.gatherIndicator
       .setPosition(p.x, p.y - (site.kind === 'cottage' ? 110 : 62))
+      .setScale(1 / this.cameras.main.zoom)
       .setVisible(true);
     this.gatherBar.clear();
     this.gatherBar.fillStyle(0x172820, 0.9);
@@ -1452,14 +1494,7 @@ export class WorldScene extends Phaser.Scene {
         );
       return;
     }
-    const resourceKinds: Partial<Record<string, Gatherable>> = {
-      tree: 'wood',
-      rock: 'stone',
-      berries: 'berries',
-      herbs: 'herbs',
-      iron: 'iron',
-    };
-    const resource = resourceKinds[target.type];
+    const resource = RESOURCE_KINDS[target.type];
     if (resource) this.startGather(target, resource);
     else if (target.type === 'trader' || target.id === 'market')
       this.ui.trade();
@@ -1857,6 +1892,8 @@ export class WorldScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     if (!this.ready) return;
     if (this.store.state.journey.location !== 'home') {
+      this.cancelGathering();
+      this.gatherFeedback.clear();
       this.cancelConstruction();
       this.ui.syncGame();
       return;
@@ -1910,7 +1947,10 @@ export class WorldScene extends Phaser.Scene {
         this.jumpTime = JUMP.duration;
         s.player.stamina -= JUMP.cost;
       }
-      if (this.ui.blocked) return;
+      if (this.ui.blocked) {
+        this.cancelGathering();
+        return;
+      }
       let sx =
           Number(this.keys.right.isDown || this.keys.arrowRight.isDown) -
           Number(this.keys.left.isDown || this.keys.arrowLeft.isDown),
@@ -2001,7 +2041,10 @@ export class WorldScene extends Phaser.Scene {
       if (combat)
         this.setHeroFrame(combat.frame, combat.flipX, 'adventurer-combat');
       else this.setHeroFrame(pose.frame, pose.flipX);
-      this.hero.image.setPosition(p.x, p.y - jump).setDepth(p.y);
+      this.hero.image
+        .setPosition(p.x, p.y - jump)
+        .setDepth(p.y)
+        .setAngle(0);
       this.hero.shadow
         .setPosition(p.x, p.y)
         .setDepth(p.y - 0.5)
@@ -2024,6 +2067,11 @@ export class WorldScene extends Phaser.Scene {
       if (!this.store.state.dead)
         this.updateRegionalBoss(dt, guard, shieldHand);
       this.updateGathering(dt);
+      this.gatherFeedback.update(dt);
+      this.gatherFeedback.sync(
+        this.store.state.resources,
+        this.store.state.clock,
+      );
       this.updateConstruction(dt);
       if (this.activeAmends) {
         const result = this.store.act({
@@ -2051,6 +2099,7 @@ export class WorldScene extends Phaser.Scene {
       for (const [id, image] of this.fixtureImages) {
         const obscuresFocus =
           id.startsWith('tree-') &&
+          !image.getData('depleted') &&
           focusedSprite &&
           focusedBounds &&
           image.depth >= focusedSprite.depth &&
@@ -2058,8 +2107,7 @@ export class WorldScene extends Phaser.Scene {
             image.getBounds(),
             focusedBounds,
           );
-        const recoveredAlpha = (s.resources[id] ?? 0) > s.clock ? 0.48 : 1;
-        image.setAlpha(recoveredAlpha * (obscuresFocus ? 0.18 : 1));
+        image.setAlpha(obscuresFocus ? 0.18 : 1);
       }
       if (this.building) {
         const pointer = this.input.activePointer;
@@ -2123,6 +2171,10 @@ export class WorldScene extends Phaser.Scene {
           target?.type === 'field'
             ? (this.store.state.resources['harvest:' + target.id] ?? 0)
             : 0;
+        const resourceReadyAt =
+          target && RESOURCE_KINDS[target.type]
+            ? (this.store.state.resources[target.id] ?? 0)
+            : 0;
         const project = this.store.state.buildings.find(
           (b) => b.id === target?.id && b.construction,
         );
@@ -2138,15 +2190,21 @@ export class WorldScene extends Phaser.Scene {
                     project.construction.workSeconds,
                 ) +
                 's work left'
-              : harvestReadyAt > s.clock
-                ? 'Grain growing · ' + Math.ceil(harvestReadyAt - s.clock) + 's'
-                : '<kbd>E</kbd> ' +
-                  (target.type === 'cottage' &&
-                  s.buildings.some(
-                    (b) => b.id === target.id && b.kind === 'cottage',
-                  )
-                    ? 'Open cottage storage'
-                    : names[target.type])
+              : resourceReadyAt > this.store.state.clock
+                ? 'Recovering · ready in ' +
+                  Math.ceil(resourceReadyAt - this.store.state.clock) +
+                  's'
+                : harvestReadyAt > s.clock
+                  ? 'Grain growing · ' +
+                    Math.ceil(harvestReadyAt - s.clock) +
+                    's'
+                  : '<kbd>E</kbd> ' +
+                    (target.type === 'cottage' &&
+                    s.buildings.some(
+                      (b) => b.id === target.id && b.kind === 'cottage',
+                    )
+                      ? 'Open cottage storage'
+                      : names[target.type])
             : '',
         );
         this.focusRing.setVisible(!!target);

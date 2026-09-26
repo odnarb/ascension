@@ -11,6 +11,14 @@ scope and dependencies, not its assertion count or duration.
 
 ## Applying the sizes
 
+[T009 gathering feedback](gathering-feedback.md#verification) uses unit checks
+for timing, equipment, rewards and saved recovery boundaries. Its large browser
+checks use real gathering and menu inputs with prepared positions and tools;
+the damage interruption is injected through the normal game action, and the
+recovery-rendering check starts from a saved timer close to expiry. These are
+behavior checks, not a fresh-character balance or human playtest. The tracker
+medium suite checks the Markdown integration after the B06 decision update.
+
 [U012 alpha](alpha-readiness.md) applies the same sizes: frozen-save migration,
 active construction, atomic quantity trading and numeric/range boundaries are
 unit checks; actual menu transactions, interruptions, elapsed work and reloads

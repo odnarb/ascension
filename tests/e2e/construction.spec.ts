@@ -11,6 +11,16 @@ async function state(page: Page): Promise<State> {
   });
 }
 
+async function jumpRemaining(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const entry = (
+      document.querySelector('script[src*="/src/main.ts"]') as HTMLScriptElement
+    ).src;
+    const { game } = await import(/* @vite-ignore */ entry);
+    return game.scene.getScene('world').jumpTime;
+  });
+}
+
 test('field construction persists work but requires explicit resume after interruption and reload', async ({
   page,
 }) => {
@@ -95,8 +105,11 @@ test('field construction persists work but requires explicit resume after interr
     )
     .toBeGreaterThan(unfocused + 0.25);
   await page.keyboard.press('Space');
+  await expect.poll(() => jumpRemaining(page)).toBeGreaterThan(0);
   const jumped = (await state(page)).buildings[0].construction!.workSeconds;
-  await page.waitForTimeout(700);
+  // Jump time advances in capped simulation frames. Under browser load, 700ms
+  // on the wall clock can pass before the character has actually landed.
+  await expect.poll(() => jumpRemaining(page)).toBe(0);
   expect((await state(page)).buildings[0].construction!.workSeconds).toBe(
     jumped,
   );

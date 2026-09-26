@@ -42,6 +42,15 @@ This is the supplied provisional formula, not a designed material progression fo
 
 Resource recovery is documented at 20 simulation seconds. Chopping, mining, plant picking, and building use work animations and local wood-chip, stone-fragment, or leaf effects. A felled tree tips away and leaves a stump; depleted rocks and picked plants use depleted art until recovery.
 
+**September 26 gathering pass:** [T009's implementation record](gathering-feedback.md)
+describes the new depleted artwork, short working motion and material effects.
+The existing mastery modifiers still apply to duration, yield and tool wear.
+Losing focus or changing the active gathering tool also cancels unfinished work;
+pressing E again on the same target leaves current progress alone. Menus pause
+resource recovery and temporary effects. Loading keeps the resource's recovery
+deadline but clears unfinished gathering and temporary effects. Full character
+work clips remain separate from this first-pass feedback.
+
 ## Active construction and crops
 
 **September 26 alpha implementation:** placement reserves the existing cottage

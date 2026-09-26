@@ -12,6 +12,14 @@ Ticket IDs, saved priorities, requirements and completion states stay the same.
 
 ## Recent work
 
+**T009 gathering feedback · September 26, 2026:** trees now fall and leave stumps;
+mined rocks and picked plants keep visible remains until they recover. Work
+produces matching chips, fragments or leaves. Interruption and reload checks
+preserve rewards and tool wear, including the reviewed tool-to-magic loophole.
+See the [implementation and verification](../gathering-feedback.md). The user's
+tracker choice also confirms B06: broken gear stays equipped until repaired or
+manually removed. Full character work clips and human playtesting remain later work.
+
 **Alpha continuation · September 26, 2026:** [scope and decisions](../alpha-readiness.md)
 advance T001's supported local-save matrix and T007's reserved active field/
 cottage construction under v11. T006 now verifies sleep supplies no work;

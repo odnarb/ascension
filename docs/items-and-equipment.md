@@ -95,7 +95,7 @@ Equipped shields contribute armor. Active guarding also reduces boar damage; its
 
 These are base wear costs; [selected mastery perks](mastery-and-builds.md) can reduce the relevant wear without changing repair materials.
 
-At zero condition, gear is **Broken** but stays equipped, identifiable, repairable, and included in weight and salvage value. It supplies no armor, shield block, or tool-speed bonus. Weapon actions fall back to unarmed damage, documented as 4 before character bonuses. Repair restores the same item in its slot. Automatic unequipping is an unaccepted alternative, not the default.
+At zero condition, gear is **Broken** but stays equipped, identifiable, repairable, and included in weight and salvage value. It supplies no armor, shield block, or tool-speed bonus. Weapon actions fall back to unarmed damage, documented as 4 before character bonuses. Repair restores the same item in its slot. The user confirmed this existing behavior on 2026-09-26 through tracker decision B06; see the [recorded choice](project-tracker/actions.md). Gear does not automatically unequip.
 
 ## Repair and improvement
 
