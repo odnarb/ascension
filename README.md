@@ -26,6 +26,14 @@ npm run build
 npm run preview
 ```
 
+## Project tracker
+
+Run `npm run tracker` and open [the local project ledger](http://127.0.0.1:5174/).
+Browse nine categories, ticket scope, review follow-ups and source documents.
+Decision, priority and note controls save dated, attributed entries to Markdown;
+they do not mark implementation complete. The tracker runs alongside the game.
+See [usage, source ownership and verification](docs/project-tracker/README.md).
+
 ## Prototype controls
 
 | Input                     | Action                                              |

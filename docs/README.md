@@ -1,5 +1,8 @@
 # Ascension documentation
 
+The [local project tracker](project-tracker/README.md) provides category and ticket
+drill-downs, review follow-ups, and decision controls backed by these Markdown files.
+
 This is the active design and implementation reference set. Start with
 [Story and progression](story-and-progression.md), then read the subsystem
 document for the work at hand.

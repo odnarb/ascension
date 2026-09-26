@@ -3,12 +3,16 @@ import { defineConfig } from 'vite';
 import { createTrackerHandler } from './tools/tracker/server';
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
+// Tests supply a temporary project root containing docs/. The ordinary tracker
+// continues to read the current repository and bind only to localhost.
+const docsRoot = process.env.TRACKER_DOCS_ROOT || projectRoot;
+const trackerPort = Number(process.env.TRACKER_PORT || 5174);
 
 export default defineConfig({
   root: fileURLToPath(new URL('./tracker', import.meta.url)),
-  publicDir: fileURLToPath(new URL('./public', import.meta.url)),
-  server: { host: '127.0.0.1', port: 5174, strictPort: true },
-  preview: { host: '127.0.0.1', port: 5174, strictPort: true },
+  publicDir: fileURLToPath(new URL('./tracker/public', import.meta.url)),
+  server: { host: '127.0.0.1', port: trackerPort, strictPort: true },
+  preview: { host: '127.0.0.1', port: trackerPort, strictPort: true },
   build: {
     outDir: fileURLToPath(new URL('./dist-tracker', import.meta.url)),
     emptyOutDir: true,
@@ -17,10 +21,10 @@ export default defineConfig({
     {
       name: 'ascension-markdown-tracker',
       configureServer(server) {
-        server.middlewares.use(createTrackerHandler(projectRoot));
+        server.middlewares.use(createTrackerHandler(docsRoot));
       },
       configurePreviewServer(server) {
-        server.middlewares.use(createTrackerHandler(projectRoot));
+        server.middlewares.use(createTrackerHandler(docsRoot));
       },
     },
   ],

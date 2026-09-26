@@ -14,4 +14,4 @@ Markdown is the source of truth, as selected by Brandon on 2026-09-26. Decisions
 
 The game and tracker run on the web. The repository uses TypeScript and Vite. The tracker is a local project tool and should run alongside the game. Its fantasy appearance inherits the game's forest green, brass, parchment, serif headings, and readable sans-serif body text. Existing game rules and numbering remain authoritative.
 
-Brandon selected an image mockup before tracker UI implementation on 2026-09-26. The selected mockup will establish the tracker composition. An independent critique should assess visuals, clarity, and tracking behavior against a 9/10 target.
+Brandon selected the Chapter desk image mockup before tracker UI implementation on 2026-09-26. It establishes the tracker composition: category tiles beside a parchment reading pane. An independent critique assesses visuals, clarity, and tracking behavior against a 9/10 target.

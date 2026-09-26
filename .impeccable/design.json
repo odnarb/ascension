@@ -1,0 +1,705 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-26T17:15:59.465Z",
+  "title": "Design System: Ascension",
+  "extensions": {
+    "colorMeta": {
+      "forest": {
+        "role": "neutral",
+        "displayName": "Forest",
+        "tonalRamp": [
+          "oklch(15.00% 0.0163 182.16)",
+          "oklch(26.43% 0.0163 182.16)",
+          "oklch(37.86% 0.0163 182.16)",
+          "oklch(49.29% 0.0163 182.16)",
+          "oklch(60.71% 0.0163 182.16)",
+          "oklch(72.14% 0.0163 182.16)",
+          "oklch(83.57% 0.0163 182.16)",
+          "oklch(95.00% 0.0163 182.16)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "oklch(15.00% 0.0137 179.85)",
+          "oklch(26.43% 0.0137 179.85)",
+          "oklch(37.86% 0.0137 179.85)",
+          "oklch(49.29% 0.0137 179.85)",
+          "oklch(60.71% 0.0137 179.85)",
+          "oklch(72.14% 0.0137 179.85)",
+          "oklch(83.57% 0.0137 179.85)",
+          "oklch(95.00% 0.0137 179.85)"
+        ]
+      },
+      "brass": {
+        "role": "primary",
+        "displayName": "Brass",
+        "tonalRamp": [
+          "oklch(15.00% 0.0936 84.17)",
+          "oklch(26.43% 0.0936 84.17)",
+          "oklch(37.86% 0.0936 84.17)",
+          "oklch(49.29% 0.0936 84.17)",
+          "oklch(60.71% 0.0936 84.17)",
+          "oklch(72.14% 0.0936 84.17)",
+          "oklch(83.57% 0.0936 84.17)",
+          "oklch(95.00% 0.0936 84.17)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "tonalRamp": [
+          "oklch(15.00% 0.0390 89.10)",
+          "oklch(26.43% 0.0390 89.10)",
+          "oklch(37.86% 0.0390 89.10)",
+          "oklch(49.29% 0.0390 89.10)",
+          "oklch(60.71% 0.0390 89.10)",
+          "oklch(72.14% 0.0390 89.10)",
+          "oklch(83.57% 0.0390 89.10)",
+          "oklch(95.00% 0.0390 89.10)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "tonalRamp": [
+          "oklch(15.00% 0.0198 87.52)",
+          "oklch(26.43% 0.0198 87.52)",
+          "oklch(37.86% 0.0198 87.52)",
+          "oklch(49.29% 0.0198 87.52)",
+          "oklch(60.71% 0.0198 87.52)",
+          "oklch(72.14% 0.0198 87.52)",
+          "oklch(83.57% 0.0198 87.52)",
+          "oklch(95.00% 0.0198 87.52)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "tonalRamp": [
+          "oklch(15.00% 0.0225 115.55)",
+          "oklch(26.43% 0.0225 115.55)",
+          "oklch(37.86% 0.0225 115.55)",
+          "oklch(49.29% 0.0225 115.55)",
+          "oklch(60.71% 0.0225 115.55)",
+          "oklch(72.14% 0.0225 115.55)",
+          "oklch(83.57% 0.0225 115.55)",
+          "oklch(95.00% 0.0225 115.55)"
+        ]
+      },
+      "focus-brass": {
+        "role": "primary",
+        "displayName": "Focus Brass",
+        "tonalRamp": [
+          "oklch(15.00% 0.0858 84.25)",
+          "oklch(26.43% 0.0858 84.25)",
+          "oklch(37.86% 0.0858 84.25)",
+          "oklch(49.29% 0.0858 84.25)",
+          "oklch(60.71% 0.0858 84.25)",
+          "oklch(72.14% 0.0858 84.25)",
+          "oklch(83.57% 0.0858 84.25)",
+          "oklch(95.00% 0.0858 84.25)"
+        ]
+      },
+      "game-button": {
+        "role": "neutral",
+        "displayName": "Game Button",
+        "tonalRamp": [
+          "oklch(15.00% 0.0198 163.12)",
+          "oklch(26.43% 0.0198 163.12)",
+          "oklch(37.86% 0.0198 163.12)",
+          "oklch(49.29% 0.0198 163.12)",
+          "oklch(60.71% 0.0198 163.12)",
+          "oklch(72.14% 0.0198 163.12)",
+          "oklch(83.57% 0.0198 163.12)",
+          "oklch(95.00% 0.0198 163.12)"
+        ]
+      },
+      "game-button-hover": {
+        "role": "neutral",
+        "displayName": "Game Button Hover",
+        "tonalRamp": [
+          "oklch(15.00% 0.0266 147.07)",
+          "oklch(26.43% 0.0266 147.07)",
+          "oklch(37.86% 0.0266 147.07)",
+          "oklch(49.29% 0.0266 147.07)",
+          "oklch(60.71% 0.0266 147.07)",
+          "oklch(72.14% 0.0266 147.07)",
+          "oklch(83.57% 0.0266 147.07)",
+          "oklch(95.00% 0.0266 147.07)"
+        ]
+      },
+      "game-button-active": {
+        "role": "neutral",
+        "displayName": "Game Button Active",
+        "tonalRamp": [
+          "oklch(15.00% 0.0369 136.37)",
+          "oklch(26.43% 0.0369 136.37)",
+          "oklch(37.86% 0.0369 136.37)",
+          "oklch(49.29% 0.0369 136.37)",
+          "oklch(60.71% 0.0369 136.37)",
+          "oklch(72.14% 0.0369 136.37)",
+          "oklch(83.57% 0.0369 136.37)",
+          "oklch(95.00% 0.0369 136.37)"
+        ]
+      },
+      "tracker-forest": {
+        "role": "neutral",
+        "displayName": "Tracker Forest",
+        "tonalRamp": [
+          "oklch(15.00% 0.0208 190.07)",
+          "oklch(26.43% 0.0208 190.07)",
+          "oklch(37.86% 0.0208 190.07)",
+          "oklch(49.29% 0.0208 190.07)",
+          "oklch(60.71% 0.0208 190.07)",
+          "oklch(72.14% 0.0208 190.07)",
+          "oklch(83.57% 0.0208 190.07)",
+          "oklch(95.00% 0.0208 190.07)"
+        ]
+      },
+      "tracker-paper": {
+        "role": "neutral",
+        "displayName": "Tracker Paper",
+        "tonalRamp": [
+          "oklch(15.00% 0.0399 91.21)",
+          "oklch(26.43% 0.0399 91.21)",
+          "oklch(37.86% 0.0399 91.21)",
+          "oklch(49.29% 0.0399 91.21)",
+          "oklch(60.71% 0.0399 91.21)",
+          "oklch(72.14% 0.0399 91.21)",
+          "oklch(83.57% 0.0399 91.21)",
+          "oklch(95.00% 0.0399 91.21)"
+        ]
+      },
+      "tracker-ink": {
+        "role": "neutral",
+        "displayName": "Tracker Ink",
+        "tonalRamp": [
+          "oklch(15.00% 0.0208 136.33)",
+          "oklch(26.43% 0.0208 136.33)",
+          "oklch(37.86% 0.0208 136.33)",
+          "oklch(49.29% 0.0208 136.33)",
+          "oklch(60.71% 0.0208 136.33)",
+          "oklch(72.14% 0.0208 136.33)",
+          "oklch(83.57% 0.0208 136.33)",
+          "oklch(95.00% 0.0208 136.33)"
+        ]
+      },
+      "tracker-muted": {
+        "role": "neutral",
+        "displayName": "Tracker Muted",
+        "tonalRamp": [
+          "oklch(15.00% 0.0156 151.71)",
+          "oklch(26.43% 0.0156 151.71)",
+          "oklch(37.86% 0.0156 151.71)",
+          "oklch(49.29% 0.0156 151.71)",
+          "oklch(60.71% 0.0156 151.71)",
+          "oklch(72.14% 0.0156 151.71)",
+          "oklch(83.57% 0.0156 151.71)",
+          "oklch(95.00% 0.0156 151.71)"
+        ]
+      },
+      "tracker-line": {
+        "role": "neutral",
+        "displayName": "Tracker Line",
+        "tonalRamp": [
+          "oklch(15.00% 0.0814 84.35)",
+          "oklch(26.43% 0.0814 84.35)",
+          "oklch(37.86% 0.0814 84.35)",
+          "oklch(49.29% 0.0814 84.35)",
+          "oklch(60.71% 0.0814 84.35)",
+          "oklch(72.14% 0.0814 84.35)",
+          "oklch(83.57% 0.0814 84.35)",
+          "oklch(95.00% 0.0814 84.35)"
+        ]
+      },
+      "tracker-category": {
+        "role": "neutral",
+        "displayName": "Tracker Category",
+        "tonalRamp": [
+          "oklch(15.00% 0.0238 181.13)",
+          "oklch(26.43% 0.0238 181.13)",
+          "oklch(37.86% 0.0238 181.13)",
+          "oklch(49.29% 0.0238 181.13)",
+          "oklch(60.71% 0.0238 181.13)",
+          "oklch(72.14% 0.0238 181.13)",
+          "oklch(83.57% 0.0238 181.13)",
+          "oklch(95.00% 0.0238 181.13)"
+        ]
+      },
+      "tracker-category-selected": {
+        "role": "neutral",
+        "displayName": "Tracker Category Selected",
+        "tonalRamp": [
+          "oklch(15.00% 0.0299 153.85)",
+          "oklch(26.43% 0.0299 153.85)",
+          "oklch(37.86% 0.0299 153.85)",
+          "oklch(49.29% 0.0299 153.85)",
+          "oklch(60.71% 0.0299 153.85)",
+          "oklch(72.14% 0.0299 153.85)",
+          "oklch(83.57% 0.0299 153.85)",
+          "oklch(95.00% 0.0299 153.85)"
+        ]
+      },
+      "tracker-category-hover": {
+        "role": "neutral",
+        "displayName": "Tracker Category Hover",
+        "tonalRamp": [
+          "oklch(15.00% 0.0379 148.65)",
+          "oklch(26.43% 0.0379 148.65)",
+          "oklch(37.86% 0.0379 148.65)",
+          "oklch(49.29% 0.0379 148.65)",
+          "oklch(60.71% 0.0379 148.65)",
+          "oklch(72.14% 0.0379 148.65)",
+          "oklch(83.57% 0.0379 148.65)",
+          "oklch(95.00% 0.0379 148.65)"
+        ]
+      },
+      "tracker-category-text": {
+        "role": "neutral",
+        "displayName": "Tracker Category Text",
+        "tonalRamp": [
+          "oklch(15.00% 0.0197 87.52)",
+          "oklch(26.43% 0.0197 87.52)",
+          "oklch(37.86% 0.0197 87.52)",
+          "oklch(49.29% 0.0197 87.52)",
+          "oklch(60.71% 0.0197 87.52)",
+          "oklch(72.14% 0.0197 87.52)",
+          "oklch(83.57% 0.0197 87.52)",
+          "oklch(95.00% 0.0197 87.52)"
+        ]
+      },
+      "tracker-category-muted": {
+        "role": "neutral",
+        "displayName": "Tracker Category Muted",
+        "tonalRamp": [
+          "oklch(15.00% 0.0158 145.43)",
+          "oklch(26.43% 0.0158 145.43)",
+          "oklch(37.86% 0.0158 145.43)",
+          "oklch(49.29% 0.0158 145.43)",
+          "oklch(60.71% 0.0158 145.43)",
+          "oklch(72.14% 0.0158 145.43)",
+          "oklch(83.57% 0.0158 145.43)",
+          "oklch(95.00% 0.0158 145.43)"
+        ]
+      },
+      "tracker-primary": {
+        "role": "primary",
+        "displayName": "Tracker Primary",
+        "tonalRamp": [
+          "oklch(15.00% 0.0365 169.15)",
+          "oklch(26.43% 0.0365 169.15)",
+          "oklch(37.86% 0.0365 169.15)",
+          "oklch(49.29% 0.0365 169.15)",
+          "oklch(60.71% 0.0365 169.15)",
+          "oklch(72.14% 0.0365 169.15)",
+          "oklch(83.57% 0.0365 169.15)",
+          "oklch(95.00% 0.0365 169.15)"
+        ]
+      },
+      "tracker-primary-hover": {
+        "role": "primary",
+        "displayName": "Tracker Primary Hover",
+        "tonalRamp": [
+          "oklch(15.00% 0.0446 153.54)",
+          "oklch(26.43% 0.0446 153.54)",
+          "oklch(37.86% 0.0446 153.54)",
+          "oklch(49.29% 0.0446 153.54)",
+          "oklch(60.71% 0.0446 153.54)",
+          "oklch(72.14% 0.0446 153.54)",
+          "oklch(83.57% 0.0446 153.54)",
+          "oklch(95.00% 0.0446 153.54)"
+        ]
+      },
+      "tracker-primary-text": {
+        "role": "neutral",
+        "displayName": "Tracker Primary Text",
+        "tonalRamp": [
+          "oklch(15.00% 0.0307 81.75)",
+          "oklch(26.43% 0.0307 81.75)",
+          "oklch(37.86% 0.0307 81.75)",
+          "oklch(49.29% 0.0307 81.75)",
+          "oklch(60.71% 0.0307 81.75)",
+          "oklch(72.14% 0.0307 81.75)",
+          "oklch(83.57% 0.0307 81.75)",
+          "oklch(95.00% 0.0307 81.75)"
+        ]
+      },
+      "tracker-control-hover": {
+        "role": "neutral",
+        "displayName": "Tracker Control Hover",
+        "tonalRamp": [
+          "oklch(15.00% 0.0661 90.85)",
+          "oklch(26.43% 0.0661 90.85)",
+          "oklch(37.86% 0.0661 90.85)",
+          "oklch(49.29% 0.0661 90.85)",
+          "oklch(60.71% 0.0661 90.85)",
+          "oklch(72.14% 0.0661 90.85)",
+          "oklch(83.57% 0.0661 90.85)",
+          "oklch(95.00% 0.0661 90.85)"
+        ]
+      },
+      "tracker-nav-active": {
+        "role": "neutral",
+        "displayName": "Tracker Nav Active",
+        "tonalRamp": [
+          "oklch(15.00% 0.0267 170.75)",
+          "oklch(26.43% 0.0267 170.75)",
+          "oklch(37.86% 0.0267 170.75)",
+          "oklch(49.29% 0.0267 170.75)",
+          "oklch(60.71% 0.0267 170.75)",
+          "oklch(72.14% 0.0267 170.75)",
+          "oklch(83.57% 0.0267 170.75)",
+          "oklch(95.00% 0.0267 170.75)"
+        ]
+      },
+      "tracker-field": {
+        "role": "neutral",
+        "displayName": "Tracker Field",
+        "tonalRamp": [
+          "oklch(15.00% 0.0288 89.57 / 0.467)",
+          "oklch(26.43% 0.0288 89.57 / 0.467)",
+          "oklch(37.86% 0.0288 89.57 / 0.467)",
+          "oklch(49.29% 0.0288 89.57 / 0.467)",
+          "oklch(60.71% 0.0288 89.57 / 0.467)",
+          "oklch(72.14% 0.0288 89.57 / 0.467)",
+          "oklch(83.57% 0.0288 89.57 / 0.467)",
+          "oklch(95.00% 0.0288 89.57 / 0.467)"
+        ]
+      },
+      "tracker-field-ink": {
+        "role": "neutral",
+        "displayName": "Tracker Field Ink",
+        "tonalRamp": [
+          "oklch(15.00% 0.0220 142.30)",
+          "oklch(26.43% 0.0220 142.30)",
+          "oklch(37.86% 0.0220 142.30)",
+          "oklch(49.29% 0.0220 142.30)",
+          "oklch(60.71% 0.0220 142.30)",
+          "oklch(72.14% 0.0220 142.30)",
+          "oklch(83.57% 0.0220 142.30)",
+          "oklch(95.00% 0.0220 142.30)"
+        ]
+      },
+      "tracker-paper-muted": {
+        "role": "neutral",
+        "displayName": "Tracker Paper Muted",
+        "tonalRamp": [
+          "oklch(15.00% 0.0346 87.50)",
+          "oklch(26.43% 0.0346 87.50)",
+          "oklch(37.86% 0.0346 87.50)",
+          "oklch(49.29% 0.0346 87.50)",
+          "oklch(60.71% 0.0346 87.50)",
+          "oklch(72.14% 0.0346 87.50)",
+          "oklch(83.57% 0.0346 87.50)",
+          "oklch(95.00% 0.0346 87.50)"
+        ]
+      },
+      "tracker-focus": {
+        "role": "neutral",
+        "displayName": "Tracker Focus",
+        "tonalRamp": [
+          "oklch(15.00% 0.0743 216.91)",
+          "oklch(26.43% 0.0743 216.91)",
+          "oklch(37.86% 0.0743 216.91)",
+          "oklch(49.29% 0.0743 216.91)",
+          "oklch(60.71% 0.0743 216.91)",
+          "oklch(72.14% 0.0743 216.91)",
+          "oklch(83.57% 0.0743 216.91)",
+          "oklch(95.00% 0.0743 216.91)"
+        ]
+      },
+      "tracker-badge": {
+        "role": "neutral",
+        "displayName": "Tracker Badge",
+        "tonalRamp": [
+          "oklch(15.00% 0.0655 90.86)",
+          "oklch(26.43% 0.0655 90.86)",
+          "oklch(37.86% 0.0655 90.86)",
+          "oklch(49.29% 0.0655 90.86)",
+          "oklch(60.71% 0.0655 90.86)",
+          "oklch(72.14% 0.0655 90.86)",
+          "oklch(83.57% 0.0655 90.86)",
+          "oklch(95.00% 0.0655 90.86)"
+        ]
+      },
+      "tracker-badge-ink": {
+        "role": "neutral",
+        "displayName": "Tracker Badge Ink",
+        "tonalRamp": [
+          "oklch(15.00% 0.0423 92.80)",
+          "oklch(26.43% 0.0423 92.80)",
+          "oklch(37.86% 0.0423 92.80)",
+          "oklch(49.29% 0.0423 92.80)",
+          "oklch(60.71% 0.0423 92.80)",
+          "oklch(72.14% 0.0423 92.80)",
+          "oklch(83.57% 0.0423 92.80)",
+          "oklch(95.00% 0.0423 92.80)"
+        ]
+      },
+      "tracker-complete": {
+        "role": "neutral",
+        "displayName": "Tracker Complete",
+        "tonalRamp": [
+          "oklch(15.00% 0.0517 118.31)",
+          "oklch(26.43% 0.0517 118.31)",
+          "oklch(37.86% 0.0517 118.31)",
+          "oklch(49.29% 0.0517 118.31)",
+          "oklch(60.71% 0.0517 118.31)",
+          "oklch(72.14% 0.0517 118.31)",
+          "oklch(83.57% 0.0517 118.31)",
+          "oklch(95.00% 0.0517 118.31)"
+        ]
+      },
+      "tracker-complete-ink": {
+        "role": "neutral",
+        "displayName": "Tracker Complete Ink",
+        "tonalRamp": [
+          "oklch(15.00% 0.0583 138.68)",
+          "oklch(26.43% 0.0583 138.68)",
+          "oklch(37.86% 0.0583 138.68)",
+          "oklch(49.29% 0.0583 138.68)",
+          "oklch(60.71% 0.0583 138.68)",
+          "oklch(72.14% 0.0583 138.68)",
+          "oklch(83.57% 0.0583 138.68)",
+          "oklch(95.00% 0.0583 138.68)"
+        ]
+      },
+      "tracker-staged": {
+        "role": "neutral",
+        "displayName": "Tracker Staged",
+        "tonalRamp": [
+          "oklch(15.00% 0.0730 82.31)",
+          "oklch(26.43% 0.0730 82.31)",
+          "oklch(37.86% 0.0730 82.31)",
+          "oklch(49.29% 0.0730 82.31)",
+          "oklch(60.71% 0.0730 82.31)",
+          "oklch(72.14% 0.0730 82.31)",
+          "oklch(83.57% 0.0730 82.31)",
+          "oklch(95.00% 0.0730 82.31)"
+        ]
+      },
+      "tracker-staged-ink": {
+        "role": "neutral",
+        "displayName": "Tracker Staged Ink",
+        "tonalRamp": [
+          "oklch(15.00% 0.0887 63.34)",
+          "oklch(26.43% 0.0887 63.34)",
+          "oklch(37.86% 0.0887 63.34)",
+          "oklch(49.29% 0.0887 63.34)",
+          "oklch(60.71% 0.0887 63.34)",
+          "oklch(72.14% 0.0887 63.34)",
+          "oklch(83.57% 0.0887 63.34)",
+          "oklch(95.00% 0.0887 63.34)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "heading": {
+        "displayName": "Game heading",
+        "purpose": "Existing Georgia game heading; preserved independently of tracker typography."
+      },
+      "body": {
+        "displayName": "Shared body",
+        "purpose": "Readable sans-serif paragraphs and controls."
+      },
+      "tracker-heading": {
+        "displayName": "Tracker reading heading",
+        "purpose": "Self-hosted Alice, with Georgia fallback; tracker only."
+      },
+      "tracker-display-desktop": {
+        "displayName": "Tracker desktop display",
+        "purpose": "Category reading-pane title; viewport-scaled from a 1536px frame, 34px at mobile widths."
+      },
+      "tracker-detail-heading": {
+        "displayName": "Tracker detail heading",
+        "purpose": "Detail-page heading, reduced to 30px at widths of 900px and below."
+      },
+      "tracker-category": {
+        "displayName": "Tracker category title",
+        "purpose": "Georgia category labels; 16px floor with desktop scaling and 16px mobile type."
+      },
+      "tracker-body": {
+        "displayName": "Tracker body",
+        "purpose": "Base tracker body and form text; prose line-height is 1.65 with a 75ch maximum measure."
+      },
+      "tracker-label": {
+        "displayName": "Tracker field label",
+        "purpose": "Explicit semibold field labels."
+      },
+      "tracker-code": {
+        "displayName": "Tracker source code",
+        "purpose": "Inline file and code references with wrap-safe behavior."
+      }
+    },
+    "shadows": [
+      {
+        "name": "game-primary",
+        "value": "inset 0 1px 0 #fff5, 0 4px 14px #0003",
+        "purpose": "Existing brass game primary button."
+      },
+      {
+        "name": "game-button-hover",
+        "value": "inset 0 0 15px #d2af5720",
+        "purpose": "Existing game button hover lighting."
+      },
+      {
+        "name": "tracker-primary-inset",
+        "value": "inset 0 0 0 2px #ac8c4d33",
+        "purpose": "Restrained inner brass line on the tracker primary action."
+      },
+      {
+        "name": "tracker-page-change-start",
+        "value": "inset 10px 0 18px #00000018",
+        "purpose": "Start of the tracker page-change animation, fading to inset 0 0 0 #00000000."
+      }
+    ],
+    "motion": [
+      {
+        "name": "game-button-transition",
+        "value": "background 0.16s, border-color 0.16s, box-shadow 0.16s",
+        "purpose": "Existing game control response."
+      },
+      {
+        "name": "tracker-state-transition",
+        "value": "background-color 150ms ease-out, border-color 150ms ease-out",
+        "purpose": "Tracker buttons, navigation, and categories."
+      },
+      {
+        "name": "tracker-page-change",
+        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Animate only the reading pane inset shadow; content is never hidden."
+      },
+      {
+        "name": "tracker-reduced-motion",
+        "value": "animation: none !important; transition: none !important; scroll-behavior: auto !important",
+        "purpose": "All tracker elements and pseudo-elements when prefers-reduced-motion is reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tracker-compact-desktop",
+        "value": "1350px"
+      },
+      {
+        "name": "tracker-middle-range-upper",
+        "value": "1100px"
+      },
+      {
+        "name": "tracker-desktop-minimum",
+        "value": "901px"
+      },
+      {
+        "name": "tracker-stacked-maximum",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Game standard button",
+      "kind": "button",
+      "refersTo": "game-button",
+      "description": "Existing game control, retaining its dark states and brass keyboard focus.",
+      "html": "<div class=\"ds-game\"><button class=\"ds-game-button\">Continue</button></div>",
+      "css": ".ds-game{padding:24px;background:#101b19;color:#ece6d8;font:16px 'Segoe UI',Arial,sans-serif;}.ds-game-button{min-height:44px;padding:10px 16px;border-radius:3px;border:1px solid #b59a5e45;background:#202c26;color:inherit;font:inherit;cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s;}.ds-game-button:hover:not(:disabled){background:#344135;border-color:#dbc080;box-shadow:inset 0 0 15px #d2af5720;}.ds-game-button:active:not(:disabled){background:#44523e;}.ds-game-button:focus-visible{outline:2px solid #ffe0a2;outline-offset:3px;}.ds-game-button:disabled{cursor:not-allowed;color:#b4b7ab;background:#252b26;border-color:#737b6345;}@media(prefers-reduced-motion:reduce){.ds-game-button{transition:none;}}"
+    },
+    {
+      "name": "Game primary button",
+      "kind": "button",
+      "refersTo": "game-button-primary",
+      "description": "Existing game brass-gradient action; it is distinct from the tracker primary action.",
+      "html": "<div class=\"ds-game\"><button class=\"ds-game-primary\">Begin</button></div>",
+      "css": ".ds-game{padding:24px;background:#101b19;font:16px 'Segoe UI',Arial,sans-serif;}.ds-game-primary{min-height:44px;padding:10px 16px;border-radius:3px;background:linear-gradient(135deg,#dfc487,#b48b48);color:#201c13;font:700 16px 'Segoe UI',Arial,sans-serif;border:1px solid #f1d697;box-shadow:inset 0 1px 0 #fff5,0 4px 14px #0003;cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s;}.ds-game-primary:hover:not(:disabled){background:linear-gradient(135deg,#f0d69d,#cba65c);color:#16170f;border-color:#dbc080;box-shadow:inset 0 0 15px #d2af5720;}.ds-game-primary:focus-visible{outline:2px solid #ffe0a2;outline-offset:3px;}.ds-game-primary:disabled{cursor:not-allowed;color:#b4b7ab;background:#252b26;border-color:#737b6345;}@media(prefers-reduced-motion:reduce){.ds-game-primary{transition:none;}}"
+    },
+    {
+      "name": "Tracker primary action",
+      "kind": "button",
+      "refersTo": "tracker-button-primary",
+      "description": "Main explicit recording or follow-up action on parchment.",
+      "html": "<div class=\"ds-paper\"><button class=\"ds-button ds-primary\">Record decision</button></div>",
+      "css": ".ds-paper { padding:24px; background:var(--paper,#e9dfc2); color:var(--ink,#20271d); font:16px/1.6 'Segoe UI',Arial,sans-serif; }.ds-button{min-height:44px;cursor:pointer;border:1px solid #977843;border-radius:3px;padding:12px 20px;font:16px 'Segoe UI',Arial,sans-serif;transition:background-color 150ms ease-out,border-color 150ms ease-out;}.ds-button:focus-visible{outline:3px solid #176273; outline-offset:4px;}.ds-button:disabled{opacity:.6;cursor:not-allowed;}.ds-primary{color:#f5e9d4;background:#163027;border-color:#74551f;box-shadow:inset 0 0 0 2px #ac8c4d33;}.ds-primary:hover{background:#2c4634;}.ds-primary:disabled:hover{background:#163027;}@media(prefers-reduced-motion:reduce){ .ds-button,.ds-nav a,.ds-category {transition:none;} }"
+    },
+    {
+      "name": "Tracker secondary action",
+      "kind": "button",
+      "refersTo": "tracker-button-secondary",
+      "description": "A quiet source or planning action on parchment; source actions carry an outlined book icon.",
+      "html": "<div class=\"ds-paper\"><button class=\"ds-button ds-secondary\"><svg class=\"ds-icon\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 7C10 3 4 3 2 5v23c5-2 9-1 14 2 5-3 9-4 14-2V5c-3-2-9-2-14 2ZM16 7v23\"/></svg>Read source</button></div>",
+      "css": ".ds-paper { padding:24px; background:var(--paper,#e9dfc2); color:var(--ink,#20271d); font:16px/1.6 'Segoe UI',Arial,sans-serif; }.ds-button{min-height:44px;cursor:pointer;border:1px solid #977843;border-radius:3px;padding:12px 20px;font:16px 'Segoe UI',Arial,sans-serif;transition:background-color 150ms ease-out,border-color 150ms ease-out;}.ds-button:focus-visible{outline:3px solid #176273; outline-offset:4px;}.ds-button:disabled{opacity:.6;cursor:not-allowed;}.ds-icon{width:24px;height:24px;flex:0 0 auto;}.ds-secondary{display:inline-flex;align-items:center;justify-content:center;gap:16px;background:transparent;color:var(--ink,#20271d);}.ds-secondary:hover{background:#d7c696;}.ds-secondary:disabled:hover{background:transparent;}@media(prefers-reduced-motion:reduce){ .ds-button,.ds-nav a,.ds-category {transition:none;} }"
+    },
+    {
+      "name": "Tracker footer refresh action",
+      "kind": "button",
+      "refersTo": "tracker-button-refresh",
+      "description": "Brass refresh action on the dark footer, with the light focus ring required on dark surfaces.",
+      "html": "<div class=\"ds-dark\"><button class=\"ds-button ds-refresh\">Refresh documents</button></div>",
+      "css": ".ds-dark { padding:24px; background:#091817; color:#ece6d8; font:16px/1.6 'Segoe UI',Arial,sans-serif; }.ds-button{min-height:44px;cursor:pointer;border:1px solid #977843;border-radius:3px;padding:12px 20px;font:16px 'Segoe UI',Arial,sans-serif;transition:background-color 150ms ease-out,border-color 150ms ease-out;}.ds-button:focus-visible{outline:3px solid #176273; outline-offset:4px;}.ds-button:disabled{opacity:.6;cursor:not-allowed;}.ds-refresh{color:#e0c488;border-color:#8e7543;background:transparent;white-space:nowrap;}.ds-refresh:hover{background:#253728;}.ds-refresh:focus-visible{outline-color:#ffe0a2;}.ds-refresh:disabled:hover{background:transparent;}@media(prefers-reduced-motion:reduce){ .ds-button,.ds-nav a,.ds-category {transition:none;} }"
+    },
+    {
+      "name": "Tracker search field",
+      "kind": "input",
+      "refersTo": "tracker-field",
+      "description": "Explicitly labelled warm field, shared with selects and text areas.",
+      "html": "<div class=\"ds-paper\"><label class=\"ds-label\" for=\"ds-ticket-search\">Find a ticket<input class=\"ds-field\" id=\"ds-ticket-search\" type=\"search\" placeholder=\"Title or ticket ID\" /></label></div>",
+      "css": ".ds-paper { padding:24px; background:var(--paper,#e9dfc2); color:var(--ink,#20271d); font:16px/1.6 'Segoe UI',Arial,sans-serif; }.ds-label{display:block;margin-bottom:8px;font:600 15px 'Segoe UI',Arial,sans-serif;}.ds-field{width:100%;display:block;min-height:44px;margin-top:8px;padding:12px;border:1px solid #887143;border-radius:3px;background:#fff7e277;color:#222b21;font:400 16px 'Segoe UI',Arial,sans-serif;caret-color:#204c37;}.ds-field::placeholder{color:#70664d;}.ds-field:focus-visible{outline:3px solid #176273; outline-offset:4px;}"
+    },
+    {
+      "name": "Tracker primary navigation",
+      "kind": "nav",
+      "refersTo": "tracker-nav-item",
+      "description": "Sans-serif page navigation with a current fill, lower brass border, and independently visible focus.",
+      "html": "<div class=\"ds-dark\"><nav class=\"ds-nav\" aria-label=\"Main navigation\"><a href=\"#category/E06\" aria-current=\"page\">Overview</a><a href=\"#decisions\">Decisions</a><a href=\"#review\">Review notes</a><a href=\"#history\">History</a></nav></div>",
+      "css": ".ds-dark { padding:24px; background:#091817; color:#ece6d8; font:16px/1.6 'Segoe UI',Arial,sans-serif; }.ds-nav{display:flex;align-items:center;flex-wrap:wrap;}.ds-nav a{display:flex;align-items:center;justify-content:center;min-height:62px;padding:12px 24px;color:inherit;font-size:18px;text-decoration:none;white-space:nowrap;border-bottom:1px solid transparent;transition:background-color 150ms ease-out,border-color 150ms ease-out;}.ds-nav a[aria-current],.ds-nav a:hover{background:#12241e;border-color:var(--brass,#d8b774);}.ds-nav a:focus-visible{outline:3px solid #ffe0a2;outline-offset:4px;}@media(max-width:900px){.ds-nav a{padding:8px;min-height:44px;font-size:14px;}}@media(prefers-reduced-motion:reduce){ .ds-button,.ds-nav a,.ds-category {transition:none;} }"
+    },
+    {
+      "name": "Tracker delivery badges",
+      "kind": "chip",
+      "refersTo": "tracker-badge",
+      "description": "Textual source-delivery states; color supports the label and these badges are not action controls.",
+      "html": "<div class=\"ds-paper\"><div class=\"ds-badges\"><span class=\"ds-badge ds-complete\">Complete</span><span class=\"ds-badge ds-staged\">Staged</span><span class=\"ds-badge\">Deferred</span></div></div>",
+      "css": ".ds-paper { padding:24px; background:var(--paper,#e9dfc2); color:var(--ink,#20271d); font:16px/1.6 'Segoe UI',Arial,sans-serif; }.ds-badges{display:flex;gap:12px;flex-wrap:wrap;}.ds-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #85794c;border-radius:4px;font-size:16px;white-space:nowrap;color:#3d351b;background:#e6d5a5;}.ds-complete{color:#243b1d;border-color:#9eb474;background:#d0d9b3;}.ds-staged{color:#754715;border-color:#c69341;background:#f2d6a3;}"
+    },
+    {
+      "name": "Tracker selected category",
+      "kind": "card",
+      "refersTo": "tracker-category",
+      "description": "Georgia title, outlined category icon, and a brass bookmark for the selected area.",
+      "html": "<div class=\"ds-dark\"><button class=\"ds-category\" aria-pressed=\"true\"><svg class=\"ds-category-icon\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M1 4h30M7 4v27l9-6 9 6V4M12 19l4-10 4 10M13 16h6\"/></svg><span><span class=\"ds-category-title\">Campaign &amp; lineage</span><small>6 tickets</small></span></button></div>",
+      "css": ".ds-dark { padding:24px; background:#091817; color:#ece6d8; font:16px/1.6 'Segoe UI',Arial,sans-serif; }.ds-category{position:relative;display:flex;align-items:center;gap:25px;min-height:141px;min-width:0;max-width:350px;padding:24px 14px 24px 24px;border:1px solid #b1914e;border-radius:3px;background:#0a1b18;color:#f0eadc;text-align:left;cursor:pointer;transition:background-color 150ms ease-out,border-color 150ms ease-out;}.ds-category-icon{width:42px;height:42px;flex:0 0 auto;color:#d7b16e;}.ds-category-title{display:block;font:20px/1.3 Georgia,serif;}.ds-category small{display:block;margin-top:10px;color:#c0c9c0;font:15px 'Segoe UI',Arial,sans-serif;}.ds-category[aria-pressed=true]{background:#18281d;outline:1px solid #e8c277;outline-offset:-2px;}.ds-category[aria-pressed=true]::after{content:'';position:absolute;top:0;right:14px;width:20px;height:33px;background:var(--brass,#d8b774);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);}.ds-category:hover{background:#203323;}.ds-category:focus-visible{outline:3px solid #ffe0a2;outline-offset:4px;}@media(prefers-reduced-motion:reduce){ .ds-button,.ds-nav a,.ds-category {transition:none;} }"
+    },
+    {
+      "name": "Tracker decision choice",
+      "kind": "custom",
+      "refersTo": "tracker-choice",
+      "description": "Native radio choice keeps its label, explanation, and selected treatment together. Choosing does not record a decision.",
+      "html": "<div class=\"ds-paper\"><fieldset class=\"ds-choices\"><legend>Choose an option</legend><label class=\"ds-choice\"><input type=\"radio\" name=\"ds-proposal\" checked /><span><strong>Keep the current scope</strong><span>Use the bounded scope described in the source.</span></span></label><label class=\"ds-choice\"><input type=\"radio\" name=\"ds-proposal\" /><span><strong>Request a revision</strong><span>Review the proposal before recording a choice.</span></span></label></fieldset></div>",
+      "css": ".ds-paper { padding:24px; background:var(--paper,#e9dfc2); color:var(--ink,#20271d); font:16px/1.6 'Segoe UI',Arial,sans-serif; }.ds-choices{border:0;padding:0;margin:0 0 24px;}.ds-choices legend{font-weight:600;font-size:18px;margin-bottom:16px;line-height:1.5;max-width:65ch;}.ds-choice{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid #9e8d6766;border-radius:3px;cursor:pointer;margin:12px 0;line-height:1.5;}.ds-choice:has(input:checked){background:#bcc39940;border-color:#537248;}.ds-choice input{width:20px;height:20px;accent-color:#254931;flex:0 0 auto;margin:3px 0;}.ds-choice input:focus-visible{outline:3px solid #176273; outline-offset:4px;}.ds-choice strong,.ds-choice span span{display:block;}.ds-choice span span{font-size:15px;margin-top:6px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "",
+    "overview": "Forest surfaces, restrained brass details, parchment, serif headings, and readable sans-serif controls establish Ascension's fantasy identity. Material treatment supports the interface; project information and controls remain semantic HTML.\n\nThis record preserves the game's established visual system in `src/style.css` and `public/assets/ui/`. Tokens without a `tracker-` prefix retain the game baseline or shared values. The `tracker-` tokens describe only the finished local tracker in `tracker/src/style.css` and `tracker/src/main.ts`, built from Brandon's Chapter desk selection on 2026-09-26. They do not restyle the game.\n\nThe approved tracker composition belongs to [its surface contract](.impeccable/surfaces/tracker-index-html.md) and [selected image](.impeccable/mocks/decision/chapter-desk.png). Chapter desk is the selected surface concept, not a new metaphor for the entire product. This document records implementation and does not invent a user-authored creative north star.",
+    "keyCharacteristics": [
+      "Dark forest framing, warm reading surfaces, and restrained brass emphasis.",
+      "Serif identity and headings paired with practical sans-serif controls.",
+      "Small corners, thin borders, and visible keyboard focus.",
+      "Material imagery kept behind readable text and native controls."
+    ],
+    "rules": [],
+    "dos": [
+      "Do preserve the game's existing token values and control treatments when editing game screens.",
+      "Do scope the approved tracker palette, Alice reading headings, and component treatments to the tracker.",
+      "Do keep material imagery behind readable text and semantic HTML controls.",
+      "Do use the focus treatment appropriate to the surrounding light or dark surface.",
+      "Do keep labels, checked states, and current navigation semantics alongside visual state changes.",
+      "Do respect reduced motion and allow long titles, source paths, and mobile content to reflow."
+    ],
+    "donts": [
+      "Don't promote the Chapter desk composition into a requirement for every Ascension screen.",
+      "Don't treat game illustrations, review scores, recorded choices, or planning priorities as evidence that implementation is complete.",
+      "Don't replace the game's Georgia headings with the tracker-only Alice extension."
+    ]
+  }
+}

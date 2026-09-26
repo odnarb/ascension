@@ -3,11 +3,11 @@
 User-defined test sizes, recorded September 24, 2026. Size describes the test's
 scope and dependencies, not its assertion count or duration.
 
-| Size       | Scope and network policy                                                                                                                                                                         | Current location and command                                                                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| **Unit**   | Functions or focused behavior running locally. Localhost is allowed; no external network use or remote-service dependencies. Keep inputs deterministic and isolate browser storage where needed. | `tests/unit/**/*.test.ts`; `npm run test:unit` / `npm test` (Vitest).                                                  |
-| **Medium** | Integration across components or services. Network use is allowed; declare the endpoint/service, prerequisites, setup and cleanup. Network access is permitted, not required.                    | `tests/medium/tracker-api.test.ts`; `npm run test:medium` (local HTTP-handler and filesystem integration). |
-| **Large**  | End-to-end player flows through the running game, including UI, model and persistence together. These remain large even when the entire app runs on localhost.                                   | `tests/e2e/**/*.spec.ts`; `npm run test:large` / `npm run test:e2e` (Playwright).                                      |
+| Size       | Scope and network policy                                                                                                                                                                         | Current location and command                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Unit**   | Functions or focused behavior running locally. Localhost is allowed; no external network use or remote-service dependencies. Keep inputs deterministic and isolate browser storage where needed. | `tests/unit/**/*.test.ts`; `npm run test:unit` / `npm test` (Vitest).                                                        |
+| **Medium** | Integration across components or services. Network use is allowed; declare the endpoint/service, prerequisites, setup and cleanup. Network access is permitted, not required.                    | `tests/medium/tracker-api.test.ts`; `npm run test:medium` (local HTTP-handler and filesystem integration).                   |
+| **Large**  | End-to-end flows through the running game or tracker, including UI, model and persistence together. These remain large even when the entire app runs on localhost.                               | `tests/e2e/**/*.spec.ts`: `npm run test:large`; `tests/tracker-e2e/**/*.spec.ts`: `npm run test:tracker:large` (Playwright). |
 
 ## Applying the sizes
 
@@ -48,12 +48,21 @@ This document defines policy. Individual feature records own their actual test r
 ## Project tracker coverage
 
 The [tracker verification record](project-tracker/README.md#verification--2026-09-26)
-records the initial backend checks. Unit tests cover local Markdown parsing,
-validation, attribution, and isolated persistence. `npm run test:medium` uses
+records the implemented interface and service checks. Unit tests cover local Markdown parsing,
+safe source rendering, validation, attribution, and isolated persistence. `npm run test:medium` uses
 `vitest.tracker-medium.config.ts` for `tests/medium/tracker-api.test.ts`, covering
 the HTTP handler and filesystem boundary with in-memory requests and temporary
-documents. No external network calls are made. Tracker browser E2E coverage is
-large and remains pending until the interface is implemented.
+documents. No external network calls are made.
+
+`npm run test:tracker:large` starts a separate tracker on loopback port 5175,
+copies project documents into an isolated temporary fixture, and runs Chromium
+against that fixture. It verifies category/source navigation, explicit decisions,
+Markdown persistence and attribution, history after reload, stale-write recovery,
+keyboard access, hostile HTML escaping, and mobile navigation. The suite requires
+an installed Playwright Chromium browser (`npx playwright install chromium` for
+setup); execution needs no external service. Global teardown removes the temporary
+fixture on Windows as well as other platforms. It never writes test decisions to
+the repository's live ledger or the user's game save.
 
 For the September 24 complete POC's actual results and exact commands, see
 [campaign validation](campaign-poc.md#evidence--2026-09-24). The full-run browser

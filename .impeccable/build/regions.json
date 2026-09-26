@@ -1,0 +1,303 @@
+{
+  "regions": [
+    {
+      "id": "masthead",
+      "kind": "chrome",
+      "box": {
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 0.1044921875
+      },
+      "note": "Dark green top navigation strip with fine brass lower rule"
+    },
+    {
+      "id": "brand",
+      "kind": "text",
+      "box": {
+        "x": 0.024739583333333332,
+        "y": 0.0263671875,
+        "w": 0.171875,
+        "h": 0.0595703125
+      },
+      "note": "Ascension wordmark with small Project ledger subtitle"
+    },
+    {
+      "id": "navigation",
+      "kind": "control",
+      "box": {
+        "x": 0.21614583333333334,
+        "y": 0.0234375,
+        "w": 0.36328125,
+        "h": 0.060546875
+      },
+      "note": "Overview Decisions Review notes and History navigation"
+    },
+    {
+      "id": "poc-status",
+      "kind": "text",
+      "box": {
+        "x": 0.68359375,
+        "y": 0.029296875,
+        "w": 0.171875,
+        "h": 0.0439453125
+      },
+      "note": "Mechanical POC delivered and human playtest pending"
+    },
+    {
+      "id": "review-score",
+      "kind": "control",
+      "box": {
+        "x": 0.8639322916666666,
+        "y": 0.0224609375,
+        "w": 0.11458333333333333,
+        "h": 0.0615234375
+      },
+      "note": "Latest POC review 9.1/10 source link"
+    },
+    {
+      "id": "paper-panel",
+      "kind": "plate",
+      "box": {
+        "x": 0.4049479166666667,
+        "y": 0.130859375,
+        "w": 0.580078125,
+        "h": 0.759765625
+      },
+      "plate": "tracker/public/assets/parchment-panel.png",
+      "note": "Warm cream parchment reading surface with thin antique brass frame and tiny corner hardware. Blank reusable panel asset; remove all UI text, table lines and buttons from the generated plate.",
+      "bleed": true
+    },
+    {
+      "id": "category-heading",
+      "kind": "text",
+      "box": {
+        "x": 0.4290364583333333,
+        "y": 0.205078125,
+        "w": 0.2955729166666667,
+        "h": 0.0458984375
+      },
+      "note": "Campaign & lineage large bold serif category title"
+    },
+    {
+      "id": "read-source",
+      "kind": "control",
+      "box": {
+        "x": 0.8404947916666666,
+        "y": 0.169921875,
+        "w": 0.123046875,
+        "h": 0.0478515625
+      },
+      "note": "Read source outline button with small book icon"
+    },
+    {
+      "id": "category-summary",
+      "kind": "text",
+      "box": {
+        "x": 0.4296875,
+        "y": 0.265625,
+        "w": 0.2669270833333333,
+        "h": 0.025390625
+      },
+      "note": "6 tickets, 5 complete, 1 staged summary"
+    },
+    {
+      "id": "category-1",
+      "kind": "control",
+      "box": {
+        "x": 0.020833333333333332,
+        "y": 0.130859375,
+        "w": 0.1796875,
+        "h": 0.13671875
+      },
+      "note": "Clickable dark green category tile 1 with brass outline, small line icon, readable category title and ticket count"
+    },
+    {
+      "id": "category-2",
+      "kind": "control",
+      "box": {
+        "x": 0.21028645833333334,
+        "y": 0.130859375,
+        "w": 0.18033854166666666,
+        "h": 0.13671875
+      },
+      "note": "Clickable dark green category tile 2 with brass outline, small line icon, readable category title and ticket count"
+    },
+    {
+      "id": "category-3",
+      "kind": "control",
+      "box": {
+        "x": 0.020833333333333332,
+        "y": 0.283203125,
+        "w": 0.1796875,
+        "h": 0.13671875
+      },
+      "note": "Clickable dark green category tile 3 with brass outline, small line icon, readable category title and ticket count"
+    },
+    {
+      "id": "category-4",
+      "kind": "control",
+      "box": {
+        "x": 0.21028645833333334,
+        "y": 0.283203125,
+        "w": 0.18033854166666666,
+        "h": 0.13671875
+      },
+      "note": "Clickable dark green category tile 4 with brass outline, small line icon, readable category title and ticket count"
+    },
+    {
+      "id": "category-5",
+      "kind": "control",
+      "box": {
+        "x": 0.020833333333333332,
+        "y": 0.4365234375,
+        "w": 0.1796875,
+        "h": 0.138671875
+      },
+      "note": "Clickable dark green category tile 5 with brass outline, small line icon, readable category title and ticket count"
+    },
+    {
+      "id": "category-6",
+      "kind": "control",
+      "box": {
+        "x": 0.21028645833333334,
+        "y": 0.4365234375,
+        "w": 0.18033854166666666,
+        "h": 0.138671875
+      },
+      "note": "Clickable dark green category tile 6 with brass outline, small line icon, readable category title and ticket count"
+    },
+    {
+      "id": "category-7",
+      "kind": "control",
+      "box": {
+        "x": 0.020833333333333332,
+        "y": 0.591796875,
+        "w": 0.1796875,
+        "h": 0.1416015625
+      },
+      "note": "Clickable dark green category tile 7 with brass outline, small line icon, readable category title and ticket count"
+    },
+    {
+      "id": "category-8",
+      "kind": "control",
+      "box": {
+        "x": 0.21028645833333334,
+        "y": 0.591796875,
+        "w": 0.18033854166666666,
+        "h": 0.1416015625
+      },
+      "note": "Clickable dark green category tile 8 with brass outline, small line icon, readable category title and ticket count"
+    },
+    {
+      "id": "category-9",
+      "kind": "control",
+      "box": {
+        "x": 0.020833333333333332,
+        "y": 0.7509765625,
+        "w": 0.3697916666666667,
+        "h": 0.1298828125
+      },
+      "note": "Clickable dark green category tile 9 with brass outline, small line icon, readable category title and ticket count"
+    },
+    {
+      "id": "ticket-1",
+      "kind": "control",
+      "box": {
+        "x": 0.4283854166666667,
+        "y": 0.318359375,
+        "w": 0.53515625,
+        "h": 0.0673828125
+      },
+      "note": "Ticket 1 row with ticket ID, linked title, status label and disclosure control on parchment ground"
+    },
+    {
+      "id": "ticket-2",
+      "kind": "control",
+      "box": {
+        "x": 0.4283854166666667,
+        "y": 0.3857421875,
+        "w": 0.53515625,
+        "h": 0.0673828125
+      },
+      "note": "Ticket 2 row with ticket ID, linked title, status label and disclosure control on parchment ground"
+    },
+    {
+      "id": "ticket-3",
+      "kind": "control",
+      "box": {
+        "x": 0.4283854166666667,
+        "y": 0.453125,
+        "w": 0.53515625,
+        "h": 0.0673828125
+      },
+      "note": "Ticket 3 row with ticket ID, linked title, status label and disclosure control on parchment ground"
+    },
+    {
+      "id": "ticket-4",
+      "kind": "control",
+      "box": {
+        "x": 0.4283854166666667,
+        "y": 0.5205078125,
+        "w": 0.53515625,
+        "h": 0.0673828125
+      },
+      "note": "Ticket 4 row with ticket ID, linked title, status label and disclosure control on parchment ground"
+    },
+    {
+      "id": "ticket-5",
+      "kind": "control",
+      "box": {
+        "x": 0.4283854166666667,
+        "y": 0.587890625,
+        "w": 0.53515625,
+        "h": 0.0673828125
+      },
+      "note": "Ticket 5 row with ticket ID, linked title, status label and disclosure control on parchment ground"
+    },
+    {
+      "id": "ticket-6",
+      "kind": "control",
+      "box": {
+        "x": 0.4283854166666667,
+        "y": 0.6552734375,
+        "w": 0.53515625,
+        "h": 0.0673828125
+      },
+      "note": "Ticket 6 row with ticket ID, linked title, status label and disclosure control on parchment ground"
+    },
+    {
+      "id": "followup",
+      "kind": "control",
+      "box": {
+        "x": 0.4290364583333333,
+        "y": 0.7587890625,
+        "w": 0.5345052083333334,
+        "h": 0.09765625
+      },
+      "note": "Measure late magic-tier timing follow-up with View follow-up button"
+    },
+    {
+      "id": "footer",
+      "kind": "chrome",
+      "box": {
+        "x": 0,
+        "y": 0.9189453125,
+        "w": 1,
+        "h": 0.0810546875
+      },
+      "note": "Dark footer with thin brass upper rule"
+    },
+    {
+      "id": "footer-count",
+      "kind": "text",
+      "box": {
+        "x": 0.022135416666666668,
+        "y": 0.951171875,
+        "w": 0.48828125,
+        "h": 0.025390625
+      },
+      "note": "62 tickets across 9 areas. Delivery states describe bounded scope."
+    }
+  ]
+}

@@ -3,6 +3,8 @@
 Date: 2026-09-26. Independent helper: `tracker_mockup_critic`.
 
 This review covers three static image compositions, not a working tracker.
+The user subsequently selected Chapter desk. See the [implemented interface review](tracker-interface-review.md)
+for its independent scores and browser evidence.
 Persistence, accessibility, responsive behavior, and browser flows remain unverified.
 The user requested an image mockup first; layout selection is pending.
 

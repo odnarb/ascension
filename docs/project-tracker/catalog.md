@@ -36,6 +36,6 @@ and implementation. If canonical policy changes, update this queue too.
 
 ## Review
 
-| ID   | Title                                | Date       | Source                              | Scope                                                                                                                                                                                          | Human testing |
-| ---- | ------------------------------------ | ---------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| U010 | U010 mechanics review · September 26 | 2026-09-26 | docs/reviews/u010-review-round-2.md | Reviewed mechanical POC and doubled 45×40 map. A review score is not project completion or proof of AAA production quality. Major art, animation and expanded authored levels remain deferred. | pending       |
+| ID   | Title                 | Date       | Source                              | Scope                                                                                                                                                                                          | Human testing |
+| ---- | --------------------- | ---------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| U010 | U010 mechanics review | 2026-09-26 | docs/reviews/u010-review-round-2.md | Reviewed mechanical POC and doubled 45×40 map. A review score is not project completion or proof of AAA production quality. Major art, animation and expanded authored levels remain deferred. | pending       |
