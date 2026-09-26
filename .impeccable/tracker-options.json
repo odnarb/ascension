@@ -1,0 +1,67 @@
+{
+  "title": "Choose Ascension’s project tracker",
+  "question": "Choose the layout to build, or add a note about what to combine or change.",
+  "options": [
+    {
+      "id": "chapter-desk",
+      "label": "Chapter desk",
+      "thesis": "Keep every category in view while reading one category’s work.",
+      "viewport": "Compact category tiles on the left; a broad parchment ticket list on the right.",
+      "risk": "The overview is denser, with less room for category descriptions.",
+      "kicker": "THE ROLL",
+      "palette": [
+        "#101b19",
+        "#d8b774",
+        "#e9dec2"
+      ],
+      "materials": [
+        "forest-green panels",
+        "brass borders",
+        "parchment"
+      ],
+      "comp": ".impeccable/mocks/decision/chapter-desk.png"
+    },
+    {
+      "id": "campaign-atlas",
+      "label": "Campaign atlas",
+      "thesis": "Survey the whole project before choosing the next area to explore.",
+      "viewport": "Nine generous category tiles fill the page, with decisions and critique follow-ups below.",
+      "risk": "Acting on a decision takes one more step from the overview.",
+      "palette": [
+        "#101b19",
+        "#d8b774",
+        "#e9dec2"
+      ],
+      "materials": [
+        "forest-green panels",
+        "brass borders",
+        "parchment"
+      ],
+      "comp": ".impeccable/mocks/decision/campaign-atlas.png"
+    },
+    {
+      "id": "council-ledger",
+      "label": "Council ledger",
+      "thesis": "Review project areas and make the next decision side by side.",
+      "viewport": "A three-column category grid sits beside a parchment decision and follow-up rail.",
+      "risk": "The decision rail gives the category grid less horizontal space.",
+      "palette": [
+        "#101b19",
+        "#d8b774",
+        "#e9dec2"
+      ],
+      "materials": [
+        "forest-green panels",
+        "brass borders",
+        "parchment"
+      ],
+      "comp": ".impeccable/mocks/decision/council-ledger.png"
+    }
+  ],
+  "reroll": true,
+  "buildPath": {
+    "value": "comp",
+    "toggle": true
+  },
+  "steer": true
+}

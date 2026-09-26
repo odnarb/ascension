@@ -6,7 +6,7 @@ scope and dependencies, not its assertion count or duration.
 | Size       | Scope and network policy                                                                                                                                                                         | Current location and command                                                                                           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | **Unit**   | Functions or focused behavior running locally. Localhost is allowed; no external network use or remote-service dependencies. Keep inputs deterministic and isolate browser storage where needed. | `tests/unit/**/*.test.ts`; `npm run test:unit` / `npm test` (Vitest).                                                  |
-| **Medium** | Integration across components or services. Network use is allowed; declare the endpoint/service, prerequisites, setup and cleanup. Network access is permitted, not required.                    | No dedicated medium suite or command exists yet. Add one when a feature has a meaningful integration boundary to test. |
+| **Medium** | Integration across components or services. Network use is allowed; declare the endpoint/service, prerequisites, setup and cleanup. Network access is permitted, not required.                    | `tests/medium/tracker-api.test.ts`; `npm run test:medium` (local HTTP-handler and filesystem integration). |
 | **Large**  | End-to-end player flows through the running game, including UI, model and persistence together. These remain large even when the entire app runs on localhost.                                   | `tests/e2e/**/*.spec.ts`; `npm run test:large` / `npm run test:e2e` (Playwright).                                      |
 
 ## Applying the sizes
@@ -43,8 +43,17 @@ pursuit checkpoint behavior must follow resolved design rules before those flows
 are claimed complete. Medium coverage is added only where the implementation
 introduces a relevant integration boundary.
 
-This document defines policy; it does not assert a new test run or introduce a
-medium runner that is absent from the repository.
+This document defines policy. Individual feature records own their actual test results.
+
+## Project tracker coverage
+
+The [tracker verification record](project-tracker/README.md#verification--2026-09-26)
+records the initial backend checks. Unit tests cover local Markdown parsing,
+validation, attribution, and isolated persistence. `npm run test:medium` uses
+`vitest.tracker-medium.config.ts` for `tests/medium/tracker-api.test.ts`, covering
+the HTTP handler and filesystem boundary with in-memory requests and temporary
+documents. No external network calls are made. Tracker browser E2E coverage is
+large and remains pending until the interface is implemented.
 
 For the September 24 complete POC's actual results and exact commands, see
 [campaign validation](campaign-poc.md#evidence--2026-09-24). The full-run browser

@@ -1,5 +1,9 @@
 node_modules/
 dist/
+dist-tracker/
+.impeccable/questions/
+.impeccable/review/
+.impeccable/reference/
 playwright-report/
 test-results/
 .env

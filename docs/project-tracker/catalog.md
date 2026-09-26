@@ -1,0 +1,41 @@
+# Project tracker catalog
+
+This file owns the tracker’s curated decision queue, follow-ups and selected
+review. Individual ticket files continue to own delivery status. A proposal
+listed here is not an implementation claim. Keep each table row on one line;
+escape literal pipes as `&#124;` and line breaks as `&#10;`.
+
+The **Origin** column records the source of an idea. Clicking an option records
+the actor as **User** without reattributing the idea. Recorded approval is kept
+in [actions](actions.md), awaiting reconciliation into the owning specification
+and implementation. If canonical policy changes, update this queue too.
+
+## Proposals
+
+| ID  | Title                               | Question                                                                         | Context                                                                                                                                                                                                                                                   | Origin                         | Source                      |
+| --- | ----------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------- |
+| B05 | Keep exhausted sale rows visible?   | Should an exhausted player-sale row stay disabled until the trade dialog closes? | Stable focus, scroll, correct quantities and no duplicate transactions are already required. This choice concerns the future quantity dialog in T012. Read the source for its latest canonical status; tracker approval does not silently clear its gate. | Assistant recommendation       | docs/open-decisions.md      |
+| B06 | Confirm broken gear stays equipped? | Should broken equipment stay in its slot until repaired or manually removed?     | The documented provisional behavior uses zero contribution, retained identity and weight, and repair in place. Confirming it records policy rather than introducing a new mechanic. Read the current specification before choosing.                       | Documented provisional default | docs/items-and-equipment.md |
+
+## Options
+
+| Proposal | ID               | Label                    | Description                                                                                     | Origin                         |
+| -------- | ---------------- | ------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------ |
+| B05      | keep-disabled    | Keep disabled rows       | Recommended: preserve row position and focus until the dialog closes.                           | Assistant recommendation       |
+| B05      | remove-exhausted | Remove exhausted rows    | Remove the row after sale; implementation must restore focus to a predictable adjacent control. | Assistant alternative          |
+| B06      | stay-equipped    | Confirm current behavior | Keep broken gear equipped, identifiable and repairable; its stat contribution stays zero.       | Documented provisional default |
+
+## Followups
+
+| ID  | Title                                  | Description                                                                                                                   | Evidence                                                                                                                                                        | Requires human | Source                              |
+| --- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------------------------- |
+| F01 | Measure the second magic perk          | Record the naturally earned 60-XP milestone before final Veyr, then judge how many encounters remain for the perk to matter.  | The direct caster route retained 42 XP at departure, 49 after first Veyr and 65 after the combined second/final stage. Exact pre-final timing was not retained. | no             | docs/reviews/u010-review-round-2.md |
+| F02 | Compare earned equipment routes        | Extend whole-campaign comparisons for armor, iron, quality and alternate perks using actually earned resources.               | Matched prepared comparisons establish equipment value. They do not establish universal affordability or an optimal acquisition route.                          | no             | docs/reviews/u010-review-round-2.md |
+| F03 | Extend fully funded estate comparisons | Exercise a fully funded estate through several earned age transitions, with reloads and exact once-only preservation charges. | The earned cottage route covers partial funding; rich-portfolio arithmetic has unit coverage. The combined earned route remains open.                           | no             | docs/reviews/u010-review-round-2.md |
+| F04 | Gather first human play feedback       | Record combat, crafting, perk, route and pacing observations after the user plays, including help and failed attempts.        | The user has not played yet and will provide feedback later. Automated routes are not human observations.                                                       | yes            | docs/mechanics-playtest.md          |
+
+## Review
+
+| ID   | Title                                | Date       | Source                              | Scope                                                                                                                                                                                          | Human testing |
+| ---- | ------------------------------------ | ---------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| U010 | U010 mechanics review · September 26 | 2026-09-26 | docs/reviews/u010-review-round-2.md | Reviewed mechanical POC and doubled 45×40 map. A review score is not project completion or proof of AAA production quality. Major art, animation and expanded authored levels remain deferred. | pending       |
