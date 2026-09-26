@@ -41,6 +41,7 @@ import {
   WORKS_SITE,
   WORKS_WARD,
   roadAt,
+  roads,
   protectedSettlement,
   fixtureRadius,
   fixturesForBuildings,
@@ -49,6 +50,13 @@ import {
   wildlifeHomes,
   type Fixture,
 } from './world';
+import {
+  roadPresentation,
+  WAYFINDING_SIGNS,
+  signVisibleAt,
+  type WayfindingSign,
+} from './map-presentation';
+import { drawLocalMap } from './map-renderer';
 import type { GameUI } from './ui';
 import { FIRST_REGIONAL_BOSS } from './campaign';
 import { advanceCalendar } from './journey';
@@ -158,6 +166,11 @@ export class WorldScene extends Phaser.Scene {
   private lastClock = 0;
   private lastStarted = false;
   private ready = false;
+  private wayfinding: {
+    sign: WayfindingSign;
+    post: Phaser.GameObjects.Graphics;
+    panel: Phaser.GameObjects.Container;
+  }[] = [];
   constructor(
     public store: GameStore,
     public ui: GameUI,
@@ -189,6 +202,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawGround();
     this.preview = this.add.graphics().setDepth(9999);
     for (const fixture of fixtures) this.drawFixture(fixture);
+    this.drawWayfinding();
     for (const villager of villagers) {
       const actor = this.actor(villager.x, villager.y, 4, 1);
       actor.image
@@ -305,6 +319,7 @@ export class WorldScene extends Phaser.Scene {
       build: 'B',
       legacy: 'J',
       inventory: 'I',
+      map: 'M',
       escape: 'ESC',
     }) as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.keyboard!.addCapture([
@@ -320,6 +335,7 @@ export class WorldScene extends Phaser.Scene {
       'E',
       'B',
       'J',
+      'M',
     ]);
     for (const [name, key] of Object.entries(this.keys))
       key.on('down', () => this.taps.add(name));
@@ -536,6 +552,7 @@ export class WorldScene extends Phaser.Scene {
     this.cancelGathering();
     this.preview.clear();
     this.syncBuildings();
+    this.updateWayfinding();
     this.drawMinimap();
     this.resetKeys();
     if (this.lastEra !== this.store.state.era) {
@@ -664,15 +681,13 @@ export class WorldScene extends Phaser.Scene {
         const terrain = terrainAt(x, y);
         const base = shore
           ? [0x65725a, 0x737b61, 0x69745a]
-          : path
-            ? [0x8b8564, 0x918765, 0x827e5e]
-            : terrain === 'meadow'
-              ? [0x65764a, 0x6d7d50, 0x718052, 0x64764c]
-              : terrain === 'upland'
-                ? [0x727464, 0x6b705e, 0x7b7c6a, 0x6a715c]
-                : terrain === 'wetland'
-                  ? [0x455e50, 0x526c59, 0x56725a]
-                  : [0x435c40, 0x496246, 0x4e6647, 0x536b49, 0x465d42];
+          : terrain === 'meadow'
+            ? [0x65764a, 0x6d7d50, 0x718052, 0x64764c]
+            : terrain === 'upland'
+              ? [0x727464, 0x6b705e, 0x7b7c6a, 0x6a715c]
+              : terrain === 'wetland'
+                ? [0x455e50, 0x526c59, 0x56725a]
+                : [0x435c40, 0x496246, 0x4e6647, 0x536b49, 0x465d42];
         this.poly(
           g,
           [p.x, p.y - 20, p.x + 40, p.y, p.x, p.y + 20, p.x - 40, p.y],
@@ -707,6 +722,81 @@ export class WorldScene extends Phaser.Scene {
           }
         }
       }
+    // Working ground is distinct from the surrounding grass, without adding
+    // barriers, new parcels or moving any saved world identity.
+    for (const patch of [
+      {
+        points: [
+          [18.8, 11.6],
+          [22.6, 11.6],
+          [22.6, 15],
+          [18.8, 15],
+        ],
+        color: 0x7c7859,
+        alpha: 0.72,
+      },
+      {
+        points: [
+          [26, 10],
+          [33.8, 9.5],
+          [34.3, 18.3],
+          [26, 18.5],
+        ],
+        color: 0x77745b,
+        alpha: 0.62,
+      },
+    ])
+      this.poly(
+        g,
+        patch.points.flatMap(([x, y]) => {
+          const p = iso(x, y);
+          return [p.x, p.y];
+        }),
+        patch.color,
+        patch.alpha,
+      );
+    // Continuous world-space strips preserve readable hierarchy at every zoom.
+    for (const road of roads) {
+      const style = roadPresentation(road);
+      for (const edge of [true, false]) {
+        const radius = style.radius + (edge ? 0.09 : 0);
+        const color = edge ? style.edge : style.color;
+        for (let i = 1; i < road.points.length; i++) {
+          const a = road.points[i - 1],
+            b = road.points[i];
+          const length = distance(a, b),
+            nx = (-(b.y - a.y) / length) * radius,
+            ny = ((b.x - a.x) / length) * radius;
+          this.poly(
+            g,
+            [
+              [a.x + nx, a.y + ny],
+              [b.x + nx, b.y + ny],
+              [b.x - nx, b.y - ny],
+              [a.x - nx, a.y - ny],
+            ].flatMap(([x, y]) => {
+              const p = iso(x, y);
+              return [p.x, p.y];
+            }),
+            color,
+          );
+        }
+        for (const entry of road.points) {
+          const p = iso(entry.x, entry.y);
+          g.fillStyle(color, 1);
+          g.fillEllipse(p.x, p.y, radius * 113.14, radius * 56.57);
+        }
+      }
+      // Subtle cart-wheel seams only on the inhabited lanes; trails stay quiet.
+      if (style.kind === 'village') {
+        g.lineStyle(1, 0xd3c293, 0.18);
+        for (let i = 1; i < road.points.length; i++) {
+          const a = iso(road.points[i - 1].x, road.points[i - 1].y),
+            b = iso(road.points[i].x, road.points[i].y);
+          g.lineBetween(a.x, a.y, b.x, b.y);
+        }
+      }
+    }
     const hearth = fixtures.find((f) => f.kind === 'camp')!;
     const center = iso(hearth.x, hearth.y);
     g.lineStyle(1, 0xc1af78, 0.25);
@@ -736,6 +826,84 @@ export class WorldScene extends Phaser.Scene {
         this.add.ellipse(0, 0, width * 0.72, height * 0.72, 0x11221a, 0.1),
       ])
       .setDepth(y - 1);
+  }
+  private drawWayfinding() {
+    this.wayfinding = WAYFINDING_SIGNS.map((sign) => {
+      const p = iso(sign.point.x, sign.point.y);
+      const post = this.add.graphics().setPosition(p.x, p.y).setDepth(p.y);
+      post.fillStyle(0x17251b, 0.25);
+      post.fillEllipse(1, 1, 25, 10);
+      post.fillStyle(0x5f452c, 1);
+      post.fillRect(-3, -37, 6, 37);
+      post.fillStyle(0x9b794d, 1);
+      post.fillRoundedRect(-20, -40, 40, 14, 2);
+      post.lineStyle(1, 0xd0ae70, 0.7);
+      post.strokeRoundedRect(-20, -40, 40, 14, 2);
+      const height = sign.entries.length * 24 + 18;
+      const board = this.add.graphics();
+      board.fillStyle(0x14291f, 0.97);
+      board.fillRoundedRect(-122, -height, 244, height, 3);
+      board.lineStyle(1, 0xab9565, 0.9);
+      board.strokeRoundedRect(-122, -height, 244, height, 3);
+      const texts = sign.entries.map((entry, index) => {
+        const a = iso(sign.junction.x, sign.junction.y),
+          b = iso(entry.next.x, entry.next.y);
+        const len = Math.hypot(b.x - a.x, b.y - a.y),
+          dx = (b.x - a.x) / len,
+          dy = (b.y - a.y) / len;
+        const cx = -106,
+          cy = -height + 21 + index * 24;
+        board.lineStyle(2, 0xe5cca0, 1);
+        board.lineBetween(cx - dx * 7, cy - dy * 7, cx + dx * 7, cy + dy * 7);
+        board.lineBetween(
+          cx + dx * 7,
+          cy + dy * 7,
+          cx + dx * 2 - dy * 4,
+          cy + dy * 2 + dx * 4,
+        );
+        board.lineBetween(
+          cx + dx * 7,
+          cy + dy * 7,
+          cx + dx * 2 + dy * 4,
+          cy + dy * 2 - dx * 4,
+        );
+        return this.add
+          .text(-89, cy, entry.label, {
+            fontFamily: 'Georgia',
+            fontSize: '13px',
+            color: '#f1e4c6',
+          })
+          .setResolution(2)
+          .setOrigin(0, 0.5);
+      });
+      const panel = this.add
+        .container(p.x, p.y - 46, [board, ...texts])
+        .setDepth(p.y + 490)
+        .setVisible(false)
+        .setName('sign-' + sign.id);
+      return { sign, post, panel };
+    });
+  }
+  private updateWayfinding() {
+    const s = this.store.state;
+    const nearest = [...this.wayfinding]
+      .filter(({ sign }) => signVisibleAt(sign, s.buildings))
+      .sort(
+        (a, b) =>
+          distance(a.sign.point, s.player) - distance(b.sign.point, s.player),
+      )[0];
+    for (const entry of this.wayfinding) {
+      const visible = signVisibleAt(entry.sign, s.buildings);
+      entry.post.setVisible(visible);
+      entry.panel
+        .setScale(1 / this.cameras.main.zoom)
+        .setVisible(
+          visible &&
+            entry === nearest &&
+            distance(entry.sign.point, s.player) < 3.7 &&
+            !this.ui.blocked,
+        );
+    }
   }
   private drawFixture(f: Fixture) {
     const p = iso(f.x, f.y);
@@ -1730,6 +1898,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.consume('build')) this.ui.build();
       if (this.consume('legacy')) this.ui.legacy();
       if (this.consume('inventory')) this.ui.inventory();
+      if (this.consume('map')) this.ui.mapMenu();
       if (this.consume('interact')) this.interact();
       if (
         this.consume('jump') &&
@@ -1992,6 +2161,7 @@ export class WorldScene extends Phaser.Scene {
         this.hudTime = 0;
         this.ui.render();
         this.updateWorldLabels();
+        this.updateWayfinding();
         this.drawMinimap();
       }
     } else {
@@ -2305,62 +2475,14 @@ export class WorldScene extends Phaser.Scene {
     }
   }
   private drawMinimap() {
-    const canvas = document.querySelector<HTMLCanvasElement>('#minimap'),
-      ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    ctx.clearRect(0, 0, 144, 112);
-    const point = (x: number, y: number) => ({
-      x: 12 + ((x - y + MAP_HEIGHT) / (MAP_WIDTH + MAP_HEIGHT)) * 120,
-      y: 4 + ((x + y) / (MAP_WIDTH + MAP_HEIGHT)) * 100,
-    });
-    for (let x = 0; x < MAP_WIDTH; x++)
-      for (let y = 0; y < MAP_HEIGHT; y++) {
-        const p = point(x, y);
-        ctx.fillStyle = water(x, y)
-          ? '#294945'
-          : roadAt(x, y)
-            ? '#b09b73'
-            : {
-                woodland: '#54705a',
-                meadow: '#83925b',
-                upland: '#888c7a',
-                wetland: '#59766a',
-              }[terrainAt(x, y)];
-        ctx.fillRect(p.x, p.y, 3, 2);
-      }
-    for (const f of this.mapFixtures()) {
-      const p = point(f.x, f.y);
-      ctx.fillStyle =
-        f.kind === 'tree'
-          ? '#243d32'
-          : f.kind === 'berries'
-            ? '#c77c8a'
-            : f.kind === 'herbs'
-              ? '#c2a8d0'
-              : f.kind === 'iron'
-                ? '#a6b0b5'
-                : '#c5b785';
-      ctx.fillRect(p.x, p.y, 3, 3);
-    }
-    for (const b of this.store.state.buildings) {
-      const p = point(b.x, b.y);
-      ctx.fillStyle = '#e6bb69';
-      ctx.fillRect(p.x, p.y, 4, 3);
-    }
-    const p = point(this.store.state.player.x, this.store.state.player.y);
-    ctx.fillStyle = '#f2dfae';
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
-    ctx.fill();
-    if (this.boar.image.visible) {
-      const b = point(this.boarPos.x, this.boarPos.y);
-      ctx.fillStyle = '#d18570';
-      ctx.fillRect(b.x, b.y, 3, 3);
-    }
-    if (this.store.state.campaign.regionalBoss.hp > 0) {
-      const b = point(this.bossMotion.x, this.bossMotion.y);
-      ctx.fillStyle = '#c49ae0';
-      ctx.fillRect(b.x - 1, b.y - 1, 5, 5);
-    }
+    const canvas = document.querySelector<HTMLCanvasElement>('#minimap');
+    if (canvas)
+      drawLocalMap(
+        canvas,
+        this.store.state,
+        this.ui.trackedDestination,
+        false,
+        { ordinary: this.boarPos, regional: this.bossMotion },
+      );
   }
 }

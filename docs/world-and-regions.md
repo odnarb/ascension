@@ -16,10 +16,16 @@ the working village. The southwestern route reaches the regional boss and
 mountain works; the legacy stone remains southeast of the village. Encounter
 and refuge spaces retain their own local coordinates.
 
-World revision 2 and save version 9 preserve existing progress through the
+World revision 2 and the current save version 11 preserve existing progress through the
 [world migration contract](save-compatibility.md#current-checkout-boundary).
 This local expansion does not deliver the recovered Stonepass canyon, additional
 settlements, height/chunk rendering or the 10× proposal below.
+
+The [September 26 map readability pass](map-wayfinding.md) retains those bounds
+and all fixture/parcel coordinates. Broad village lanes, narrower service roads
+and woodland tracks distinguish routes; junction signs point along connected
+road legs. **M** opens a named map with destination tracking and campaign gate
+status. Bearings use screen directions; geographic north is upper right.
 
 ## Setting and scope
 

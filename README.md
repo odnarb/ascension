@@ -47,6 +47,7 @@ See [usage, source ownership and verification](docs/project-tracker/README.md).
 | E                         | Gather or interact nearby.                          |
 | B                         | Craft tools or choose a building.                   |
 | J                         | Open the skills and settlement journal.             |
+| M / click the minimap     | Open the local map and track a named destination.   |
 | Escape                    | Pause, close a dialog or cancel building placement. |
 | Click a hand slot         | Switch physical gear and the selected hand spell.   |
 | Left-click in build mode  | Place the improvement on clear ground.              |

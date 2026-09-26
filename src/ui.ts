@@ -70,6 +70,12 @@ import { encounterDefinition } from './encounters';
 import { masteryReadiness } from './mastery-readiness';
 import { resourceOffer, type TradeOffer } from './resource-trading';
 import { constructionDuration } from './construction';
+import { openLocalMap } from './map-ui';
+import {
+  localMapDestinations,
+  journeyMapDestination,
+  screenDirection,
+} from './world-guide';
 const esc = (v: unknown) =>
   String(v).replace(
     /[&<>"']/g,
@@ -92,6 +98,10 @@ export class GameUI {
     openCampaign(this);
   }
   modal: string | null = 'start';
+  trackedDestination: string | null = null;
+  mapMenu() {
+    openLocalMap(this);
+  }
   noticeTimer = 0;
   private feedback = '';
   private feedbackAt = 0;
@@ -116,8 +126,8 @@ export class GameUI {
 <header class="topbar"><div class="brand"><span class="brand-mark">Λ</span><span>ASCENSION<small>EMBER GLEN</small></span></div><nav class="top-actions" aria-label="Main menus"><button data-command="inventory"><kbd>I</kbd> Inventory</button><button data-command="legacy" aria-describedby="journal-perk-status"><kbd>J</kbd> Journal<span id="journal-perk-cue" class="perk-cue hidden"></span></button><span id="journal-perk-status" class="visually-hidden"></span><button data-command="save">Save</button><button data-command="menu" aria-label="Open game menu">☰ Menu</button></nav></header>
 <section class="character-panel panel hud-frame" aria-label="Character status"><div class="character-heading"><div class="portrait" aria-hidden="true"></div><div><small id="character-race"></small><h2 id="character-name"></h2><span id="character-age"></span></div><span class="level-seal" id="level"></span></div>
 <div class="vital"><span>Health</span><span id="health-value"></span></div><div class="meter"><i id="health-bar"></i></div><div class="sub-vitals"><div><span>Mana <b id="mana-value"></b></span><div class="meter mana"><i id="mana-bar"></i></div></div><div><span>Stamina <b id="stamina-value"></b></span><div class="meter stamina"><i id="stamina-bar"></i></div></div></div><div class="vital xp-label"><span>Experience</span><span id="xp-value"></span></div><div class="meter xp"><i id="xp-bar"></i></div><ul id="combat-effects" class="combat-effects hidden" aria-label="Active combat effects"></ul><span id="combat-effect-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span><span id="character-trait" class="hidden"></span></section>
-<aside class="quest-panel panel hud-frame" aria-label="Journey objectives"><div class="eyebrow">YOUR NEXT STEP</div><h2 id="quest-title"></h2><p id="quest-copy"></p><ul id="objectives"></ul><button class="text-button" data-command="campaign">Open journal <span>→</span></button></aside>
-<div class="location"><small id="era-label"></small><h1 id="location-name">Ember Glen</h1><p id="day-label"></p></div><div id="event-log" class="event-log" aria-label="Recent events"></div><div class="minimap-wrap hud-frame"><canvas id="minimap" width="144" height="112" aria-label="Settlement minimap"></canvas><small>N <span>EMBER GLEN</span></small></div><div id="context" class="context hud-frame hidden"></div>
+<aside class="quest-panel panel hud-frame" aria-label="Journey objectives"><div class="eyebrow">YOUR NEXT STEP</div><h2 id="quest-title"></h2><p id="quest-copy"></p><ul id="objectives"></ul><button id="map-guide-cue" class="map-guide-cue" data-command="map" hidden></button><button class="text-button" data-command="campaign">Open journal <span>→</span></button></aside>
+<div class="location"><small id="era-label"></small><h1 id="location-name">Ember Glen</h1><p id="day-label"></p></div><div id="event-log" class="event-log" aria-label="Recent events"></div><div class="minimap-wrap hud-frame"><button id="open-local-map" data-command="map" aria-label="Open Ember Glen map (M)"><canvas id="minimap" width="144" height="112" aria-label="Settlement minimap"></canvas><small><kbd>M</kbd><span>OPEN MAP</span></small></button></div><div id="context" class="context hud-frame hidden"></div>
 <nav class="actionbar hud-frame" aria-label="Game actions"><button data-command="left" class="hand-slot" title="Click to cycle left-hand equipment; left-click in the world to use it"><kbd>LMB</kbd><span class="hand-art" id="left-art" aria-hidden="true"></span><span><strong id="left-name"></strong><small>LEFT HAND · CLICK TO CYCLE</small></span></button><button data-command="right" class="hand-slot" title="Click to cycle right-hand equipment; right-click in the world to use it"><kbd>RMB</kbd><span class="hand-art" id="right-art" aria-hidden="true"></span><span><strong id="right-name"></strong><small>RIGHT HAND · CLICK TO CYCLE</small></span></button><span class="action-divider"></span><button data-command="interact"><kbd>E</kbd>Interact</button><button data-command="build"><kbd>B</kbd>Build & craft</button></nav>
 <div class="movement-hint hud-frame"><span><kbd>W A S D</kbd> Move</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>ESC</kbd> Pause</span></div></div>
 <div id="toast" role="status" aria-live="polite"></div><div id="modal-root"></div><div class="small-screen">Ascension needs a desktop keyboard and a window at least 900 pixels wide.</div></main>`;
@@ -176,6 +186,7 @@ export class GameUI {
   command(command: string) {
     if (!this.store.state.started && command !== 'load') return;
     if (command === 'inventory') return this.inventory();
+    if (command === 'map') return this.mapMenu();
     if (command === 'save') return this.store.save();
     if (command === 'load') {
       if (this.store.load() && this.store.state.started) {
@@ -283,6 +294,22 @@ export class GameUI {
     this.text('quest-copy', objective.detail);
     document.querySelector('#objectives')!.innerHTML =
       '<li>' + esc(objective.direction) + '</li>';
+    const destination =
+      localMapDestinations(s).find(
+        (entry) => entry.id === this.trackedDestination,
+      ) ?? journeyMapDestination(s);
+    const guide = document.querySelector<HTMLElement>('#map-guide-cue')!;
+    guide.hidden =
+      !destination ||
+      s.journey.location !== 'home' ||
+      s.dead ||
+      !!s.journey.summary;
+    guide.textContent = destination
+      ? `${this.trackedDestination ? 'Tracking' : 'Journey'}: ${destination.label} · ${distance(s.player, destination.point) < 1.7 ? 'Nearby' : screenDirection(s.player, destination.point).name}`
+      : '';
+    const localMap = document.querySelector<HTMLCanvasElement>('#minimap')!;
+    localMap.style.visibility =
+      s.journey.location === 'home' ? 'visible' : 'hidden';
     this.text(
       'location-name',
       s.journey.location === 'home'

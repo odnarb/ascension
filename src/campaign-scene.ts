@@ -97,6 +97,7 @@ export class CampaignScene extends Phaser.Scene {
       jump: 'SPACE',
       interact: 'E',
       inventory: 'I',
+      map: 'M',
       journal: 'J',
       escape: 'ESC',
     }) as Record<string, Phaser.Input.Keyboard.Key>;
@@ -383,6 +384,10 @@ export class CampaignScene extends Phaser.Scene {
     }
     if (this.take('inventory')) {
       this.ui.inventory();
+      return;
+    }
+    if (this.take('map')) {
+      this.ui.mapMenu();
       return;
     }
     if (this.take('journal')) {

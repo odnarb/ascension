@@ -100,6 +100,17 @@ These are local tests; this expansion introduces no remote service or dedicated
 medium suite. Earlier campaign test counts remain historical evidence, not proof
 that a new map revision passed.
 
+## U013 map readability coverage
+
+[Map wayfinding](map-wayfinding.md) owns the current results. Unit checks cover
+authoritative destination/gate selection, screen bearings, clear immediate sign
+legs and exact parcel retention. Large browser checks verify M/click map access,
+menu pause, keyboard selection, tracking without movement, compact desktop fit,
+away-home boundaries, signs yielding to saved property and normal-zoom captures
+of the actual junctions. Prepared positions and parcels are explicitly fixtures;
+these checks establish guidance behavior, not unaided human wayfinding. No new
+network integration is introduced, so no separate medium suite is added.
+
 ## Mechanics quality coverage
 
 The [mechanics review](mechanics-quality.md#current-verification) owns the new

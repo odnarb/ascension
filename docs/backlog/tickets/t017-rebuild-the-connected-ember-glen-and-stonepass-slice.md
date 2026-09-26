@@ -14,6 +14,11 @@ street-plan and access portion of this ticket. The recovered larger human region
 Stonepass canyon, stairs and gate remain unimplemented; this bounded map change
 does not close their asset/terrain gates or the whole ticket.
 
+[U013](../../map-wayfinding.md) further improves this bounded village with
+continuous lane/track hierarchy, clear working ground, junction signs and a named
+map. Its guidance does not change road collision, property locations or the
+unimplemented Stonepass acceptance below.
+
 ## Implementation scope
 
 Reconstruct the retained region/canyon scope before any speculative 10× expansion; keep current iron access and cottage ownership decisions.

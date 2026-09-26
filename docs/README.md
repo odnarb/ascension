@@ -13,6 +13,13 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 26 U013 map:** [readability and wayfinding](map-wayfinding.md)
+retain the 45×40 footprint while adding continuous route hierarchy, four junction
+signs and an **M** map with named destinations and tracking. The
+[independent map review](reviews/u013-map-review.md) scores **9.1/10** (exact 9.14),
+meeting the 9/10 stop threshold. This is a map-specific assessment; human
+wayfinding and the earlier alpha's wider scope remain separate.
+
 **September 26 U012 alpha:** [scope, dated choices and delivery](alpha-readiness.md)
 track save assurance, active/resumable construction and quantity trading in the
 existing 45×40 campaign. Character design and animation production are deferred.

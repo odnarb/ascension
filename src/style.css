@@ -456,6 +456,27 @@ kbd {
 .minimap-wrap canvas {
   display: block;
 }
+#open-local-map {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+.map-guide-cue {
+  display: block;
+  width: 100%;
+  margin-block: 8px;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  color: #ead7a7;
+}
+.map-guide-cue[hidden] {
+  display: none;
+}
 .minimap-wrap small {
   display: flex;
   justify-content: space-between;

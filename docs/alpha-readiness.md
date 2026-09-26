@@ -79,6 +79,9 @@ The independent [alpha critique](reviews/u012-alpha-review.md) scores the bounde
 alpha **9.1/10**, with the retained map **8.8/10**. No blocking finding remains in
 that reviewed scope; the loop stops after one scored candidate, meeting the 9/10
 threshold. Human acceptance and broader production scope remain open.
+The subsequent [U013 map pass](map-wayfinding.md) improves route clarity and
+scores 9.1/10 under its own map-specific rubric. The U012 scores above remain
+historical; the new map work does not re-score the complete alpha.
 A separate fresh visual review checked the new
 shop controls; its exit-label finding was corrected and independently scored
 **resolved — ship at fix scope** against refreshed captures. Existing design documents
