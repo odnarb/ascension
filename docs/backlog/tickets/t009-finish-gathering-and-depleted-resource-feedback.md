@@ -1,25 +1,25 @@
-# T009: Finish gathering and depleted-resource feedback
+# T009: Make gathering and used-up resources clearer
 
 - **Epic:** [E02: Calendar and active local work](../epics/e02-calendar-and-active-local-work.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [world-interactions.md](../../world-interactions.md#gathering)
-- **Dependencies:** None
-- **Decision/evidence gates:** Evidence: work/depleted artwork is missing from the recovered asset set. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — gathering and depleted-resource artwork is missing
+- **Design notes:** [world-interactions.md](../../world-interactions.md#gathering)
+- **Needs first:** None
+- **Waiting on:** Artwork for work actions and used-up resources; it is missing from the recovered assets. See [open decisions](../../open-decisions.md).
 
-## Current boundary
+## What works today
 
-src/scene.ts already has timed gathering and target-following progress; tool wear and speed exist in src/equipment.ts. Depletion currently relies on existing sprite treatment.
+Gathering already takes time and shows progress at the target in `src/scene.ts`. Tools already affect speed and wear in `src/equipment.ts`. Used-up resources rely on the current sprite treatment.
 
-## Implementation scope
+## What to do
 
-Add chopping/mining/picking feedback and depleted art around the existing gathering behavior.
+Show clear chopping, mining and picking feedback, and make depleted resources easy to recognize until they recover.
 
-## Acceptance criteria
+## Done when
 
-- [ ] A completed tree gather tips the tree away and leaves a stump; depleted rocks/plants remain identifiable until recovery.
-- [ ] Wood chips, stone fragments and leaves accompany matching work actions without granting extra rewards.
-- [ ] Movement, damage, jump, Escape and dialogs cancel unearned progress; loading never resumes gathering. Retain 2/5/7-second base timing, tool formula and one completed-action wear.
+- [ ] Finishing a tree gather makes it fall away and leaves a stump. Depleted rocks and plants remain recognizable until they recover.
+- [ ] Wood chips, stone fragments and leaves match the work being done and grant no extra rewards.
+- [ ] Movement, damage, jumping, Escape and dialogs cancel unfinished gathering; loading never resumes it. Keep the base times: plants take 2 seconds, timber 5 seconds, and stone or ore 7 seconds. Keep the tool-speed formula and one wear charge per completed action.
 
-## Validation and completion
+## How to check it
 
-Add or extend focused model tests for the stated acceptance cases and a browser check where a player-facing action changes. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Test gathering completion and every interruption, including reload, then inspect each work effect and depleted resource in the browser. Confirm rewards and tool wear still happen once. Follow the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md). This work is still planned.

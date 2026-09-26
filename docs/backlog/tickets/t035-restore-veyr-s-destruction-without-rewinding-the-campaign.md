@@ -1,31 +1,27 @@
-# T035: Restore Veyr's destruction without rewinding the campaign
+# T035: Restore what Veyr destroyed
 
 - **Epic:** [E08: Finite pursuit and permanent victory](../epics/e08-finite-pursuit-and-permanent-victory.md)
-- **Status:** Staged — restoration mechanics delivered 2026-09-24
-- **Requirement source:** [story-and-progression.md](../../story-and-progression.md#return-and-restoration)
-- **Dependencies:** [T034](t034-author-first-realm-entry-and-finite-pursuit-encounters.md)
-- **Decision/evidence gates:** The bounded POC uses [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Remaining production content is identified below.
+- **Status:** Staged — restoration rules delivered 2026-09-24
+- **Design notes:** [story-and-progression.md](../../story-and-progression.md#return-and-restoration)
+- **Needs first:** [T034](t034-author-first-realm-entry-and-finite-pursuit-encounters.md)
+- **Waiting on:** The prototype follows [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Rebuilt regions and freed inhabitants need their future levels and actors.
 
-## Current boundary
+## What works today
 
-Final victory enables Auren’s one-time restoration and fixed return to the departure time. Earned progress, possessions, household history, ordinary deaths, restitution and route history remain. The restored flag represents restoration of the abstract severed places.
+After final victory, Auren can restore Veyr's destruction once and return the player to the recorded departure time. Earned progress, possessions, household history, ordinary deaths, amends, and route history stay intact. A saved restoration flag currently represents the severed places being restored.
 
-Simulated destruction/inhabitant release and rebuilt regional scenes need future level/actor content. The POC communicates restoration without fabricating NPC records or rewinding the campaign.
+Destroyed and rebuilt regional scenes, along with freed inhabitants, still need future level and actor content. The prototype describes their restoration without inventing NPC records or rewinding the campaign.
 
-## Implementation scope
+## What to do
 
-Record which losses are caused directly by Veyr, then implement fixed return and Auren's restoration after victory.
+Distinguish losses caused by Veyr from ordinary consequences. Restore only Veyr's destruction after victory, then return the player to the fixed time.
 
-## Acceptance criteria
+## Done when
 
-- [x] Return moments after departure, retaining pursuit gains and pre-departure civilization/history/restitution.
-- [ ] Restore Veyr's destruction and consumed severed regions; release their inhabitants into the restored present.
-- [x] Do not reverse ordinary deaths/aging/unrelated consequences or reset civilization; repeated victory/reload cannot duplicate restoration rewards or people.
+- [x] Return moments after departure while keeping pursuit gains and the civilization, history, and amends that existed before leaving.
+- [ ] Restore Veyr's destruction and the severed regions he consumed, and release their inhabitants into the restored present.
+- [x] Ordinary deaths, aging, and unrelated consequences remain; civilization does not reset. Repeating victory or reloading cannot duplicate restoration rewards or people.
 
-## Validation and completion
+## How to check it
 
-Delivered behavior is covered by [journey unit tests](../../../tests/unit/journey.test.ts)
-and [large campaign flows](../../../tests/e2e/poc.spec.ts), alongside the existing
-regional, equipment and save suites. [POC validation](../../campaign-poc.md#delivery-and-validation)
-records actual commands and results. Checked criteria apply to the current POC
-catalog and world; the deferred production content above is not claimed complete.
+[Journey unit tests](../../../tests/unit/journey.test.ts) and [campaign playthrough checks](../../../tests/e2e/poc.spec.ts) cover the saved restoration state, fixed return, and preserved history. [POC validation](../../campaign-poc.md#delivery-and-validation) records results alongside regional, equipment, and save checks. Inhabitant release and rebuilt scenes are still unfinished. Follow the [shared completion checklist](../README.md#completion-contract).

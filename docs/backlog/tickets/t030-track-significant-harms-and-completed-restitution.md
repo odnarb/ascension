@@ -1,31 +1,27 @@
-# T030: Track significant harms and completed restitution
+# T030: Remember harm and the work needed to make amends
 
 - **Epic:** [E07: Responsibility and ascension](../epics/e07-responsibility-and-ascension.md)
-- **Status:** Complete — POC 2026-09-24
-- **Requirement source:** [story-and-progression.md](../../story-and-progression.md#responsibility-before-ascension)
-- **Dependencies:** [T004](t004-define-and-migrate-campaign-state-from-prototype-progress.md)
-- **Decision/evidence gates:** The bounded POC uses [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Remaining production content is identified below.
+- **Status:** Complete — playable prototype, 2026-09-24
+- **Design notes:** [story-and-progression.md](../../story-and-progression.md#responsibility-before-ascension)
+- **Needs first:** [T004](t004-define-and-migrate-campaign-state-from-prototype-progress.md)
+- **Waiting on:** Nothing for the prototype covered by [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). A wider set of harms and remedies remains later work.
 
-## Current boundary
+## What works today
 
-Actual new attacks on Toren/Mira create visible, saved injury obligations. Each incident requires two herbs and five active recovery-work seconds; menus pause work. Donations only repair trading trust. Obligations and completed amends persist across descendants.
+New attacks on Toren or Mira create visible, saved injuries the player must put right. Each incident needs two herbs and five seconds of active recovery work; menus pause the work. Donations repair trading trust only. Unfinished and completed amends carry forward to descendants.
 
-P003 defines these first authored harms/remedies; it does not claim this is the final production harm catalog. Old reputation does not fabricate past harms.
+P003 defines these first harms and remedies, not every harm in the finished game. Old reputation values do not invent past injuries.
 
-## Implementation scope
+## What to do
 
-Implement approved harms, affected people/descendants/communities, consequences and resolution records.
+Record who was harmed, the consequences, what the player needs to do, and whether it is finished. Apply the approved rules when adding affected people, descendants, or communities.
 
-## Acceptance criteria
+## Done when
 
-- [x] Recognizable consequences and guided unresolved objectives appear during the campaign, not only at the final doorway.
-- [x] Track meaningful amends under approved rules without an unexplained morality score or requiring every optional request.
-- [x] Completed restitution and outstanding consequences persist across lives/load; protected prototype NPCs do not silently define all campaign harm.
+- [x] Players see recognizable consequences and unfinished amends during the campaign, rather than discovering them only at the final doorway.
+- [x] Amends follow the approved actions, without an unexplained morality score or a requirement to complete every optional request.
+- [x] Finished and unfinished amends survive new lives and reload. The protected prototype residents do not define the full future range of harm.
 
-## Validation and completion
+## How to check it
 
-Delivered behavior is covered by [journey unit tests](../../../tests/unit/journey.test.ts)
-and [large campaign flows](../../../tests/e2e/poc.spec.ts), alongside the existing
-regional, equipment and save suites. [POC validation](../../campaign-poc.md#delivery-and-validation)
-records actual commands and results. Checked criteria apply to the current POC
-catalog and world; the deferred production content above is not claimed complete.
+[Journey unit tests](../../../tests/unit/journey.test.ts) and [campaign playthrough checks](../../../tests/e2e/poc.spec.ts) cover injuries, recovery work, and saved amends. [POC validation](../../campaign-poc.md#delivery-and-validation) records results alongside regional, equipment, and save checks. Broader harm content remains deferred. Follow the [shared completion checklist](../README.md#completion-contract).

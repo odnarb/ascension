@@ -1,25 +1,25 @@
-# T002: Recover later-build save contracts before adding support
+# T002: Find real old saves before adding support
 
 - **Epic:** [E01: Persistence and migration safety](../epics/e01-persistence-and-migration-safety.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [save-compatibility.md](../../save-compatibility.md#recovered-later-build-formats-and-discovery)
-- **Dependencies:** [T001](t001-extend-migration-fixtures-and-failure-coverage.md)
-- **Decision/evidence gates:** Evidence: authentic recovered v2/v3/v4 schema or representative saves. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — old save files or their original format code are missing
+- **Design notes:** [save-compatibility.md](../../save-compatibility.md#recovered-later-build-formats-and-discovery)
+- **Needs first:** [T001](t001-extend-migration-fixtures-and-failure-coverage.md)
+- **Waiting on:** Genuine recovered v2/v3/v4 saves or original code that defines those formats. See [open decisions](../../open-decisions.md).
 
-## Current boundary
+## What works today
 
-Current parser intentionally rejects unrecognized recovered equipment/storage/project layouts; matching key suffixes are not schema evidence.
+The game leaves saves it does not recognize untouched. Two builds can both label their saves “v2” but store different information, so the version label alone is not enough to load them safely.
 
-## Implementation scope
+## What to do
 
-Obtain and document input schemas, then implement ordered adapters only for verified recovered formats.
+Get a real save file or the original saving code from each older build. Use it to work out how to load the player's progress safely, then add support from oldest to newest. Do not fill missing information with guesses.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Distinguish local and recovered formats using validated structure, not key suffix alone.
-- [ ] Preserve equipment, projects, negative coordinates, NPC homes and loot using frozen input/output fixtures.
-- [ ] Retain source bytes and reject any still-unknown layout; never synthesize a supposed historical fixture from guesses.
+- [ ] Identify saves from this project and the recovered builds by what they contain, even when they use the same version label.
+- [ ] Saved equipment, construction projects, negative coordinates, NPC homes and loot survive conversion. Keep fixed before-and-after examples in the tests.
+- [ ] The original save file is retained exactly. Any format that is still unknown is rejected without changing it.
 
-## Validation and completion
+## How to check it
 
-Add or extend focused model tests for the stated acceptance cases and a browser check where a player-facing action changes. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Test each verified old format and its expected converted result, then reload it in the browser. Include unknown and damaged saves. Use the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md). These checks are planned; this support has not been delivered.

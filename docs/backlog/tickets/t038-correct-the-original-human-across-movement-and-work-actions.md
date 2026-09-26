@@ -1,25 +1,25 @@
-# T038: Correct the original human across movement and work actions
+# T038: Fix the original human's movement and work animations
 
 - **Epic:** [E09: Appearance and animation acceptance](../epics/e09-appearance-and-animation-acceptance.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [art-and-animation.md](../../art-and-animation.md#one-appearance-across-every-action)
-- **Dependencies:** [T037](t037-build-a-replayable-animation-acceptance-harness.md)
-- **Decision/evidence gates:** Evidence: approved work-action artwork. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — needs approved work-action artwork
+- **Design notes:** [art-and-animation.md](../../art-and-animation.md#one-appearance-across-every-action)
+- **Needs first:** [T037](t037-build-a-replayable-animation-acceptance-harness.md)
+- **Waiting on:** Approved work-action artwork. See [open decisions](../../open-decisions.md); do not substitute guessed source art.
 
-## Current boundary
+## What works today
 
-Current movement/combat use existing source sheets; recovered articulated-rig and work source are absent.
+Movement and combat use the existing source sheets. The recovered articulated rig and work-action sources are missing.
 
-## Implementation scope
+## What to do
 
-Complete the original male-human gait and work actions using combat recovery frames 3/7 as appearance references; preserve the working renderer where suitable.
+Finish the original male human's walking and work actions. Use combat recovery frames 3/7 as the appearance references, and keep the working renderer where it fits.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Walk/idle/jump/melee/cast/chop/mine/gather/build retain costume, body mass and proportions across available views.
-- [ ] Gait follows traveled distance, preserves phase/facing when stopped, alternates leading legs and freezes while paused.
-- [ ] Review complete limbs, contact/swing, tools and transitions in replayable clips; do not claim visual approval merely because tests pass.
+- [ ] Walking, idle, jumping, melee, casting, chopping, mining, gathering, and building keep the same costume, body mass, and proportions across available views.
+- [ ] Walking follows distance traveled, alternates the leading leg, keeps its phase and facing when stopped, and freezes while paused.
+- [ ] Replayable clips show complete limbs, planted and swinging feet, tools, and changes between actions. Passing tests alone does not mean the artwork is visually approved.
 
-## Validation and completion
+## How to check it
 
-Run the per-appearance replay and automated coverage appropriate to this ticket; retain explicit visual review evidence. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Replay every available action at game size and enlarged size, comparing it with the approved reference. Keep the clips and the visual decision alongside automated results. Follow the [shared completion checklist](../README.md#completion-contract), with save checks only if saved data changes. This work is not yet delivered.

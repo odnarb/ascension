@@ -346,22 +346,33 @@ function buildCatalog(records: DocumentRecord[]): TrackerCatalog {
         status,
         statusClass: classifyStatus(status),
         scope: plain(
-          section(record.content, 'Current boundary') ||
+          section(record.content, 'What to do') ||
+            section(record.content, 'Current boundary') ||
             section(record.content, 'Implementation scope'),
         ),
-        scopeHeading: section(record.content, 'Current boundary')
-          ? 'Original ticket boundary'
-          : 'Implementation scope',
+        scopeHeading: section(record.content, 'What to do')
+          ? 'What to do'
+          : section(record.content, 'Current boundary')
+            ? 'What works today'
+            : 'What to do',
+        currentState: plain(section(record.content, 'What works today')),
         dependencies: [
           ...new Set(
-            field(record.content, 'Dependencies').match(/T\d{3}/g) ?? [],
+            (
+              field(record.content, 'Needs first') ||
+              field(record.content, 'Dependencies')
+            ).match(/T\d{3}/g) ?? [],
           ),
         ],
-        gates: plain(field(record.content, 'Decision/evidence gates')),
+        gates: plain(
+          field(record.content, 'Waiting on') ||
+            field(record.content, 'Decision/evidence gates'),
+        ),
         acceptance: [
-          ...section(record.content, 'Acceptance criteria').matchAll(
-            /^- \[([ x])\] (.+)$/gm,
-          ),
+          ...(
+            section(record.content, 'Done when') ||
+            section(record.content, 'Acceptance criteria')
+          ).matchAll(/^- \[([ x])\] (.+)$/gm),
         ].map((match) => ({
           checked: match[1] === 'x',
           text: plain(match[2]),
@@ -545,9 +556,15 @@ function buildCatalog(records: DocumentRecord[]): TrackerCatalog {
       title: reviewTitle,
       sourceId: reviewSource,
       score:
-        Number(review.match(/Round 2:\s*([\d.]+)\/10 overall/)?.[1]) || null,
+        Number(review.match(/(?:Round|Candidate) \d+:\s*([\d.]+)\/10/)?.[1]) ||
+        null,
       mapScore:
-        Number(review.match(/map arrangement:\s*([\d.]+)\/10/)?.[1]) || null,
+        Number(
+          review.match(/map arrangement:\s*([\d.]+)\/10/)?.[1] ??
+            review.match(
+              /Candidate \d+:\s*([\d.]+)\/10 for the compact alpha map/,
+            )?.[1],
+        ) || null,
       date: reviewDate,
       scope: reviewScope,
       humanTesting: 'pending',

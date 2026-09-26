@@ -85,6 +85,66 @@ describe('tracker catalog — unit, local filesystem only', () => {
     expect(classifyStatus('Not complete')).toBe('unknown');
   });
 
+  it('reads a map-only candidate review without losing its displayed score', async () => {
+    await writeFile(
+      path.join(fixtureRoot, 'docs/reviews/u010-review-round-2.md'),
+      '# Compact-map review\n\n**Candidate 1: 9.1/10 for the compact alpha map; exact weighted score 9.14.**\n',
+    );
+    expect((await loadCatalog(fixtureRoot)).review).toMatchObject({
+      score: 9.1,
+      mapScore: 9.1,
+    });
+  });
+
+  it('reads plain-language ticket headings without losing blockers, prerequisites or completed checks', async () => {
+    const ticketPath = path.join(
+      fixtureRoot,
+      'docs/backlog/tickets/t012-trade.md',
+    );
+    await writeFile(
+      ticketPath,
+      `# T012: Choose how much to buy or sell
+
+- **Epic:** [E03: Trading](../epics/e03-trade.md)
+- **Status:** Blocked — waiting for a shop decision
+- **Needs first:** [T001](t001-migration.md)
+- **Waiting on:** Decide what happens when a shop runs out of stock.
+
+## What works today
+
+Buying one item at a time works.
+
+## What to do
+
+Let the player choose a quantity before paying.
+
+## Done when
+
+- [x] Keep the selected item focused.
+- [ ] Show the total price before purchase.
+
+## How to check it
+
+Try a purchase in the browser.
+`,
+    );
+    const ticket = (await loadCatalog(fixtureRoot)).tickets.find(
+      (entry) => entry.id === 'T012',
+    );
+    expect(ticket).toMatchObject({
+      statusClass: 'blocked',
+      scopeHeading: 'What to do',
+      scope: 'Let the player choose a quantity before paying.',
+      currentState: 'Buying one item at a time works.',
+      dependencies: ['T001'],
+      gates: 'Decide what happens when a shop runs out of stock.',
+      acceptance: [
+        { checked: true, text: 'Keep the selected item focused.' },
+        { checked: false, text: 'Show the total price before purchase.' },
+      ],
+    });
+  });
+
   it('reads curated options from Markdown and tracks each option’s original attribution', async () => {
     const catalogPath = path.join(
       fixtureRoot,

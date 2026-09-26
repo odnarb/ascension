@@ -1,31 +1,27 @@
-# T033: Implement finite rift graph and irreversible route states
+# T033: Keep the rift hunt finite
 
 - **Epic:** [E08: Finite pursuit and permanent victory](../epics/e08-finite-pursuit-and-permanent-victory.md)
-- **Status:** Complete — POC 2026-09-24
-- **Requirement source:** [story-and-progression.md](../../story-and-progression.md#veyrs-rifts)
-- **Dependencies:** [T020](t020-enforce-boss-role-and-succession-boundaries-in-the-campaign-model.md)
-- **Decision/evidence gates:** The bounded POC uses [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Remaining production content is identified below.
+- **Status:** Complete — playable prototype, 2026-09-24
+- **Design notes:** [story-and-progression.md](../../story-and-progression.md#veyrs-rifts)
+- **Needs first:** [T020](t020-enforce-boss-role-and-succession-boundaries-in-the-campaign-model.md)
+- **Waiting on:** Nothing for the prototype covered by [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Additional production content remains separate.
 
-## Current boundary
+## What works today
 
-Four refuges use a finite route sequence with open, dormant and permanently destroyed states. The second refuge requires severing an escape anchor and reopening the forward rift. Only the ascended can enter; completed wounds and history persist.
+Four refuges form a finite route. Each connection can be open, dormant, or permanently destroyed. In the second refuge, the player must sever an escape anchor and reopen the way forward. Only ascended characters can enter. Veyr's wounds and completed events stay saved.
 
-The original synthetic-only boundary is superseded by the integrated compact POC network in P004. No inhabitant actor or arbitrary destination control is exposed.
+P004 replaced the earlier test-only plan with a playable route through the prototype. There are no inhabitant actors or controls for choosing arbitrary destinations.
 
-## Implementation scope
+## What to do
 
-Implement the finite graph together with the compact encounters and persistence in T034/T004; retain the production-content boundary above.
+Connect the finite routes to the fights in T034 and the saves in T004. Keep the player moving toward a reachable ending, without inventing new refuges whenever Veyr retreats.
 
-## Acceptance criteria
+## Done when
 
-- [x] Distinguish open/dormant/destroyed routes; only ascended actors perceive/reopen dormant routes and destroyed routes never reopen.
-- [x] Retreat consumes existing refuges/connections with a discoverable forward path; arbitrary new destinations cannot extend the hunt indefinitely.
-- [x] Player progression and Veyr wounds remain continuous; inhabitants cannot escape their severed regions through rifts; no completed-history mutation.
+- [x] Open, dormant, and destroyed routes behave differently. Only ascended characters can see or reopen dormant routes; destroyed routes never reopen.
+- [x] Retreat uses up existing refuges and connections while leaving a discoverable way forward. Arbitrary new destinations cannot prolong the hunt indefinitely.
+- [x] Player progress and Veyr's wounds carry through the pursuit. Inhabitants cannot use rifts to escape severed regions, and completed history cannot be changed.
 
-## Validation and completion
+## How to check it
 
-Delivered behavior is covered by [journey unit tests](../../../tests/unit/journey.test.ts)
-and [large campaign flows](../../../tests/e2e/poc.spec.ts), alongside the existing
-regional, equipment and save suites. [POC validation](../../campaign-poc.md#delivery-and-validation)
-records actual commands and results. Checked criteria apply to the current POC
-catalog and world; the deferred production content above is not claimed complete.
+[Journey unit tests](../../../tests/unit/journey.test.ts) and [campaign playthrough checks](../../../tests/e2e/poc.spec.ts) cover route changes, saved wounds, and the finite ending. [POC validation](../../campaign-poc.md#delivery-and-validation) records results alongside regional, equipment, and save checks. Inhabitant gameplay is not claimed complete. Follow the [shared completion checklist](../README.md#completion-contract).

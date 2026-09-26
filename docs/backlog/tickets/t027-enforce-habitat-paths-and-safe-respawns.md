@@ -1,25 +1,25 @@
-# T027: Enforce habitat paths and safe respawns
+# T027: Keep wildlife and respawns in safe places
 
 - **Epic:** [E05: Wildlife and settlement actors](../epics/e05-wildlife-and-settlement-actors.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [world-and-regions.md](../../world-and-regions.md#wildlife-and-safe-areas)
-- **Dependencies:** [T026](t026-persist-independent-wildlife-territories-and-remains.md), [T015](t015-unify-height-picking-movement-and-collision.md)
-- **Decision/evidence gates:** W03: production corridor widths and distances. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — needs agreed habitat distances
+- **Design notes:** [world-and-regions.md](../../world-and-regions.md#wildlife-and-safe-areas)
+- **Needs first:** [T026](t026-persist-independent-wildlife-territories-and-remains.md), [T015](t015-unify-height-picking-movement-and-collision.md)
+- **Waiting on:** W03 must settle the production corridor widths and distances. See [open decisions](../../open-decisions.md); do not replace missing decisions with guessed values.
 
-## Current boundary
+## What works today
 
-Current boar uses a home leash and protected village/building checks, but respawn in src/scene.ts is driven by its timer.
+The boar already returns toward home and avoids protected village/building areas. Its respawn starts from a timer in src/scene.ts.
 
-## Implementation scope
+## What to do
 
-Implement connected habitats, protected corridors and spawn eligibility around the approved region.
+Keep animals within connected habitats and out of protected routes. A finished respawn timer must not be enough on its own to bring an animal back.
 
-## Acceptance criteria
+## Done when
 
-- [ ] No spawn or movement path enters villages, active farms, paddocks or protected approaches; live returning actors walk home.
-- [ ] Expired 35-second boar/120-second ordinary-wildlife timers still require valid reachable home, off-camera placement and distance from the player.
-- [ ] Use stable spawn groups and caps; sleep/reload cannot force an unsafe spawn. Do not assume the proposed 12-tile buffer is approved.
+- [ ] Animals cannot spawn or move into villages, active farms, paddocks, or protected approaches. Living animals walk home rather than teleporting.
+- [ ] After the 35-second boar or 120-second ordinary-wildlife timer, respawning still requires a reachable valid home, an off-camera position, and enough distance from the player.
+- [ ] Spawn groups and population limits stay consistent. Sleep or reload cannot force an unsafe spawn. The proposed 12-tile buffer is not yet approved.
 
-## Validation and completion
+## How to check it
 
-Add or extend focused model tests for the stated acceptance cases and a browser check where a player-facing action changes. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Test elapsed timers with blocked homes, nearby players, visible spawn points, sleep, and reload. Walk the habitat routes in the browser to check protected areas. Follow the [shared completion checklist](../README.md#completion-contract). These checks are still to be done.

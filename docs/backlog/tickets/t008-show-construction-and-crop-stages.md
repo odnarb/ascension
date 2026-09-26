@@ -1,34 +1,29 @@
-# T008: Show construction and crop stages
+# T008: Show buildings and crops taking shape
 
 - **Epic:** [E02: Calendar and active local work](../epics/e02-calendar-and-active-local-work.md)
-- **Status:** Staged — functional geometry delivered; authored stage artwork deferred
-- **Requirement source:** [world-interactions.md](../../world-interactions.md#active-construction-and-crops)
-- **Dependencies:** [T007](t007-persist-reserved-construction-sites-and-active-progress.md)
-- **Decision/evidence gates:** Evidence: suitable stage artwork must be recovered or created. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Staged — progress indicators work; final stage artwork is still needed
+- **Design notes:** [world-interactions.md](../../world-interactions.md#active-construction-and-crops)
+- **Needs first:** [T007](t007-persist-reserved-construction-sites-and-active-progress.md)
+- **Waiting on:** Suitable construction and crop stage artwork, recovered or newly created. See [open decisions](../../open-decisions.md).
 
-## Current boundary
+## What works today
 
-The alpha renderer shows foundation, timber frame, partial walls and roof/
-scaffolding using existing Phaser geometry, then the completed cottage atlas.
-Crop geometry shows soil, sprouts, green and ripe stages from saved deadlines.
-Recovered stage sheets remain unverified; these indicators do not close the
-authored artwork evidence gate.
+Simple Phaser shapes show a cottage's foundation, timber frame, partial walls and roof/scaffolding, followed by the finished cottage sprite. Fields show soil, sprouts, green crops and ripe grain from saved growth timers.
 
-## Implementation scope
+These indicators work, but the recovered stage artwork has not been verified and final artwork is still needed.
 
-Render project and crop progress using stages tied to saved work/deadlines.
+## What to do
 
-## Acceptance criteria
+Show construction and crop progress from saved work and growth timers. Replace the temporary shapes when suitable artwork is ready.
 
-- [x] Cottage shows functional foundation, frame, partial walls and roof/scaffolding before completion; final stage art remains deferred.
-- [x] Fields show bare soil, sprouts, green wheat and ripe grain; first and subsequent harvests use the documented 25 simulation seconds with existing earned crop perks.
-- [x] Stage rendering follows actual state after pause, sleep and reload; footprints, access and storage gating stay aligned.
+## Done when
 
-## Validation and completion
+- [x] Cottages show a foundation, frame, partial walls and roof/scaffolding before completion. Final artwork remains separate work.
+- [x] Fields show bare soil, sprouts, green wheat and ripe grain. First and later harvests use 25 action-timer seconds, with existing earned crop perks.
+- [x] Stages match the saved state after pause, sleep and reload. Building footprints, access and storage rules still match what is shown.
 
-Unit checks in [construction.test.ts](../../../tests/unit/construction.test.ts)
-verify every cottage and crop stage boundary, reload projection and sleep-driven
-crop readiness without construction work. Large construction/storage checks
-exercise live completion and access. See [alpha validation](../../alpha-readiness.md)
-for the final browser result. This verifies functional indicators; it does not
-approve or recover missing production stage artwork.
+## How to check it
+
+[Construction unit tests](../../../tests/unit/construction.test.ts) check every stage change, reload and crops becoming ready during sleep without construction advancing. Large construction/storage tests check live completion and access. See [alpha results](../../alpha-readiness.md).
+
+These checks verify the progress indicators, not final artwork. Use the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md) when that artwork is added.

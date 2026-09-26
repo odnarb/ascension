@@ -1,25 +1,25 @@
-# T029: Complete protected local residents and decorative horses
+# T029: Let villagers and stable horses wander safely
 
 - **Epic:** [E05: Wildlife and settlement actors](../epics/e05-wildlife-and-settlement-actors.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [world-interactions.md](../../world-interactions.md#residents-visitors-and-horses)
-- **Dependencies:** [T015](t015-unify-height-picking-movement-and-collision.md), [T017](t017-rebuild-the-connected-ember-glen-and-stonepass-slice.md)
-- **Decision/evidence gates:** Evidence: resident/horse animation assets. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — needs resident and horse artwork
+- **Design notes:** [world-interactions.md](../../world-interactions.md#residents-visitors-and-horses)
+- **Needs first:** [T015](t015-unify-height-picking-movement-and-collision.md), [T017](t017-rebuild-the-connected-ember-glen-and-stonepass-slice.md)
+- **Waiting on:** Approved resident and horse animation assets. See [open decisions](../../open-decisions.md); use verified source artwork.
 
-## Current boundary
+## What works today
 
-Existing resident/wildlife animation modules are present, but the expanded specialist/horse cast and its source sheets are not.
+Resident and wildlife animation code exists. The larger specialist cast, horse cast, and their source sheets are missing.
 
-## Implementation scope
+## What to do
 
-Implement local wandering and protection for the retained village cast and three decorative horse coats.
+Let the planned village residents wander near their work while keeping them protected. Add the three decorative horse coats to the stable.
 
-## Acceptance criteria
+## Done when
 
-- [ ] NPC movement uses the documented 0.55 tiles/second and roughly 1.3-tile workplace radius with pauses near players and collision checks.
-- [ ] NPCs survive player/world damage while attacks affect reputation; this does not claim to implement campaign restitution.
-- [ ] Bay/grey/chestnut horses remain protected, decorative stable residents. No riding/ownership/equipment is included; stationary actors retain facing.
+- [ ] Residents move at 0.55 tiles/second within roughly 1.3 tiles of their workplace, pause near players, and avoid collisions.
+- [ ] Player and world damage cannot kill residents, but attacking them affects reputation. This does not include the campaign's amends system.
+- [ ] Bay, grey, and chestnut horses stay protected and decorative. Riding, ownership, and horse equipment are excluded. Stopped residents and horses keep their facing.
 
-## Validation and completion
+## How to check it
 
-Add or extend focused model tests for the stated acceptance cases and a browser check where a player-facing action changes. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Check movement speed, workplace range, collisions, damage protection, reputation changes, and facing in tests and browser play. Follow the [shared completion checklist](../README.md#completion-contract). These checks are still to be done.

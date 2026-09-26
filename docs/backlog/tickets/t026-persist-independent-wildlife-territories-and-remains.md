@@ -1,25 +1,25 @@
-# T026: Persist independent wildlife territories and remains
+# T026: Save each boar and its unharvested remains
 
 - **Epic:** [E05: Wildlife and settlement actors](../epics/e05-wildlife-and-settlement-actors.md)
-- **Status:** Queued — dependencies
-- **Requirement source:** [world-interactions.md](../../world-interactions.md#hunting-and-remains)
-- **Dependencies:** [T001](t001-extend-migration-fixtures-and-failure-coverage.md)
-- **Decision/evidence gates:** None for this bounded scope.
+- **Status:** Queued — needs the save work first
+- **Design notes:** [world-interactions.md](../../world-interactions.md#hunting-and-remains)
+- **Needs first:** [T001](t001-extend-migration-fixtures-and-failure-coverage.md)
+- **Waiting on:** No additional decision is needed for this work.
 
-## Current boundary
+## What works today
 
-One monster record and one boar harvest flow exist in src/model.ts; current boar pursuit is already implemented.
+The model saves one monster and supports one boar harvest. Boar pursuit already works.
 
-## Implementation scope
+## What to do
 
-Generalize actor records to stable territory IDs while preserving the existing boar and its loot state; use test habitats until regional placement is ready.
+Give each territory a stable ID and its own saved animal state, without losing the existing boar or its loot. Use test habitats until the region's final animal locations are ready.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Each of three boar territories has independent HP, home, defeat deadline and pending harvest state.
-- [ ] All boars participate in combat, rest checks, health bars and minimap; old credited kills never gain a second material reward.
-- [ ] A kill and E harvest remain distinct; harvest gives 3 meat/2 hide once. Preserve existing XP/safety behavior until its balance is explicitly settled, and retain the documented 3-coin default for the expanded contract.
+- [ ] Each of the three boar territories saves its own HP, home, respawn deadline, and unharvested remains.
+- [ ] Every boar works with combat, rest checks, health bars, and the minimap. Previously rewarded kills cannot give materials again.
+- [ ] Killing and pressing E to harvest are separate actions. Harvesting gives 3 meat and 2 hide once. Keep the existing XP and safety rules until balance changes are agreed, and keep the documented 3-coin default for the expanded system.
 
-## Validation and completion
+## How to check it
 
-Add or extend focused model tests for the stated acceptance cases and a browser check where a player-facing action changes. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Test the three saved territories separately, including reload before and after harvesting. Check combat, rest, and harvesting in the browser. Use the [shared completion checklist](../README.md#completion-contract), especially save preservation. These checks are still to be done.

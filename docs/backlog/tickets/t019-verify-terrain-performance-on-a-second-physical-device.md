@@ -1,25 +1,25 @@
-# T019: Verify terrain performance on a second physical device
+# T019: Check performance on a second computer
 
 - **Epic:** [E04: Connected terrain and regional world](../epics/e04-connected-terrain-and-regional-world.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [known-issues.md](../../known-issues.md#performance-verification)
-- **Dependencies:** [T016](t016-blend-and-cache-deterministic-terrain-chunks.md)
-- **Decision/evidence gates:** Evidence: access to a second physical LAN device. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — a second physical LAN device is needed
+- **Design notes:** [known-issues.md](../../known-issues.md#performance-verification)
+- **Needs first:** [T016](t016-blend-and-cache-deterministic-terrain-chunks.md)
+- **Waiting on:** Access to a second physical device on the local network. See [open decisions](../../open-decisions.md).
 
-## Current boundary
+## What works today
 
-The documentation explicitly records a second-device verification gap, not a confirmed performance defect.
+Second-device performance has not been checked. That is a missing test, not a confirmed performance problem.
 
-## Implementation scope
+## What to do
 
-Measure actual play, movement, chunk churn and memory on a second LAN client; record device/browser and observed results.
+Play on a second LAN-connected computer and measure movement, terrain chunk loading/unloading and memory use. Record the device, browser and what actually happens.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Capture repeatable route and zoom/cache behavior on both local and second-device clients.
-- [ ] Distinguish measured results from unsupported performance targets; record bottlenecks as concrete follow-up defects.
-- [ ] Confirm localStorage remains per-origin/browser; do not imply account sync or a shared save server.
+- [ ] Run a repeatable route on the local and second-device clients, including zoom and terrain-cache behavior.
+- [ ] Separate measurements from suggested performance targets. Turn any observed bottlenecks into specific follow-up issues.
+- [ ] Confirm saves remain local to each browser and site address. There is no account sync or shared save server.
 
-## Validation and completion
+## How to check it
 
-Add or extend focused model tests for the stated acceptance cases and a browser check where a player-facing action changes. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Repeat the same route and actions on both physical clients, then compare the recorded results. Browser emulation on the first machine does not replace this check. Use the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md). No second-device result is claimed yet.

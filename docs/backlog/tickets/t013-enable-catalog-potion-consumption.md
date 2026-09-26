@@ -1,33 +1,29 @@
-# T013: Enable catalog potion consumption
+# T013: Let players drink healing and mana potions
 
 - **Epic:** [E03: Trading and consumables](../epics/e03-trading-and-consumables.md)
 - **Status:** Complete — 2026-09-24
-- **Requirement source:** [items-and-equipment.md](../../items-and-equipment.md#shop-roles-and-consumables)
-- **Dependencies:** None
-- **Decision/evidence gates:** The bounded POC uses [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Remaining production content is identified below.
+- **Design notes:** [items-and-equipment.md](../../items-and-equipment.md#shop-roles-and-consumables)
+- **Needs first:** None
+- **Waiting on:** Nothing for the first playable campaign in [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Specialist shops and alchemy are separate.
 
-## Current boundary
+## What works today
 
-Inventory healing/mana potions restore up to 35 HP/mana, reject full-stat or unavailable use, and consume one carried item. Toren temporarily supplies them for the documented 15/18 coin.
+A carried healing or mana potion restores up to 35 HP or mana and consumes one item. Drinking is refused if that stat is already full or the potion is unavailable. Toren temporarily sells them at the documented prices of 15/18 coin.
 
-The earlier regional-only priority is superseded by the complete POC. Specialist shop placement remains T014; alchemy is deferred.
+The complete POC includes potions as combat supplies, replacing the earlier regional-only priority. [T014](t014-populate-specialist-shops-and-approved-opening-access.md) owns specialist shop placement; alchemy is deferred.
 
-## Implementation scope
+## What to do
 
-The full POC now includes potion use as a combat resupply option.
+Make the existing healing and mana potions usable from inventory, with clear quantities and effects.
 
-Extend possession actions and inventory details for existing healing and mana potion identifiers.
+## Done when
 
-## Acceptance criteria
+- [x] One healing potion restores up to 35 HP; one mana potion restores up to 35 mana. Neither can exceed the player's maximum.
+- [x] Trying to drink at a full stat consumes nothing. Missing potions and potions held only in cottage storage cannot be used from the pack.
+- [x] Drinking updates the quantity and carried weight, and the result survives reload. Keep existing item values and food's 15-stamina effect.
 
-- [x] One healing potion restores up to 35 HP; one mana potion restores up to 35 mana, capped at the corresponding maximum.
-- [x] Full-stat use rejects without consuming; unavailable or stored-only potions cannot be consumed from the pack.
-- [x] Consumption updates quantity and carried weight and survives reload; retain catalog values and food's 15-stamina behavior.
+## How to check it
 
-## Validation and completion
+[Journey unit tests](../../../tests/unit/journey.test.ts), [large campaign flows](../../../tests/e2e/poc.spec.ts), and the regional, equipment and save tests cover this delivery. [POC results](../../campaign-poc.md#delivery-and-validation) list the commands and outcomes for the current world and item catalog.
 
-Delivered behavior is covered by [journey unit tests](../../../tests/unit/journey.test.ts)
-and [large campaign flows](../../../tests/e2e/poc.spec.ts), alongside the existing
-regional, equipment and save suites. [POC validation](../../campaign-poc.md#delivery-and-validation)
-records actual commands and results. Checked criteria apply to the current POC
-catalog and world; the deferred production content above is not claimed complete.
+Check full, partly depleted and empty inventories, including stored-only potions and reload. Follow the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md). Future production content is not included.

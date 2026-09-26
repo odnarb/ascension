@@ -1,32 +1,29 @@
-# T006: Implement safe one-day sleep with independent recovery
+# T006: Make a night's sleep safe and predictable
 
 - **Epic:** [E02: Calendar and active local work](../epics/e02-calendar-and-active-local-work.md)
-- **Status:** Staged — safe sleep delivered 2026-09-24
-- **Requirement source:** [time-and-calendar.md](../../time-and-calendar.md#sleep-and-deliberate-skips)
-- **Dependencies:** [T005](t005-separate-the-20-1-calendar-from-simulation-seconds.md)
-- **Decision/evidence gates:** None for this bounded scope.
+- **Status:** Staged — safe sleep delivered 2026-09-24; wider wildlife checks remain
+- **Design notes:** [time-and-calendar.md](../../time-and-calendar.md#sleep-and-deliberate-skips)
+- **Needs first:** [T005](t005-separate-the-20-1-calendar-from-simulation-seconds.md)
+- **Waiting on:** No new decision for the sleep rules below.
 
-## Current boundary
+## What works today
 
-Safe one-day sleep advances the separate calendar and simulation clocks,
-preserves time of day, restores vitals and rejects nearby threats. Version 11
-construction gains zero work during sleep while crop deadlines can expire.
-Expanded wildlife habitat/off-camera respawn rules remain their own future system.
+Safe sleep advances one day, keeps the same time of day, restores health, mana and stamina, and refuses rest near threats. Resource and crop timers advance. V11 construction receives no work during sleep.
 
-## Implementation scope
+The wider rules for wildlife habitats and reappearing off camera still need their own implementation.
 
-Implement the settled one-day sleep behavior through the clock APIs and threat checks.
+## What to do
 
-## Acceptance criteria
+Apply the agreed one-day sleep rules through both clocks and the threat checks. Finish the wildlife safety checks before closing this ticket.
 
-- [x] Sleep advances one calendar day and 4320 simulation seconds, preserves time of day and restores HP/mana/stamina to their maxima.
-- [x] Resource/crop recovery may expire, but active construction gains zero work (v11 alpha unit coverage).
-- [ ] Unsafe rest is rejected; expired wildlife timers cannot bypass off-camera, distance, habitat or protected-area checks.
+## Done when
 
-## Validation and completion
+- [x] Sleep advances one calendar day and 4320 action-timer seconds, keeps the time of day, and restores HP, mana and stamina to their maxima.
+- [x] Resources and crops may recover during sleep, but construction gains no work. V11 unit tests cover this.
+- [ ] Unsafe rest is rejected. An expired wildlife timer cannot make an animal reappear on camera, too close to the player, outside its habitat or inside a protected area.
 
-[Campaign](../../../tests/unit/campaign.test.ts) and
-[journey](../../../tests/unit/journey.test.ts) unit coverage verifies safe sleep,
-calendar boundaries, lifespan failure and persistence. Large tests verify the
-hearth, paused menus, death/retry and internal-only age. See
-[actual POC validation](../../campaign-poc.md#delivery-and-validation).
+## How to check it
+
+[Campaign](../../../tests/unit/campaign.test.ts) and [journey](../../../tests/unit/journey.test.ts) unit tests cover sleep, calendar changes, lifespan limits and persistence. Large tests cover the hearth, paused menus, death/retry and keeping age out of the UI. See [POC results](../../campaign-poc.md#delivery-and-validation).
+
+Add wildlife respawn cases when that system is ready. Follow the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md).

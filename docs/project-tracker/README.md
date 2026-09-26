@@ -1,7 +1,7 @@
 # Ascension project tracker
 
 The local **Chapter desk** tracker reads the project's Markdown documents. Browse
-nine category tiles, inspect ticket scope and dependencies, read source documents,
+nine category tiles, see what each ticket needs and what already works, read source documents,
 review critique follow-ups, and record decisions, priorities and notes.
 
 ## Run and use
@@ -12,8 +12,8 @@ The game continues on port 5173. Node and dependency prerequisites are in the
 `npm run tracker:build` verifies the bundle; static output alone does not include
 the Markdown write service.
 
-- **Overview:** select a category and ticket. Delivery, dependencies, gates and
-  acceptance criteria come from the owning ticket. Large categories have filters.
+- **Overview:** select a category and ticket. See what to do, what works today,
+  what needs to happen first and the checks for finishing. Large categories have filters.
 - **Decisions:** read the proposal and source, select an option, add an optional
   note, and press **Record decision**. Changing a radio choice alone saves nothing.
   **Request revision** records a reason for revisiting the proposal.
@@ -27,6 +27,18 @@ the Markdown write service.
   Unsaved drafts survive page navigation but not browser reloads.
 
 ## Source ownership
+
+**Ticket wording update — September 26, 2026:** at the user's request, all 62
+tickets now use shorter titles and plain explanations. The tracker shows the
+task first, followed by what works today, prerequisites and completion checks.
+Older ticket headings still load. Ticket IDs, statuses, dependencies, checkbox
+states, original links and saved user actions are preserved. The selected
+map review's score also now displays correctly with its newer heading format.
+
+Verification: 23 focused unit checks, four medium API checks and all eight
+tracker browser checks pass. The navigation case was rerun after the final
+wording and score correction. TypeScript, lint and the tracker build pass;
+desktop and mobile ticket captures were reviewed. No game mechanics changed.
 
 | Information                                           | Source of truth                                            |
 | ----------------------------------------------------- | ---------------------------------------------------------- |

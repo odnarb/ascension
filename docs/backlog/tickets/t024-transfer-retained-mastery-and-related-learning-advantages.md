@@ -1,37 +1,27 @@
-# T024: Transfer retained mastery and related learning advantages
+# T024: Pass skills on to the next character
 
 - **Epic:** [E06: Campaign encounters and lineage](../epics/e06-campaign-encounters-and-lineage.md)
-- **Status:** Staged — retained mastery delivered 2026-09-24
-- **Requirement source:** [progression-and-continuity.md](../../progression-and-continuity.md#accumulated-progress)
-- **Dependencies:** [T020](t020-enforce-boss-role-and-succession-boundaries-in-the-campaign-model.md)
-- **Decision/evidence gates:** The bounded POC uses [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Remaining production content is identified below.
+- **Status:** Staged — existing skills carry forward; delivered 2026-09-24
+- **Design notes:** [progression-and-continuity.md](../../progression-and-continuity.md#accumulated-progress)
+- **Needs first:** [T020](t020-enforce-boss-role-and-succession-boundaries-in-the-campaign-model.md)
+- **Waiting on:** The prototype follows [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Learning bonuses for replacement skills need those skills and their rules to be defined; they do not hold up the prototype.
 
-## Current boundary
+## What works today
 
-All six existing skills explicitly map to retained XP. Race and its existing advantages carry forward unchanged, with no bonus replay. No transformed skills currently exist.
+The next character keeps XP in all six existing skills, along with race and its existing advantages. Reloading does not grant those advantages again. There are no replacement skills yet.
 
-U007 also retains selected [mastery perks](../../mastery-and-builds.md) and
-per-hand learned spell assignments. Derived vital capacity follows the retained
-XP/perks; the existing descendant refill happens once. Temporary combat effects
-clear. The integration and save suites cover this extension without inventing
-transformed-skill bonuses.
+U007 also preserves selected [mastery perks](../../mastery-and-builds.md) and the learned spells assigned to each hand. Health, mana, and stamina capacity follow that XP and those perks; the descendant's refill happens once. Temporary combat effects end. Integration and save checks cover this behavior.
 
-Transformed-skill mappings and related-learning bonuses remain deferred until that content is defined; they are not gates on the POC.
+## What to do
 
-## Implementation scope
+Keep earned mastery when the same skill still applies. When a later age replaces a skill with a related one, define what carries over and the approved learning advantage. Do not invent a reset or bonus before that content exists.
 
-Implement the approved per-skill mappings and related-learning bonuses, keeping directly applicable mastery unchanged.
+## Done when
 
-## Acceptance criteria
+- [x] Every old skill has an explicit rule for what the next character keeps or learns instead; earned mastery never disappears silently.
+- [ ] Replacement skills receive their approved learning advantage, rather than an invented fixed reset or bonus.
+- [x] Repeating the transition or loading a save cannot apply a bonus twice. Race differences follow the agreed inheritance rule.
 
-- [x] Every old skill has an explicit retained/transformed mapping; no earned mastery silently disappears.
-- [ ] New equivalents receive the approved learning advantage, not an invented fixed reset or bonus.
-- [x] Repeated handoff/load cannot apply bonuses twice; race differences follow the resolved inheritance rule.
+## How to check it
 
-## Validation and completion
-
-Delivered behavior is covered by [journey unit tests](../../../tests/unit/journey.test.ts)
-and [large campaign flows](../../../tests/e2e/poc.spec.ts), alongside the existing
-regional, equipment and save suites. [POC validation](../../campaign-poc.md#delivery-and-validation)
-records actual commands and results. Checked criteria apply to the current POC
-catalog and world; the deferred production content above is not claimed complete.
+[Journey unit tests](../../../tests/unit/journey.test.ts) and [campaign playthrough checks](../../../tests/e2e/poc.spec.ts) verify retained XP and inheritance. [POC validation](../../campaign-poc.md#delivery-and-validation) records results alongside regional, equipment, and save checks. Replacement-skill bonuses remain deferred. Follow the [shared completion checklist](../README.md#completion-contract).

@@ -47,7 +47,8 @@ export interface TrackerTicket extends TrackerEntry {
   status: string;
   statusClass: TicketStatus;
   scope: string;
-  scopeHeading: 'Original ticket boundary' | 'Implementation scope';
+  scopeHeading: 'What to do' | 'What works today';
+  currentState: string;
   dependencies: string[];
   gates: string;
   acceptance: { checked: boolean; text: string }[];

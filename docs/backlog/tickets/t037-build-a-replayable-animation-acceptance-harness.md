@@ -1,25 +1,25 @@
-# T037: Build a replayable animation acceptance harness
+# T037: Add replayable animation reviews
 
 - **Epic:** [E09: Appearance and animation acceptance](../epics/e09-appearance-and-animation-acceptance.md)
 - **Status:** Ready
-- **Requirement source:** [art-and-animation.md](../../art-and-animation.md#required-animation-review)
-- **Dependencies:** None
-- **Decision/evidence gates:** None for this bounded scope.
+- **Design notes:** [art-and-animation.md](../../art-and-animation.md#required-animation-review)
+- **Needs first:** None
+- **Waiting on:** No additional decision is needed for this work.
 
-## Current boundary
+## What works today
 
-Walking/combat unit tests exist, but the documented test:animations command and full appearance audit are absent.
+Walking and combat unit tests exist. The documented `test:animations` command and full appearance review are still missing.
 
-## Implementation scope
+## What to do
 
-Add a deterministic review harness around current renderers, with absent appearance/action cases explicitly reported as missing.
+Build a repeatable way to capture and review the current animations. List missing appearances or actions clearly instead of treating them as passed.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Capture front/rear/mirrored cycles and action transitions through actual movement at game scale and enlarged scale; include references, origins and fixed scales.
-- [ ] Review alternating biped contacts, all quadruped legs, rabbit takeoff/landing, facing, complete anatomy and foot grounding.
-- [ ] Passing pixel/pose tests cannot auto-approve art; baseline changes require deliberate visual review. Missing assets never count as passing appearances.
+- [ ] Capture front, rear, and mirrored movement cycles and action changes during real gameplay movement, at game size and enlarged size. Include references, sprite origins, and fixed scales.
+- [ ] Check alternating foot contacts for people, all four legs for four-legged animals, rabbit takeoff and landing, facing, complete bodies, and feet meeting the ground.
+- [ ] Automated pixel or pose checks cannot approve the art. Changes to reference captures need deliberate visual review, and missing assets never count as passing appearances.
 
-## Validation and completion
+## How to check it
 
-Run the per-appearance replay and automated coverage appropriate to this ticket; retain explicit visual review evidence. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Run the replay and automated checks for each appearance, then keep the clips and the visual review result. Follow the [shared completion checklist](../README.md#completion-contract), including save checks if any saved data changes. This review tool and its checks are still to be completed.

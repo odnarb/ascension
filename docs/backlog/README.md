@@ -1,5 +1,17 @@
 # Implementation backlog
 
+## Reading a ticket
+
+Each ticket explains **what works today**, **what to do**, **what needs to happen
+first**, and **how to tell when it is done**. “How to check it” lists the relevant
+tests and links to past results. A completed ticket covers the work listed in
+that ticket; it does not mean the entire game feature is finished.
+
+The ticket wording was simplified on September 26, 2026 at the user's request.
+Ticket IDs, saved priorities, requirements and completion states stay the same.
+
+## Recent work
+
 **Alpha continuation · September 26, 2026:** [scope and decisions](../alpha-readiness.md)
 advance T001's supported local-save matrix and T007's reserved active field/
 cottage construction under v11. T006 now verifies sleep supplies no work;

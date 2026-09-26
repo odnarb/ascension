@@ -1,27 +1,25 @@
-# T015: Unify height, picking, movement and collision
+# T015: Make terrain height agree with movement
 
 - **Epic:** [E04: Connected terrain and regional world](../epics/e04-connected-terrain-and-regional-world.md)
-- **Status:** Queued — dependencies
-- **Requirement source:** [terrain-rendering.md](../../terrain-rendering.md#height-picking-and-traversability)
-- **Dependencies:** [T003](t003-version-world-layouts-and-preserve-occupied-parcels.md)
-- **Decision/evidence gates:** None for this bounded scope.
+- **Status:** Queued — follows world-layout work
+- **Design notes:** [terrain-rendering.md](../../terrain-rendering.md#height-picking-and-traversability)
+- **Needs first:** [T003](t003-version-world-layouts-and-preserve-occupied-parcels.md)
+- **Waiting on:** No new design decision for this terrain model.
 
-## Current boundary
+## What works today
 
-src/world.ts/scene.ts implement the expanded flat 45×40 2D isometric map with
-shared placement/collision rules. No shared height field, stairs or cliff
-traversal system is present; the height-related scope below remains uncompleted.
+The 45×40 map in `src/world.ts` and `src/scene.ts` is flat, 2D and isometric. Placement and collision share rules, but there is no shared terrain-height model, stair system or cliff traversal.
 
-## Implementation scope
+## What to do
 
-Implement the retained single-walkable-surface terrain model inside the existing Phaser runtime.
+Add the agreed terrain-height model inside the existing Phaser game. Each ground position has one walkable surface, and all systems must agree on its height.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Rendering, feet, shadows, pointer picking and collision use the same height data.
-- [ ] Navigation checks terrain edges and diagonal corners; stairs connect levels and cliffs block traversal; static-resource lookups use spatial buckets.
-- [ ] Preserve valid station/door/parcel access and existing footprint anchors. No overlapping walkable layers or engine rewrite is included.
+- [ ] Terrain drawing, feet, shadows, mouse selection and collision all use the same height data.
+- [ ] Movement checks terrain edges and diagonal corners. Stairs connect levels, cliffs block movement, and static resources are grouped by nearby area for efficient lookup.
+- [ ] Stations, doors and player parcels stay accessible, with existing object bases correctly anchored. This work adds neither overlapping walkable layers nor a replacement engine.
 
-## Validation and completion
+## How to check it
 
-Add or extend focused model tests for the stated acceptance cases and a browser check where a player-facing action changes. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Test stairs, blocked cliffs, diagonal corners and mouse selection against the same height data. Inspect feet, shadows and access to doors, stations and saved parcels in the browser. Follow the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md). This height system is not yet delivered.

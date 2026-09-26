@@ -28,3 +28,17 @@ Approved comp: `.impeccable/mocks/decision/chapter-desk.png`.
 ## Functional requirements
 
 Category and ticket drill-downs; source viewer; dated mechanics critique and evidence limits; proposal selection and explicit record action; per-item priorities/notes; persistent Markdown audit history; revision-conflict recovery retaining the draft; accessible keyboard and mobile controls. Decisions do not mark delivery complete or silently rewrite specifications.
+
+## Ticket language
+
+September 26 user request: use plain language rather than internal project jargon.
+Use the ticket's actual short title in both the list and detail view. Lead with
+“What to do,” then “What works today,” “What needs to happen first,” and “Done
+when.” Name linked prerequisites and show their status. Keep requirements and
+completed checks intact; planning controls change priority, not completion.
+Supporting history and detailed test records belong in the full ticket.
+
+The existing composition, type, palette and assets stay unchanged. Desktop and
+mobile captures confirmed readable copy; an independent teammate checked
+wording and requirement preservation. A separate fresh-context finish reviewer
+was unavailable at the agent limit, so this is a scoped copy review.

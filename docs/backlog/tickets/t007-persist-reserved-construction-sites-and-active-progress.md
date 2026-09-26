@@ -1,43 +1,31 @@
-# T007: Persist reserved construction sites and active progress
+# T007: Save and resume building work
 
 - **Epic:** [E02: Calendar and active local work](../epics/e02-calendar-and-active-local-work.md)
-- **Status:** Complete — bounded active construction alpha, September 26
-- **Requirement source:** [world-interactions.md](../../world-interactions.md#active-construction-and-crops)
-- **Dependencies:** [T001](t001-extend-migration-fixtures-and-failure-coverage.md)
-- **Decision/evidence gates:** None for this bounded scope.
+- **Status:** Complete — active construction alpha, September 26
+- **Design notes:** [world-interactions.md](../../world-interactions.md#active-construction-and-crops)
+- **Needs first:** [T001](t001-extend-migration-fixtures-and-failure-coverage.md)
+- **Waiting on:** Nothing for fields and cottages.
 
-## Current boundary
+## What works today
 
-Version 11 saves add optional elapsed construction work to reserved field/cottage
-sites. Existing completed structures migrate unchanged. Forge remains instant
-until a duration is designed. See [active local work](../../world-interactions.md#active-construction-and-crops).
+Fields and cottages save their unfinished work in v11. Completed buildings from older saves stay completed. Forges still finish instantly; a work duration has not been designed for them. See [construction rules](../../world-interactions.md#active-construction-and-crops).
 
-## Implementation scope
+## What to do
 
-Replace instant field/cottage completion with a project lifecycle; keep existing completed structures completed during migration.
+Replace instant field and cottage completion with work the player can pause and resume. Keep existing completed buildings and stored belongings intact.
 
-## Acceptance criteria
+## Done when
 
-- [x] Reserve the existing recipe materials once when a valid site is created; field requires 15 active seconds and cottage 90.
-- [x] Work requires the player within two tiles; interruption preserves progress and E resumes. Reload preserves progress without running unattended work.
-- [x] Cottage placement uses valid clear ground with no land purchase; unfinished cottages do not expose storage. Existing stored gear and resource counts survive unchanged.
+- [x] Choosing a valid site takes the existing recipe materials once. A field needs 15 active seconds of work; a cottage needs 90.
+- [x] Work requires the player to stay within two tiles. Interruptions retain progress, E resumes it, and reload never resumes work automatically.
+- [x] Cottages can be placed on valid clear ground without buying land. Unfinished cottages have no storage access; existing stored gear and resource quantities survive unchanged.
 
-## Validation and completion
+## How to check it
 
-Unit checks in [construction.test.ts](../../../tests/unit/construction.test.ts)
-cover exact work, single charges/rewards, sleep, storage gating, saved stages,
-invalid work frames, v10/current checkpoints and unfinished investment through
-an actual age-ending summary and handoff. Browser checks use ordinary E/menu/
-movement/reload actions and real work time. Final validation is recorded in
-[alpha readiness](../../alpha-readiness.md).
+[Construction unit tests](../../../tests/unit/construction.test.ts) check work time, one-time costs and rewards, sleep, storage access, saved stages, invalid work updates, v10/current checkpoints, and unfinished projects carried through an age-ending summary and descendant handoff. Browser checks use real E, menu, movement and reload actions and wait for actual construction time. [Alpha readiness](../../alpha-readiness.md) records the final results.
 
-On September 26, the eight focused construction unit checks passed. Five large
-checks across `construction.spec.ts` and `possessions.spec.ts` passed: a full
-90-second cottage and storage/reload flow, the 15-second field and 25-second
-first crop cycle, persisted stage rendering, food and village ownership.
-The field case exercises menu, reload, blur, jump and movement interruption
-with explicit E resumption. Stage screenshots use isolated saved fixtures and
-do not claim earned campaign progression or human evaluation. The first field
-attempt was interrupted by development hot reload; the second exposed a test
-frontage outside the completed harvest range. The final corrected field run
-passed without runtime balance changes. TypeScript and scoped ESLint passed.
+On September 26, all eight focused unit checks and five large checks across `construction.spec.ts` and `possessions.spec.ts` passed. They cover a 90-second cottage with storage/reload, a 15-second field with its first 25-second crop cycle, saved stage rendering, food and village ownership.
+
+The field test pauses for menus, reload, lost window focus, jumping and movement, then resumes with E. One earlier attempt was interrupted by a development reload; another stood too far away to harvest. The corrected test passed without changing balance. Stage screenshots use prepared saves, not earned campaign progress or human feedback. TypeScript and the relevant ESLint checks passed.
+
+See the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md).

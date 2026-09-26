@@ -10,14 +10,14 @@ Replace prototype milestone succession with boss-driven age progression and pres
 
 ## Implementation tickets
 
-| Ticket                                                                                                                                                          | Status                                         | Dependencies           | Decision/evidence gates                    |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------- | ------------------------------------------ |
-| [T020: Enforce boss role and succession boundaries in the campaign model](../tickets/t020-enforce-boss-role-and-succession-boundaries-in-the-campaign-model.md) | Complete — 2026-09-24                          | None                   | None                                       |
-| [T021: Author the first regional liberation encounter](../tickets/t021-author-the-first-regional-liberation-encounter.md)                                       | Complete — 2026-09-24                          | T020, initial T004     | None for this slice                        |
-| [T022: Author the first age-ending barrier and breakthrough](../tickets/t022-author-the-first-age-ending-barrier-and-breakthrough.md)                           | Complete — POC 2026-09-24                      | T020, T021             | POC choices; see ticket for deferred scope |
-| [T023: Deliver resumable age transition and descendant handoff](../tickets/t023-deliver-resumable-age-transition-and-descendant-handoff.md)                     | Complete — POC 2026-09-24                      | T004, T020, T024, T025 | POC choices; see ticket for deferred scope |
-| [T024: Transfer retained mastery and related learning advantages](../tickets/t024-transfer-retained-mastery-and-related-learning-advantages.md)                 | Staged — retained mastery delivered 2026-09-24 | T020                   | POC choices; see ticket for deferred scope |
-| [T025: Resolve one-time preservation spending and condition](../tickets/t025-resolve-one-time-preservation-spending-and-condition.md)                           | Complete — POC 2026-09-24                      | T020                   | POC choices; see ticket for deferred scope |
+| Ticket                                                                                                                                  | Status                                         | Needs first            | Waiting on                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------- | ------------------------------------------ |
+| [T020: Give each boss the right campaign outcome](../tickets/t020-enforce-boss-role-and-succession-boundaries-in-the-campaign-model.md) | Complete — 2026-09-24                          | None                   | None                                       |
+| [T021: Free the woodland from Veyr's boar](../tickets/t021-author-the-first-regional-liberation-encounter.md)                           | Complete — 2026-09-24                          | T020, initial T004     | None for this slice                        |
+| [T022: Defeat the guardian and unlock the next age](../tickets/t022-author-the-first-age-ending-barrier-and-breakthrough.md)            | Complete — POC 2026-09-24                      | T020, T021             | POC choices; see ticket for deferred scope |
+| [T023: Continue as the next descendant](../tickets/t023-deliver-resumable-age-transition-and-descendant-handoff.md)                     | Complete — POC 2026-09-24                      | T004, T020, T024, T025 | POC choices; see ticket for deferred scope |
+| [T024: Pass skills on to the next character](../tickets/t024-transfer-retained-mastery-and-related-learning-advantages.md)              | Staged — retained mastery delivered 2026-09-24 | T020                   | POC choices; see ticket for deferred scope |
+| [T025: Pay upkeep once between lives](../tickets/t025-resolve-one-time-preservation-spending-and-condition.md)                          | Complete — POC 2026-09-24                      | T020                   | POC choices; see ticket for deferred scope |
 
 ## Epic acceptance
 

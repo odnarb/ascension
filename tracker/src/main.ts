@@ -39,14 +39,6 @@ const categoryNames: Record<string, string> = {
   E08: 'Pursuit & restoration',
   E09: 'Appearance & animation',
 };
-const compactTitles: Record<string, string> = {
-  T020: 'Boss role & succession',
-  T021: 'Regional liberation encounter',
-  T022: 'Age-ending barrier & breakthrough',
-  T023: 'Descendant handoff',
-  T024: 'Retained mastery',
-  T025: 'Preservation spending',
-};
 const paths: Record<string, string> = {
   E01: '<rect x="4" y="3" width="24" height="27" rx="2"/><path d="M10 3v9h13V3M10 30V19h14v11M18 6v3"/>',
   E02: '<path d="m2 15 14-13 14 13M6 12v18h20V12M12 30V19h8v11"/>',
@@ -112,7 +104,7 @@ function categoryView(id: string): string {
             .join('')}</select></label></div>`
         : ''
     }
-    <div class="ticket-list">${shown.map((t) => `<a class="ticket-row" href="#ticket/${t.id}" title="${esc(t.title)}"><span class="ticket-id">${t.id}</span><span class="ticket-title">${esc(compactTitles[t.id] ?? t.title)}${t.state.priority !== 'normal' ? `<small class="priority-inline">${t.state.priority === 'next' ? 'Prioritized next' : 'Deferred in planner'}</small>` : ''}</span><span class="badge ${t.statusClass}">${icon(t.statusClass === 'complete' ? 'check' : 'pause')}${statusLabel(t.statusClass)}</span>${icon('arrow', 'disclosure')}</a>`).join('') || '<p class="empty-state">No tickets match. Clear the search or choose another status.</p>'}</div>
+    <div class="ticket-list">${shown.map((t) => `<a class="ticket-row" href="#ticket/${t.id}" title="${esc(t.title)}"><span class="ticket-id">${t.id}</span><span class="ticket-title">${esc(t.title)}${t.state.priority !== 'normal' ? `<small class="priority-inline">${t.state.priority === 'next' ? 'Prioritized next' : 'Deferred in planner'}</small>` : ''}</span><span class="badge ${t.statusClass}">${icon(t.statusClass === 'complete' ? 'check' : 'pause')}${statusLabel(t.statusClass)}</span>${icon('arrow', 'disclosure')}</a>`).join('') || '<p class="empty-state">No tickets match. Clear the search or choose another status.</p>'}</div>
     ${followup ? `<div class="followup-callout"><p>${esc(followup.title)}</p><a class="button primary" href="#followup/${esc(followup.id)}">View follow-up ${icon('arrow')}</a></div>` : ''}`;
 }
 function missingView(): string {
@@ -134,12 +126,38 @@ function draft(id: string): { value: string; note: string } {
 }
 function priorityControls(entry: TrackerEntry): string {
   const d = draft(entry.id);
-  return `<section class="planning-controls"><h2>Plan this work</h2><p class="muted">Planning priority: <strong>${entry.state.priority === 'next' ? 'Next' : entry.state.priority === 'deferred' ? 'Deferred' : 'Unscheduled'}</strong>. Delivery status stays in the source document.</p><div class="button-row"><button data-action="prioritize" data-target="${entry.id}" ${saving || conflict || entry.state.priority === 'next' ? 'disabled' : ''}>Prioritize next</button><button data-action="defer" data-target="${entry.id}" ${saving || conflict || entry.state.priority === 'deferred' ? 'disabled' : ''}>Defer</button></div><form data-note-form="${entry.id}"><label for="note-${entry.id}">Note</label><textarea id="note-${entry.id}" name="note" rows="3" maxlength="4000" data-draft="${entry.id}">${esc(d.note)}</textarea><p class="field-help">Saved with your name as User, a UTC timestamp, and this item’s source reference.</p><button type="submit" ${saving || conflict ? 'disabled' : ''}>${saving ? 'Saving…' : 'Save note'}</button></form>${entry.state.latestNote ? `<div class="last-note"><h3>Latest note</h3><p>${esc(entry.state.latestNote)}</p></div>` : ''}</section>`;
+  return `<section class="planning-controls"><h2>Plan this work</h2><p class="muted">Planning priority: <strong>${entry.state.priority === 'next' ? 'Next' : entry.state.priority === 'deferred' ? 'Deferred' : 'Unscheduled'}</strong>. Changing priority does not mark the work complete.</p><div class="button-row"><button data-action="prioritize" data-target="${entry.id}" ${saving || conflict || entry.state.priority === 'next' ? 'disabled' : ''}>Prioritize next</button><button data-action="defer" data-target="${entry.id}" ${saving || conflict || entry.state.priority === 'deferred' ? 'disabled' : ''}>Defer</button></div><form data-note-form="${entry.id}"><label for="note-${entry.id}">Note</label><textarea id="note-${entry.id}" name="note" rows="3" maxlength="4000" data-draft="${entry.id}">${esc(d.note)}</textarea><p class="field-help">Your note is saved with this ticket and dated in the project history.</p><button type="submit" ${saving || conflict ? 'disabled' : ''}>${saving ? 'Saving…' : 'Save note'}</button></form>${entry.state.latestNote ? `<div class="last-note"><h3>Latest note</h3><p>${esc(entry.state.latestNote)}</p></div>` : ''}</section>`;
 }
 function ticketView(id: string): string {
   const ticket = catalog.tickets.find((t) => t.id === id);
   if (!ticket) return missingView();
-  return `${detailHeading(`${ticket.id}: ${ticket.title}`, ticket.sourceId, `#category/${ticket.categoryId}`)}<p class="delivery-status"><span class="badge ${ticket.statusClass}">${statusLabel(ticket.statusClass)}</span> ${esc(ticket.status)}</p><p class="scope-note">“Complete” describes the ticket’s bounded scope. Planning actions below do not change delivery.</p><section class="prose"><h2>${esc(ticket.scopeHeading)}</h2><p>${esc(ticket.scope || 'Read the source for the current implementation scope.')}</p><h2>Dependencies & gates</h2><p>${ticket.dependencies.length ? ticket.dependencies.map((d) => `<a href="#ticket/${d}">${d}</a>`).join(', ') : 'No ticket dependencies listed.'}</p><p>${esc(ticket.gates || 'No decision gates listed.')}</p><h2>Acceptance criteria from source</h2><p class="muted">These historical checkboxes are reference text, not a separate completion score.</p><ul class="acceptance-list">${ticket.acceptance.map((a) => `<li><span>${a.checked ? 'Checked' : 'Unchecked'}</span>${esc(a.text)}</li>`).join('') || '<li>No acceptance list found. Read the source.</li>'}</ul></section>${priorityControls(ticket)}`;
+  const statusDetail =
+    ticket.statusClass === 'unknown'
+      ? ticket.status
+      : ticket.status.replace(
+          /^(complete|staged|partial|ready|queued|blocked)\b/i,
+          '',
+        );
+  return `${detailHeading(`${ticket.id}: ${ticket.title}`, ticket.sourceId, `#category/${ticket.categoryId}`)}
+    <p class="delivery-status"><span class="badge ${ticket.statusClass}">${statusLabel(ticket.statusClass)}</span>${esc(statusDetail)}</p>
+    ${ticket.statusClass === 'complete' ? '<p class="scope-note">The work listed here is complete. Any remaining work is described below or in linked tickets.</p>' : ''}
+    <section class="prose"><h2>${esc(ticket.scopeHeading)}</h2><p>${esc(ticket.scope || 'Read the full ticket for details.')}</p>
+    ${ticket.currentState ? `<h2>What works today</h2><p>${esc(ticket.currentState)}</p>` : ''}
+    <h2>What needs to happen first</h2>
+    ${
+      ticket.dependencies.length
+        ? `<p>Related work: ${ticket.dependencies
+            .map((d) => {
+              const dependency = catalog.tickets.find(
+                (entry) => entry.id === d,
+              );
+              return `<a href="#ticket/${d}">${d}${dependency ? ': ' + esc(dependency.title) : ''}</a>${dependency ? ' (' + statusLabel(dependency.statusClass).toLowerCase() + ')' : ''}`;
+            })
+            .join('; ')}.</p>`
+        : ''
+    }
+    <p>${esc(ticket.gates || 'Nothing else is needed before starting.')}</p>
+    <h2>Done when</h2><ul class="acceptance-list">${ticket.acceptance.map((a) => `<li><span>${a.checked ? 'Done' : 'To do'}</span>${esc(a.text)}</li>`).join('') || '<li>Read the full ticket for its completion checks.</li>'}</ul></section>${priorityControls(ticket)}`;
 }
 function decisionsView(): string {
   return `<h1 tabindex="-1">Decisions</h1><p class="lead">Review a proposal, choose an option, then record your decision.</p><p class="scope-note">Choices are saved to <code>docs/project-tracker/actions.md</code>. Approved choices still need an update to the owning specification and implementation.</p>${
@@ -289,7 +307,7 @@ function render(): void {
       '',
     )}</nav><div class="poc-status"><span>Mechanical POC delivered</span><small>Human playtest pending</small></div><a class="review-score" href="#review"><small>${esc(catalog.review.title)} · <time datetime="${esc(catalog.review.date)}">${esc(reviewDate())}</time></small><strong>${catalog.review.score ?? '—'} / 10</strong></a></header>
     <div class="workspace"><details class="category-index" ${mobileAreasOpen ? 'open' : ''}><summary>Project areas</summary><nav class="category-grid" aria-label="Project areas">${catalog.categories.map((c) => `<button class="category-tile ${c.id === selectedCategory ? 'selected' : ''}" data-category="${c.id}" aria-label="${esc(categoryNames[c.id] ?? c.title)}" aria-pressed="${c.id === selectedCategory}">${icon(c.id)}<span><span class="category-title">${esc(categoryNames[c.id] ?? c.title)}</span><small>${c.ticketIds.length} tickets</small></span></button>`).join('')}</nav></details><main id="content" class="reading-pane ${r.type === 'category' ? '' : 'detail'}" tabindex="-1"><div id="save-notice" role="status" aria-live="polite" ${notice ? 'class="save-notice" tabindex="-1"' : ''}>${esc(notice)}</div>${actionError ? `<div id="action-error" class="action-error" role="alert" tabindex="-1"><p>${esc(actionError)}</p>${conflict ? '<button data-reload>Reload and review</button>' : ''}</div>` : ''}${content}</main></div>
-    <footer><p>${catalog.tickets.length} tickets across ${catalog.categories.length} areas. <a href="#source/${backlog?.id ?? ''}">Delivery states describe bounded scope.</a></p><button class="refresh-button" data-reload>Refresh documents</button></footer>`;
+    <footer><p>${catalog.tickets.length} tickets across ${catalog.categories.length} areas. <a href="#source/${backlog?.id ?? ''}">What the ticket statuses mean.</a></p><button class="refresh-button" data-reload>Refresh documents</button></footer>`;
   app.querySelector('.category-index')?.addEventListener('toggle', (e) => {
     mobileAreasOpen = (e.currentTarget as HTMLDetailsElement).open;
   });

@@ -1,34 +1,32 @@
-# T004: Define and migrate campaign state from prototype progress
+# T004: Carry old progress into the campaign
 
 - **Epic:** [E01: Persistence and migration safety](../epics/e01-persistence-and-migration-safety.md)
-- **Status:** Complete — POC 2026-09-24
-- **Requirement source:** [save-compatibility.md](../../save-compatibility.md#campaign-integration-requirements)
-- **Dependencies:** The regional subset of [T001](t001-extend-migration-fixtures-and-failure-coverage.md) is covered by this delivery; its broader fixture work remains open.
-- **Decision/evidence gates:** The bounded POC uses [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Remaining production content is identified below.
+- **Status:** Complete — POC, 2026-09-24
+- **Design notes:** [save-compatibility.md](../../save-compatibility.md#campaign-integration-requirements)
+- **Needs first:** The regional checks in [T001](t001-extend-migration-fixtures-and-failure-coverage.md); that ticket owns the wider set of save examples.
+- **Waiting on:** Nothing for the first playable campaign described in [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Later production content is separate.
 
-## Current boundary
+## What works today
 
-Local v8 preserves recognized older campaign/state fields and adds the journey, frozen transition plan, life record, obligations, AI, ascension, routes and restoration. Exact originals and supported v7 checkpoints are backed up. Unknown recovered formats remain unsupported and preserved.
+The local v8 update preserves recognized older progress and adds the journey, saved transition plan, life records, obligations, AI breakthrough, ascension, pursuit routes and restoration. Original saves and supported v7 checkpoints are backed up exactly. Unknown recovered formats are preserved but not converted.
 
-Regional-only v7 staging is superseded by v8. The broader frozen-fixture inventory in T001 remains separate.
+V8 replaces the earlier regional-only v7 work. It includes the chosen descendant, a life summary that can be resumed after reload, actual upkeep payments, responsibility and pursuit progress.
 
-## Implementation scope
+## What to do
 
-Stage migration with the campaign feature it supports. First add approved age identity, regional liberation and once-only reward records while preserving all prototype progress. Retain old stone/bronze markers as legacy history rather than claiming a historical age transition. Save the original source before conversion and test repeated loads. Integrate this bounded stage with T020/T021; do not wait for a complete final-boss schema.
+Add campaign save fields alongside the feature that needs them. Preserve prototype achievements and keep old stone/bronze markers as history; they must not be treated as completed campaign ages.
 
-The v8 stage now includes the descendant, resumable summary and actual upkeep payment, plus responsibility and pursuit state.
+Back up the original before conversion and check repeated loads. The first delivery connects the regional progress in T020/T021 without waiting for every later campaign feature.
 
-## Acceptance criteria
+## Done when
 
-- [x] Preserve existing mastery, wealth, equipment, storage, family history, reputation and buildings; do not equate bronze with an invented campaign age.
-- [x] Persist regional liberation/reward completion without replay and retain original prototype accomplishments.
-- [x] Later stage: persist selected descendant, transition phase and actual upkeep spend without replay.
-- [x] Preserve unmapped legacy accomplishments explicitly. Block a conversion that would discard or silently reinterpret them; unresolved future mechanics do not prevent safe additive regional state.
+- [x] Mastery, wealth, equipment, storage, family history, reputation and buildings survive. Bronze is not relabeled as a campaign age.
+- [x] Regional liberation and its rewards stay completed without replay, while prototype accomplishments remain recorded.
+- [x] The chosen descendant, transition stage and actual upkeep payment survive without being applied twice.
+- [x] Old accomplishments without a new equivalent remain recorded. Conversion stops if it would discard or reinterpret them; undecided future mechanics do not block safe regional additions.
 
-## Validation and completion
+## How to check it
 
-Delivered behavior is covered by [journey unit tests](../../../tests/unit/journey.test.ts)
-and [large campaign flows](../../../tests/e2e/poc.spec.ts), alongside the existing
-regional, equipment and save suites. [POC validation](../../campaign-poc.md#delivery-and-validation)
-records actual commands and results. Checked criteria apply to the current POC
-catalog and world; the deferred production content above is not claimed complete.
+[Journey unit tests](../../../tests/unit/journey.test.ts), [large campaign flows](../../../tests/e2e/poc.spec.ts), and the regional, equipment and save tests cover this delivery. [POC test results](../../campaign-poc.md#delivery-and-validation) list the commands and outcomes for the current world and item catalog.
+
+Use the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md) for later changes. These completed checks do not claim that future production content is finished.

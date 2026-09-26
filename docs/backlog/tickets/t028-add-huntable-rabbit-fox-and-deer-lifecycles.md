@@ -1,25 +1,25 @@
-# T028: Add huntable rabbit, fox and deer lifecycles
+# T028: Make rabbits, foxes, and deer huntable
 
 - **Epic:** [E05: Wildlife and settlement actors](../epics/e05-wildlife-and-settlement-actors.md)
-- **Status:** Queued — dependencies
-- **Requirement source:** [world-interactions.md](../../world-interactions.md#hunting-and-remains)
-- **Dependencies:** [T026](t026-persist-independent-wildlife-territories-and-remains.md), [T027](t027-enforce-habitat-paths-and-safe-respawns.md)
-- **Decision/evidence gates:** None for this bounded scope.
+- **Status:** Queued — needs saved wildlife and safe respawns
+- **Design notes:** [world-interactions.md](../../world-interactions.md#hunting-and-remains)
+- **Needs first:** [T026](t026-persist-independent-wildlife-territories-and-remains.md), [T027](t027-enforce-habitat-paths-and-safe-respawns.md)
+- **Waiting on:** No additional decision is needed for this work.
 
-## Current boundary
+## What works today
 
-The current game has ambient wildlife images/behavior; these species lack the complete documented saved hunting lifecycle.
+Rabbits, foxes, and deer have ambient images and behavior. They do not yet have the full saved hunting behavior described here.
 
-## Implementation scope
+## What to do
 
-Add fleeing, HP/level feedback, death, remains harvesting and safe respawn for the documented species.
+Let these animals flee, take damage, show HP and level, die, leave harvestable remains, and return safely after the cooldown.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Rabbit harvest yields 1 meat/1 hide, fox 2/2 and deer 3/2; no unsupported pelt conversions.
-- [ ] Each actor's movement stays in connected habitat; depleted populations respect cooldowns/caps.
-- [ ] Save before/after kill and harvest cannot duplicate rewards or lose pending remains; all-species combat and rest integration is exercised.
+- [ ] A rabbit gives 1 meat/1 hide, a fox 2/2, and a deer 3/2. Do not add unapproved pelt conversions.
+- [ ] Each animal stays within connected habitat. Respawn delays and population limits still apply after hunting.
+- [ ] Saving before or after a kill or harvest cannot duplicate rewards or lose unharvested remains. Each species works with combat and rest checks.
 
-## Validation and completion
+## How to check it
 
-Add or extend focused model tests for the stated acceptance cases and a browser check where a player-facing action changes. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Test each species' rewards, saved remains, and respawn limits. In the browser, hunt and harvest each animal and check whether nearby danger prevents rest. Follow the [shared completion checklist](../README.md#completion-contract). These checks are still to be done.

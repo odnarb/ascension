@@ -168,7 +168,12 @@ test('all nine areas drill into source-owned tickets without confusing review an
   await page.getByRole('link', { name: 'Read source', exact: true }).click();
   await expect(page).toHaveURL(/#source\//);
   await expect(
-    page.getByText(/T012: Build quantity trade dialogs/).first(),
+    page
+      .getByRole('heading', {
+        name: `T012: ${tradeTicket!.title}`,
+        exact: true,
+      })
+      .first(),
   ).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/#ticket\/T012$/);
@@ -176,6 +181,29 @@ test('all nine areas drill into source-owned tickets without confusing review an
   await expect(
     page.getByText(/human.*(?:pending|not played)/i).first(),
   ).toBeVisible();
+  await page.goto('/#ticket/T002');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect(
+      page.getByRole('heading', { name: 'What to do', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'What works today', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Done when', exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('.acceptance-list li')).toHaveCount(3);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/ticket-copy-${width}.png`,
+      fullPage: true,
+    });
+  }
 });
 
 test('decision persists to Markdown with attribution and text-safe notes while delivery stays blocked', async ({

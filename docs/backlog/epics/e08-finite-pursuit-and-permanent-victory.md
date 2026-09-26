@@ -8,12 +8,12 @@ Deliver persistent rift pursuit, non-rewinding restoration and optional reunion.
 
 ## Implementation tickets
 
-| Ticket                                                                                                                                          | Status                                              | Dependencies     | Decision/evidence gates                    |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------------- | ------------------------------------------ |
-| [T033: Implement finite rift graph and irreversible route states](../tickets/t033-implement-finite-rift-graph-and-irreversible-route-states.md) | Complete — POC 2026-09-24                           | T020             | POC choices; see ticket for deferred scope |
-| [T034: Author first realm entry and finite pursuit encounters](../tickets/t034-author-first-realm-entry-and-finite-pursuit-encounters.md)       | Complete — POC 2026-09-24                           | T033, T032, T004 | POC choices; see ticket for deferred scope |
-| [T035: Restore Veyr's destruction without rewinding the campaign](../tickets/t035-restore-veyr-s-destruction-without-rewinding-the-campaign.md) | Staged — restoration mechanics delivered 2026-09-24 | T034             | POC choices; see ticket for deferred scope |
-| [T036: Deliver optional ascended-city reunion and home access](../tickets/t036-deliver-optional-ascended-city-reunion-and-home-access.md)       | Staged — optional invitation delivered 2026-09-24   | T035             | POC choices; see ticket for deferred scope |
+| Ticket                                                                                                                             | Status                                              | Needs first      | Waiting on                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------------- | ------------------------------------------ |
+| [T033: Keep the rift hunt finite](../tickets/t033-implement-finite-rift-graph-and-irreversible-route-states.md)                    | Complete — POC 2026-09-24                           | T020             | POC choices; see ticket for deferred scope |
+| [T034: Pursue Veyr through the four refuges](../tickets/t034-author-first-realm-entry-and-finite-pursuit-encounters.md)            | Complete — POC 2026-09-24                           | T033, T032, T004 | POC choices; see ticket for deferred scope |
+| [T035: Restore what Veyr destroyed](../tickets/t035-restore-veyr-s-destruction-without-rewinding-the-campaign.md)                  | Staged — restoration mechanics delivered 2026-09-24 | T034             | POC choices; see ticket for deferred scope |
+| [T036: Offer the city reunion without taking away home](../tickets/t036-deliver-optional-ascended-city-reunion-and-home-access.md) | Staged — optional invitation delivered 2026-09-24   | T035             | POC choices; see ticket for deferred scope |
 
 ## Epic acceptance
 

@@ -1,34 +1,27 @@
-# T017: Rebuild the connected Ember Glen and Stonepass slice
+# T017: Connect Ember Glen to Stonepass
 
 - **Epic:** [E04: Connected terrain and regional world](../epics/e04-connected-terrain-and-regional-world.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [world-and-regions.md](../../world-and-regions.md#ember-glen)
-- **Dependencies:** [T015](t015-unify-height-picking-movement-and-collision.md), [T016](t016-blend-and-cache-deterministic-terrain-chunks.md)
-- **Decision/evidence gates:** Evidence: missing village/gate artwork must be available. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — Stonepass terrain and missing village/gate artwork are still needed
+- **Design notes:** [world-and-regions.md](../../world-and-regions.md#ember-glen)
+- **Needs first:** [T015](t015-unify-height-picking-movement-and-collision.md), [T016](t016-blend-and-cache-deterministic-terrain-chunks.md)
+- **Waiting on:** The missing village and gate artwork. See [open decisions](../../open-decisions.md).
 
-## Current boundary
+## What works today
 
-The [September 24 continuation](../../map-layout.md) expands the live village and
-resource/campaign routes to 45×40 tiles using existing assets. It advances the
-street-plan and access portion of this ticket. The recovered larger human region,
-Stonepass canyon, stairs and gate remain unimplemented; this bounded map change
-does not close their asset/terrain gates or the whole ticket.
+The [September 24 map update](../../map-layout.md) expands the playable village and its resource/campaign routes to 45×40 tiles using existing assets. It improves streets and access, but does not build the larger recovered human region, Stonepass canyon, stairs or gate.
 
-[U013](../../map-wayfinding.md) further improves this bounded village with
-continuous lane/track hierarchy, clear working ground, junction signs and a named
-map. Its guidance does not change road collision, property locations or the
-unimplemented Stonepass acceptance below.
+[U013](../../map-wayfinding.md) improves the same village with distinct lanes and tracks, open working areas, junction signs and a named map. It leaves road collision and property locations unchanged. The Stonepass work below is still unfinished.
 
-## Implementation scope
+## What to do
 
-Reconstruct the retained region/canyon scope before any speculative 10× expansion; keep current iron access and cottage ownership decisions.
+Build the documented region and canyon before considering a speculative 10× expansion. Keep the current rules for iron access and cottage ownership.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Validate routes, bridges, gates, doors and craft workspaces; place noisy craft stations away from residential/well space and resources away from inhabited yards.
-- [ ] Stonepass has two stair sections, a landing, a 96-pixel upper route, closed gate and two protected guards; the gate interior is not playable.
-- [ ] Preserve existing player parcels via T003 and validate starter timber/stone/iron access; do not add land purchases, tin/copper supply or unapproved settlement rollout.
+- [ ] Routes, bridges, gates, doors and crafting areas are usable. Noisy craft stations sit away from homes and wells, and gathering resources stay out of inhabited yards.
+- [ ] Stonepass has two stair sections, a landing, a 96-pixel upper route, a closed gate and two protected guards. Players cannot enter beyond the gate.
+- [ ] T003 preserves existing player parcels, and starter timber, stone and iron remain reachable. Do not add land purchases, tin/copper supplies or settlements without approval.
 
-## Validation and completion
+## How to check it
 
-Add or extend focused model tests for the stated acceptance cases and a browser check where a player-facing action changes. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Walk the connected routes and test stairs, doors, blocked gates, guards and crafting access. Reload saves with existing property and confirm starter resources remain reachable. See the [shared completion checks](../README.md#completion-contract) and [test sizes](../../testing.md). The village improvements do not complete the larger region or Stonepass.

@@ -1,25 +1,36 @@
-# T059: Review and correct rabbit locomotion
+# T059: Fix the rabbit's movement
 
 - **Epic:** [E09: Appearance and animation acceptance](../epics/e09-appearance-and-animation-acceptance.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [known-issues.md](../../known-issues.md#movement-complete-gait-and-appearance-review)
-- **Dependencies:** [T037](t037-build-a-replayable-animation-acceptance-harness.md), [T028](t028-add-huntable-rabbit-fox-and-deer-lifecycles.md)
-- **Decision/evidence gates:** Evidence: approved rabbit source/reference. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — needs approved rabbit art
+- **Design notes:** [known-issues.md](../../known-issues.md#movement-complete-gait-and-appearance-review)
+- **Needs first:** [T037](t037-build-a-replayable-animation-acceptance-harness.md), [T028](t028-add-huntable-rabbit-fox-and-deer-lifecycles.md)
+- **Waiting on:** Approved rabbit source art and reference. These inputs still need to be verified; see [open decisions](../../open-decisions.md).
 
-## Current boundary
+## What works today
 
-Existing villager/wildlife sheets and movement tests cover only the surviving prototype, not the full documented cast.
+The existing villager and wildlife art and movement tests cover the surviving
+prototype. They do not establish visual approval for the rabbit or the full
+planned cast.
 
-## Implementation scope
+## What to do
 
-Review and correct rabbit independently using its actual active source and gameplay movement.
+Check the rabbit's movement in the game and fix any broken poses or hops.
+Follow the takeoff, airborne motion and landing in the rabbit's actual source
+art; another animal's passing review does not cover this one.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Capture every front/rear/mirrored walk pose through actual movement, with stable scale, retained idle facing and pause behavior.
-- [ ] Check complete anatomy, source boundaries and ground contact; bipeds alternate leading legs, quadrupeds trace all four legs, and rabbit takeoff/landing is reviewed where applicable.
-- [ ] Keep reference comparisons and replayable clips with an explicit visual decision for rabbit; passing pixel tests cannot stand in for approval.
+- [ ] Actual game movement shows every front, rear and mirrored walk pose. Body size stays steady, stopping keeps the last facing direction, and pausing works correctly.
+- [ ] Follow all four legs through each hop. Check takeoff and landing separately, the whole body, frame-edge clipping and contact with the ground.
+- [ ] Save reference comparisons and replayable clips for the rabbit, and record explicit visual approval. Passing pixel tests alone does not count as approval.
 
-## Validation and completion
+## How to check it
 
-Run the per-appearance replay and automated coverage appropriate to this ticket; retain explicit visual review evidence. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Replay the rabbit facing each direction in T037. Slow down the hop to inspect
+all four legs at takeoff and landing, then watch it at normal game speed.
+Run the relevant automated animation checks as well; keep their results separate
+from the visual review.
+
+Follow the [completion checklist](../README.md#completion-contract) and
+[test-size guide](../../testing.md). If this work changes saved data, check that
+existing saves still load correctly.

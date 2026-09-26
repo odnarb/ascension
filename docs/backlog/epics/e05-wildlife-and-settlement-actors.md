@@ -8,12 +8,12 @@ Extend the working single-boar loop into persistent habitats, safe respawning an
 
 ## Implementation tickets
 
-| Ticket                                                                                                                                        | Status                      | Dependencies | Decision/evidence gates                       |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------ | --------------------------------------------- |
-| [T026: Persist independent wildlife territories and remains](../tickets/t026-persist-independent-wildlife-territories-and-remains.md)         | Queued — dependencies       | T001         | None                                          |
-| [T027: Enforce habitat paths and safe respawns](../tickets/t027-enforce-habitat-paths-and-safe-respawns.md)                                   | Blocked — decision/evidence | T026, T015   | W03: production corridor widths and distances |
-| [T028: Add huntable rabbit, fox and deer lifecycles](../tickets/t028-add-huntable-rabbit-fox-and-deer-lifecycles.md)                          | Queued — dependencies       | T026, T027   | None                                          |
-| [T029: Complete protected local residents and decorative horses](../tickets/t029-complete-protected-local-residents-and-decorative-horses.md) | Blocked — decision/evidence | T015, T017   | Evidence: resident/horse animation assets     |
+| Ticket                                                                                                                             | Status                      | Needs first | Waiting on                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------- | --------------------------------------------- |
+| [T026: Save each boar and its unharvested remains](../tickets/t026-persist-independent-wildlife-territories-and-remains.md)        | Queued — dependencies       | T001        | None                                          |
+| [T027: Keep wildlife and respawns in safe places](../tickets/t027-enforce-habitat-paths-and-safe-respawns.md)                      | Blocked — decision/evidence | T026, T015  | W03: production corridor widths and distances |
+| [T028: Make rabbits, foxes, and deer huntable](../tickets/t028-add-huntable-rabbit-fox-and-deer-lifecycles.md)                     | Queued — dependencies       | T026, T027  | None                                          |
+| [T029: Let villagers and stable horses wander safely](../tickets/t029-complete-protected-local-residents-and-decorative-horses.md) | Blocked — decision/evidence | T015, T017  | Evidence: resident/horse animation assets     |
 
 ## Epic acceptance
 

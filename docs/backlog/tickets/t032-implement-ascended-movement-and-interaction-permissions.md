@@ -1,31 +1,27 @@
-# T032: Implement ascended movement and interaction permissions
+# T032: Let ascended characters fly and pass through matter
 
 - **Epic:** [E07: Responsibility and ascension](../epics/e07-responsibility-and-ascension.md)
-- **Status:** Complete — POC 2026-09-24
-- **Requirement source:** [progression-and-continuity.md](../../progression-and-continuity.md#ascension-gate)
-- **Dependencies:** [T031](t031-deliver-final-technological-breakthrough-and-auren-s-gate.md)
-- **Decision/evidence gates:** The bounded POC uses [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). Remaining production content is identified below.
+- **Status:** Complete — playable prototype, 2026-09-24
+- **Design notes:** [progression-and-continuity.md](../../progression-and-continuity.md#ascension-gate)
+- **Needs first:** [T031](t031-deliver-final-technological-breakthrough-and-auren-s-gate.md)
+- **Waiting on:** Nothing for the prototype covered by [U003 / P001–P005](../../campaign-poc.md#first-pass-decisions). The larger terrain system is not required here.
 
-## Current boundary
+## What works today
 
-Ascension grants faster movement, flight and ordinary-matter traversal. Technology alone grants none of these permissions. Veyr remains dangerous; arena bounds and finite rift rules still apply. Ascended characters cannot harm protected villagers.
+Ascension grants faster movement, flight, and passage through ordinary matter. Technology alone grants none of these abilities. Veyr can still hurt the player, and arena limits and rift rules still apply. Ascended characters cannot harm protected villagers.
 
-T015’s expanded height system is removed as a POC prerequisite. Existing flat-world traversal is sufficient; P001/P004 document provisional values and encounter retries.
+The prototype no longer needs T015's expanded height system first. It uses the existing flat world; P001/P004 record provisional movement values and encounter retries.
 
-## Implementation scope
+## What to do
 
-Add flight, extraordinary speed and matter traversal for the ascended state within the existing world model.
+Make ascended movement work with the existing world, camera, interactions, and combat.
 
-## Acceptance criteria
+## Done when
 
-- [x] Mortal actors do not gain ascended permissions from technology alone; ascended player can traverse the intended former physical barriers.
-- [x] Veyr can still damage the player; interaction, picking, camera and combat stay coherent through ascended traversal.
-- [x] No arbitrary portals, date selection, history rewriting or personal restoration is introduced. Tune movement parameters as implementation proposals, not undocumented approved numbers.
+- [x] Technology alone does not give mortal characters ascended abilities. Ascended players can cross the intended physical barriers.
+- [x] Veyr can still damage the player. Interaction targets, mouse selection, camera movement, and combat keep working while flying or crossing matter.
+- [x] Do not add arbitrary portals, date selection, rewritten history, or personal restoration. Record movement tuning as implementation proposals, rather than implying its numbers were approved.
 
-## Validation and completion
+## How to check it
 
-Delivered behavior is covered by [journey unit tests](../../../tests/unit/journey.test.ts)
-and [large campaign flows](../../../tests/e2e/poc.spec.ts), alongside the existing
-regional, equipment and save suites. [POC validation](../../campaign-poc.md#delivery-and-validation)
-records actual commands and results. Checked criteria apply to the current POC
-catalog and world; the deferred production content above is not claimed complete.
+[Journey unit tests](../../../tests/unit/journey.test.ts) and [campaign playthrough checks](../../../tests/e2e/poc.spec.ts) cover ascension, traversal, and combat limits. [POC validation](../../campaign-poc.md#delivery-and-validation) records results alongside regional, equipment, and save checks. These checks cover the existing world. Follow the [shared completion checklist](../README.md#completion-contract).

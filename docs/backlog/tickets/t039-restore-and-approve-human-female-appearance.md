@@ -1,25 +1,25 @@
-# T039: Restore and approve human female appearance
+# T039: Add the female human appearance
 
 - **Epic:** [E09: Appearance and animation acceptance](../epics/e09-appearance-and-animation-acceptance.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [art-and-animation.md](../../art-and-animation.md#active-asset-references)
-- **Dependencies:** [T037](t037-build-a-replayable-animation-acceptance-harness.md)
-- **Decision/evidence gates:** Evidence: approved human female reference and source sheets. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — needs approved female-human source art
+- **Design notes:** [art-and-animation.md](../../art-and-animation.md#active-asset-references)
+- **Needs first:** [T037](t037-build-a-replayable-animation-acceptance-harness.md)
+- **Waiting on:** An approved female-human reference and source sheets. See [open decisions](../../open-decisions.md); do not guess the missing appearance.
 
-## Current boundary
+## What works today
 
-Seven race choices currently share the surviving adventurer appearance; the expanded race/sex sources are not present.
+All seven race choices currently share the surviving adventurer appearance. The additional race and sex source art is missing.
 
-## Implementation scope
+## What to do
 
-Implement human female selection and gameplay appearance with a consistent costume and body scale across actions.
+Add female-human selection and gameplay art, keeping costume and body scale consistent across actions. Follow the shared appearance rules in the design notes.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Provide approved front/rear references and human female coverage for walking, idle, jump, melee, casting and available work actions; missing actions remain explicit gaps.
-- [ ] Use actual source pose counts/mirroring and fixed world scale; follow the female-orc exception only where applicable to this source. Race stature stays meaningful and sex does not change statistics.
-- [ ] Run replayable per-appearance review across loops/transitions, complete anatomy and foot contacts; record explicit visual sign-off. No equipment-driven outfit system is included.
+- [ ] Provide approved front and rear references, plus walking, idle, jumping, melee, casting, and available work actions. List missing actions explicitly.
+- [ ] Use the source sheet's actual frame counts and mirroring with a fixed world scale. Keep meaningful stature differences between races; sex does not change statistics.
+- [ ] Review replayable loops and action changes, complete anatomy, and foot contacts, then record explicit visual approval. Equipment-driven outfit changes are not included.
 
-## Validation and completion
+## How to check it
 
-Run the per-appearance replay and automated coverage appropriate to this ticket; retain explicit visual review evidence. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Compare every available action with the approved female-human references at game size and enlarged size. Keep replayable clips, automated results, and the visual decision. Follow the [shared completion checklist](../README.md#completion-contract), with save checks if selection changes saved data. This appearance is not yet delivered.

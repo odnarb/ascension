@@ -1,25 +1,34 @@
-# T052: Restore and approve beastkin female appearance
+# T052: Add the female beastkin appearance
 
 - **Epic:** [E09: Appearance and animation acceptance](../epics/e09-appearance-and-animation-acceptance.md)
-- **Status:** Blocked — decision/evidence
-- **Requirement source:** [art-and-animation.md](../../art-and-animation.md#active-asset-references)
-- **Dependencies:** [T037](t037-build-a-replayable-animation-acceptance-harness.md)
-- **Decision/evidence gates:** Evidence: approved beastkin female reference and source sheets. See [open decisions](../../open-decisions.md); evidence gates require verified inputs, not invented defaults.
+- **Status:** Blocked — needs approved female beastkin art
+- **Design notes:** [art-and-animation.md](../../art-and-animation.md#active-asset-references)
+- **Needs first:** [T037](t037-build-a-replayable-animation-acceptance-harness.md)
+- **Waiting on:** Approved female beastkin reference art and source sprite sheets. These inputs still need to be verified; see [open decisions](../../open-decisions.md).
 
-## Current boundary
+## What works today
 
-Seven race choices currently share the surviving adventurer appearance; the expanded race/sex sources are not present.
+All seven race choices currently use the same adventurer art. The separate
+race and sex artwork is missing, so the female beastkin appearance is not ready.
 
-## Implementation scope
+## What to do
 
-Implement beastkin female selection and gameplay appearance with a consistent costume and body scale across actions.
+Let the player choose the female beastkin appearance and use that approved look
+throughout play. Keep the costume and body size consistent when the character
+moves, fights, casts or works. Equipment changes do not need to change the outfit.
 
-## Acceptance criteria
+## Done when
 
-- [ ] Provide approved front/rear references and beastkin female coverage for walking, idle, jump, melee, casting and available work actions; missing actions remain explicit gaps.
-- [ ] Use actual source pose counts/mirroring and fixed world scale; follow the female-orc exception only where applicable to this source. Race stature stays meaningful and sex does not change statistics.
-- [ ] Run replayable per-appearance review across loops/transitions, complete anatomy and foot contacts; record explicit visual sign-off. No equipment-driven outfit system is included.
+- [ ] Approved front and rear references are available. The female beastkin has art for walking, idle, jumping, melee, casting and the available work actions. List any actions still missing.
+- [ ] Use the poses actually present in the source art and its correct mirroring rules. Keep one world scale across actions and preserve the race's intended stature. Sex must not change gameplay statistics.
+- [ ] Review this appearance through full animation loops and changes between actions. Check the whole body and foot contact, and record explicit visual approval.
 
-## Validation and completion
+## How to check it
 
-Run the per-appearance replay and automated coverage appropriate to this ticket; retain explicit visual review evidence. Follow the [shared completion contract](../README.md#completion-contract), including save preservation whenever persistent data changes. These criteria are planned checks, not a claim that tests ran or the feature is delivered.
+Use T037 to replay the female beastkin beside the approved references. Check both
+ordinary movement and changes between work and combat. Tests can catch missing
+frames, but they cannot approve the appearance.
+
+Follow the [completion checklist](../README.md#completion-contract) and
+[test-size guide](../../testing.md). If this work changes saved data, check that
+existing saves still load correctly.

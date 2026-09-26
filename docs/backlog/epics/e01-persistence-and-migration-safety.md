@@ -8,12 +8,12 @@ Preserve existing local stories as clocks, projects, actors and campaign state e
 
 ## Implementation tickets
 
-| Ticket                                                                                                                                          | Status                           | Dependencies | Decision/evidence gates                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------------ | --------------------------------------------------------------------- |
-| [T001: Extend migration fixtures and failure coverage](../tickets/t001-extend-migration-fixtures-and-failure-coverage.md)                       | Complete — bounded local formats | None         | None                                                                  |
-| [T002: Recover later-build save contracts before adding support](../tickets/t002-recover-later-build-save-contracts-before-adding-support.md)   | Blocked — decision/evidence      | T001         | Evidence: authentic recovered v2/v3/v4 schema or representative saves |
-| [T003: Version world layouts and preserve occupied parcels](../tickets/t003-version-world-layouts-and-preserve-occupied-parcels.md)             | Complete — bounded local v9      | T001 subset  | Map review passed 9.1/10                                              |
-| [T004: Define and migrate campaign state from prototype progress](../tickets/t004-define-and-migrate-campaign-state-from-prototype-progress.md) | Complete — POC 2026-09-24        | T001         | POC choices; see ticket for deferred scope                            |
+| Ticket                                                                                                                         | Status                           | Needs first | Waiting on                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | ----------- | --------------------------------------------------------------------- |
+| [T001: Check older saves and recovery failures](../tickets/t001-extend-migration-fixtures-and-failure-coverage.md)             | Complete — bounded local formats | None        | None                                                                  |
+| [T002: Find real old saves before adding support](../tickets/t002-recover-later-build-save-contracts-before-adding-support.md) | Blocked — decision/evidence      | T001        | Evidence: authentic recovered v2/v3/v4 schema or representative saves |
+| [T003: Keep saved property safe when the map changes](../tickets/t003-version-world-layouts-and-preserve-occupied-parcels.md)  | Complete — bounded local v9      | T001 subset | Map review passed 9.1/10                                              |
+| [T004: Carry old progress into the campaign](../tickets/t004-define-and-migrate-campaign-state-from-prototype-progress.md)     | Complete — POC 2026-09-24        | T001        | POC choices; see ticket for deferred scope                            |
 
 ## Epic acceptance
 

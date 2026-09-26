@@ -1,48 +1,33 @@
-# T003: Version world layouts and preserve occupied parcels
+# T003: Keep saved property safe when the map changes
 
 - **Epic:** [E01: Persistence and migration safety](../epics/e01-persistence-and-migration-safety.md)
-- **Status:** Complete — bounded local world-revision-2 delivery, 2026-09-24
-- **Requirement source:** [save-compatibility.md](../../save-compatibility.md#world-and-loot-conversion)
-- **Dependencies:** [T001](t001-extend-migration-fixtures-and-failure-coverage.md)
-- **Decision/evidence gates:** None for this bounded scope.
+- **Status:** Complete — local world revision 2, 2026-09-24
+- **Design notes:** [save-compatibility.md](../../save-compatibility.md#world-and-loot-conversion)
+- **Needs first:** [T001](t001-extend-migration-fixtures-and-failure-coverage.md)
+- **Waiting on:** Nothing for the local formats covered here.
 
-## Current boundary
+## What works today
 
-The September 24 [map continuation](../../map-layout.md) adds independent world
-revision 2 in save version 9, shared placement rules, decorative-scenery yielding,
-and deterministic legacy parcel/position conversion with exact original backups.
-The current 45×40 layout retains resource IDs, damage/loot and campaign progress.
-Its [critique ledger](../../map-layout.md#final-validation--2026-09-24) owns final
-validation evidence. The independent review passed at 9.1/10 in Round 2.
-The broader fixture inventory remains T001 scope; authentic recovered later-build
-formats remain T002 scope. Those do not block this tested local-format subset.
+The September 24 [map update](../../map-layout.md) added world revision 2 in save version 9. It keeps property where it fits, removes obstructing scenery first, and moves genuinely blocked old parcels or positions to predictable nearby locations. The original save is backed up exactly.
 
-The old requirement to leave every unobstructed roaming coordinate unchanged is
-superseded specifically by the documented habitat mapping for this revision:
-ordinary boar/remains and the regional boss follow their moved habitats while
-preserving HP, loot and relative position where safe. The old ordinary-boar
-habitat now overlaps the protected settlement. This does not authorize resets
-or imply support for recovered layouts or additional wildlife populations.
+The 45×40 map retains resource IDs, enemy damage and loot, and campaign progress. The [review and test record](../../map-layout.md#final-validation--2026-09-24) reports a 9.1/10 independent review in Round 2. [T001](t001-extend-migration-fixtures-and-failure-coverage.md) owns the wider collection of save examples; [T002](t002-recover-later-build-save-contracts-before-adding-support.md) owns unknown recovered formats.
 
-## Implementation scope
+This revision also moves ordinary boars/remains and the regional boss with their habitats, preserving HP, loot and relative positions where safe. That documented exception replaces the earlier rule to keep every clear roaming coordinate unchanged: the old ordinary-boar habitat now overlaps the protected settlement. It does not permit enemy resets or add other wildlife populations.
 
-Add explicit world-layout revision handling for future terrain/actor changes, preserving existing layout data until a revision needs conversion.
+## What to do
 
-## Acceptance criteria
+Give each map layout its own revision number. Convert old positions only when a new revision requires it, while preserving saved ownership and progress.
 
-- [x] Clear saved buildings and valid player/home-return positions remain unchanged; the documented habitat mapping preserves existing enemy HP/loot state.
-- [x] Obstructed parcels relocate deterministically to valid nearby ground with ID, condition, ownership, contents and implemented field progress intact; decorative scenery yields first.
-- [x] Migration logs necessary obstruction relocation once; dead remains stay recoverable; repeated reload is a no-op.
+## Done when
 
-## Validation and completion
+- [x] Unobstructed buildings and valid player/home-return positions stay put. The documented habitat move keeps enemy HP and loot intact.
+- [x] Blocked parcels move to predictable nearby valid ground with their IDs, condition, ownership, contents and field progress intact. Scenery gives way first.
+- [x] Each necessary move is recorded once. Dead remains stay recoverable, and reloading does not move things again.
 
-Eleven focused world-migration unit tests cover preservation, clear-parcel
-reservation, deterministic relocation, invalid legacy coordinates, exact backups,
-failed writes, unknown revisions and checkpoint conversion. Large tests exercise
-v8 conversion with an obstructed cottage, preserved field, scenery yielding,
-visible notices and reload; expanded coordinates and recoverable remains also
-pass. See the [final test record](../../map-layout.md#final-validation--2026-09-24)
-and [shared completion contract](../README.md#completion-contract).
+## How to check it
 
-Unimplemented projects, additional wildlife populations and recovered world
-formats remain outside this ticket's completed local-format scope.
+Eleven world-migration unit tests cover preservation, clear parcels, predictable relocation, invalid old coordinates, exact backups, failed writes, unknown revisions and checkpoint conversion.
+
+Large browser tests cover a v8 save with an obstructed cottage, a preserved field, scenery removal, visible relocation notices and reload. Expanded coordinates and recoverable remains also pass. See the [test record](../../map-layout.md#final-validation--2026-09-24), [test sizes](../../testing.md) and [shared completion checks](../README.md#completion-contract).
+
+Construction projects that were not implemented at that delivery, additional wildlife populations and recovered world formats are outside this ticket's completed work.

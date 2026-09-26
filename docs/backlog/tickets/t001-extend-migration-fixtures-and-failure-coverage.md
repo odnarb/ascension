@@ -1,68 +1,43 @@
-# T001: Extend migration fixtures and failure coverage
+# T001: Check older saves and recovery failures
 
 - **Epic:** [E01: Persistence and migration safety](../epics/e01-persistence-and-migration-safety.md)
-- **Status:** Complete — bounded local-format compatibility coverage
-- **Requirement source:** [save-compatibility.md](../../save-compatibility.md#current-checkout-boundary)
-- **Dependencies:** None
-- **Decision/evidence gates:** None for this bounded scope.
+- **Status:** Complete — compatibility checks for known local save formats
+- **Design notes:** [save-compatibility.md](../../save-compatibility.md#current-checkout-boundary)
+- **Needs first:** None
+- **Waiting on:** Nothing for the local formats covered here.
 
-## Delivered boundary
+## What works today
 
-The September 26 alpha continuation freezes the missing representative local v5
-fixture, adds a v10 fixture before the construction schema upgrade, and checks
-all recognized historical local inputs (v1, v2, v5–v10) against v11. Existing
-v6–v9 fixtures and preservation assertions remain. The loader was retained;
-the related v11 construction migration belongs to [T007](t007-persist-reserved-construction-sites-and-active-progress.md).
+The September 26 alpha work adds fixed examples of local v5 and v10 saves and checks every recognized older local format—v1, v2 and v5–v10—against v11. Existing v6–v9 examples and preservation checks remain. The working loader was kept; [T007](t007-persist-reserved-construction-sites-and-active-progress.md) owns the v11 construction change.
 
-This closes the bounded local-format inventory. Recovered later-build schemas,
-negative-coordinate worlds, and additional boar territories are still
-unsupported targets, not invented fixtures or claimed coverage.
+Later recovered save formats, worlds with negative coordinates and additional boar territories still need their own verified examples. This ticket does not claim support for them.
 
-## Dated decisions and provenance
+## What to do
 
-| Date       | Origin                                                     | Decision or evidence                                                                            | Detail                                                                                                                                                                                       |
-| ---------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-09-26 | User request                                               | Work through available tickets toward a workable alpha, with workers and an independent critic. | T001 supplies the persistence checks for that continuation.                                                                                                                                  |
-| 2026-09-26 | Assistant implementation choice within the approved ticket | Freeze a representative local v5 reconstruction rather than derive it from today's `newGame()`. | `ee49bc8` explicitly recognizes the local v5 equipment layout; no standalone v5 release or authentic player save was recovered. See [fixture provenance](../../../tests/fixtures/README.md). |
-| 2026-09-26 | Assistant implementation evidence                          | Freeze v10 through the still-unchanged committed v10 loader before the v11 model edit.          | The generator asserted version 10; the fixture retains the expanded-world coordinates and converts the existing v9 fixture.                                                                  |
+Keep representative v5 and v6 saves in the tests and extend preservation checks when supported formats change. Leave the existing v6 example unchanged and retain the working loader.
 
-The v5 reconstruction contains carried Fine/damaged and Epic/damaged equipment,
-stable UIDs and slots, family, completed buildings, materials and resource/crop
-deadlines. Its schema never had house storage, so it receives an empty container;
-v6–v8 fixtures cover actual stored UID/content preservation. This distinction is
-recorded in the fixture provenance rather than hidden by a current-state factory.
+## Done when
 
-## Implementation scope
+- [x] Each carried or stored piece of equipment keeps its own unique ID and equipped slot. Materials, timers, family and buildings also survive supported upgrades.
+- [x] Tests cover conflicting backups, failed writes and rollback, an invalid newest save, future-version rejection and unchanged reloads of current saves.
+- [x] Repeated loads never duplicate equipment, loot or rewards, including after browser reloads.
 
-Freeze representative local v5 and v6 fixtures and extend the existing preservation tests; do not replace the working loader. The existing v6 fixture is retained verbatim.
+## How to check it
 
-## Acceptance criteria
+On 2026-09-26, **162 unit checks across seven save-related files passed**. The new [56-case compatibility matrix](../../../tests/unit/save-compatibility.test.ts) checks preservation, unchanged current-format reloads, repeated harvests/rewards, failed backup and save writes, conflicting backups, and invalid or future newest saves. Existing world and checkpoint tests cover relocation and saved milestones.
 
-- [x] Verify carried/stored UIDs, slots, materials, deadlines, family and buildings survive supported upgrades.
-- [x] Verify exact backup conflicts, write failure rollback, invalid-newest blocking, future-version rejection and current-format no-op reload.
-- [x] Repeated loads never duplicate equipment, loot or rewards; include browser reload coverage.
+If writing the converted save fails, its new backup may remain. That backup must exactly match the original, while the original save, current save and running game stay unchanged. Retrying can then finish the conversion safely.
 
-## Validation and completion
+Both [large browser checks](../../../tests/e2e/save-compatibility.spec.ts) passed on 2026-09-26 in 12.3 seconds: v5 conversion followed by crafting, equipping and three reloads; and rejection of an unsupported newest save through **Continue saved game**. These use isolated test saves, not an earned campaign or human playtest. TypeScript and the relevant ESLint checks passed.
 
-On 2026-09-26, **162 unit checks across seven persistence-related files passed**,
-including the new 56-case matrix in
-[`save-compatibility.test.ts`](../../../tests/unit/save-compatibility.test.ts).
-The matrix runs every historical fixture through preservation/current-format
-no-op reloads, harvest/reward idempotence, backup-write failure, commit failure,
-backup conflict, invalid newest data and future newest data. Existing world and
-checkpoint suites retain relocation and milestone guards. A failed commit may
-leave the newly written exact original backup; it leaves the source, current
-save and live state unchanged. A later successful load safely completes it.
+Unit checks run locally without external network access; large checks use the real browser on localhost. No new medium test is needed for browser-owned localStorage. See [test sizes](../../testing.md) and the [shared completion checks](../README.md#completion-contract).
 
-The focused large browser spec is
-[`save-compatibility.spec.ts`](../../../tests/e2e/save-compatibility.spec.ts):
-v5 migration followed by actual menu crafting/equipping and three browser
-reloads, plus unsupported-newest blocking through **Continue saved game**.
-It seeds the frozen compatibility input in isolated browser storage; this is
-migration evidence, not an earned campaign or human playtest.
+### Where the save examples came from
 
-Both browser checks passed on 2026-09-26 in 12.3 seconds. TypeScript and scoped
-ESLint also passed after integration.
-Unit means local deterministic functions with no external network; large means
-real browser E2E against localhost. No new medium integration test is needed
-for this browser-owned localStorage change. See [test sizes](../../testing.md).
+| Date       | Origin                                                     | What was done                                                                                    | More detail                                                                                                                                                                                         |
+| ---------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-09-26 | User request                                               | Work through available tickets toward a workable alpha, using workers and an independent critic. | T001 checks save safety for that work.                                                                                                                                                              |
+| 2026-09-26 | Assistant implementation choice within the approved ticket | Keep a fixed, reconstructed v5 example instead of building one from today's new-game state.      | Commit `ee49bc8` recognizes this local v5 equipment format. No standalone v5 release or genuine player save was recovered. See [where the test saves came from](../../../tests/fixtures/README.md). |
+| 2026-09-26 | Assistant implementation work                              | Create the v10 example before changing the model to v11.                                         | The unchanged, committed v10 loader converted the v9 example. The generator checked version 10 and retained expanded-world coordinates.                                                             |
+
+The v5 example includes damaged Fine and Epic equipment, the unique ID of each individual piece of equipment and its equipped slot, family, completed buildings, materials and resource/crop timers. V5 did not have house storage, so its converted storage starts empty. V6–v8 examples check preservation of items that were actually stored.

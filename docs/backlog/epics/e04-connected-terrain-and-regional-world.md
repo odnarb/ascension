@@ -8,13 +8,13 @@ Rebuild shared terrain/navigation and a connected region while keeping large-sca
 
 ## Implementation tickets
 
-| Ticket                                                                                                                                    | Status                      | Dependencies | Decision/evidence gates                                           |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------ | ----------------------------------------------------------------- |
-| [T015: Unify height, picking, movement and collision](../tickets/t015-unify-height-picking-movement-and-collision.md)                     | Queued — dependencies       | T003         | None                                                              |
-| [T016: Blend and cache deterministic terrain chunks](../tickets/t016-blend-and-cache-deterministic-terrain-chunks.md)                     | Blocked — decision/evidence | T015         | Evidence: six-material terrain atlas must be recovered or created |
-| [T017: Rebuild the connected Ember Glen and Stonepass slice](../tickets/t017-rebuild-the-connected-ember-glen-and-stonepass-slice.md)     | Blocked — decision/evidence | T015, T016   | Evidence: missing village/gate artwork must be available          |
-| [T018: Implement approved regional expansion content](../tickets/t018-implement-approved-regional-expansion-content.md)                   | Blocked — decision/evidence | T017         | W01; W02; W03                                                     |
-| [T019: Verify terrain performance on a second physical device](../tickets/t019-verify-terrain-performance-on-a-second-physical-device.md) | Blocked — decision/evidence | T016         | Evidence: access to a second physical LAN device                  |
+| Ticket                                                                                                                    | Status                      | Needs first | Waiting on                                                        |
+| ------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------- | ----------------------------------------------------------------- |
+| [T015: Make terrain height agree with movement](../tickets/t015-unify-height-picking-movement-and-collision.md)           | Queued — dependencies       | T003        | None                                                              |
+| [T016: Blend terrain without seams or needless redraws](../tickets/t016-blend-and-cache-deterministic-terrain-chunks.md)  | Blocked — decision/evidence | T015        | Evidence: six-material terrain atlas must be recovered or created |
+| [T017: Connect Ember Glen to Stonepass](../tickets/t017-rebuild-the-connected-ember-glen-and-stonepass-slice.md)          | Blocked — decision/evidence | T015, T016  | Evidence: missing village/gate artwork must be available          |
+| [T018: Build the agreed larger regions](../tickets/t018-implement-approved-regional-expansion-content.md)                 | Blocked — decision/evidence | T017        | W01; W02; W03                                                     |
+| [T019: Check performance on a second computer](../tickets/t019-verify-terrain-performance-on-a-second-physical-device.md) | Blocked — decision/evidence | T016        | Evidence: access to a second physical LAN device                  |
 
 ## Epic acceptance
 

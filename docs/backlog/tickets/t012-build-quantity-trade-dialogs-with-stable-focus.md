@@ -1,40 +1,31 @@
-# T012: Build quantity trade dialogs with stable focus
+# T012: Choose trade quantities without losing your place
 
 - **Epic:** [E03: Trading and consumables](../epics/e03-trading-and-consumables.md)
-- **Status:** Complete — 2026-09-26; U012 existing Toren offers
-- **Requirement source:** [items-and-equipment.md](../../items-and-equipment.md#trading)
-- **Dependencies:** [T011](t011-implement-identity-safe-equipment-trade-transactions.md)
-- **Decision/evidence gates:** B05 resolved during UI implementation; [dated origin and scope](../../alpha-readiness.md). No new prices or specialist stock inferred.
+- **Status:** Complete — existing Toren offers, U012, 2026-09-26
+- **Design notes:** [items-and-equipment.md](../../items-and-equipment.md#trading)
+- **Needs first:** [T011](t011-implement-identity-safe-equipment-trade-transactions.md)
+- **Waiting on:** Nothing for existing offers. B05 was resolved during UI work; see the [dated decision and origin](../../alpha-readiness.md). No new prices or specialist stock were added.
 
-## Current boundary
+## What works today
 
-Resource bundles and potion purchases now open exact quantity confirmation.
-Buy defaults to one bundle/potion; sales default to the held maximum within
-10,000 items (3,333 three-item bundles). Equipment retains fixed-one UID trades.
-Exhausted goods and sold pieces stay disabled until the shop session ends.
-This is an assistant UI choice under the alpha request, not a separate user approval.
+Resource bundles and potion purchases show a quantity confirmation with exact totals. Buying starts at one bundle or potion; selling starts at the most the player holds, within the 10,000-item limit. For three-item bundles, that means at most 3,333 bundles.
 
-## Implementation scope
+Equipment is still traded one identified piece at a time. Sold-out goods and sold equipment stay in the list as disabled rows until the shop closes. The assistant chose that behavior while carrying out the alpha request; it was not a separate user approval.
 
-Extend current menus with quantity selection and individual equipment sales rather than rebuilding the fantasy UI.
+## What to do
 
-## Acceptance criteria
+Add quantity controls to the existing menus and preserve the player's focus and scroll position during repeated trades.
 
-- [x] Buy defaults to one and is affordability-limited; sell defaults to held maximum within the transaction cap; totals exactly match model results.
-- [x] Cancel, Escape and backdrop close the draft without spending; trade panes retain independent scroll/focus and fixed viewport height.
-- [x] Exhausted rows stay disabled; repeated transactions retain useful focus and cannot duplicate a completed draft.
+## Done when
 
-## Validation and completion
+- [x] Buying defaults to one and cannot exceed what the player can afford. Selling defaults to the held maximum within the trade limit. Displayed totals exactly match the result.
+- [x] Cancel, Escape and clicking the backdrop discard the draft without spending. Each trade pane keeps its own scroll and focus, and the window stays a fixed height.
+- [x] Exhausted rows stay disabled. Repeated trades leave keyboard focus somewhere useful, and a completed confirmation cannot be submitted twice.
 
-25 focused unit checks in `tests/unit/resource-trading.test.ts` pass: old
-per-bundle Human XP rounding, race/perk prices, caps, exact balances, prototype
-offer names, atomic invalid/stale inputs, numeric saturation and Toren proximity.
-Three large checks in `tests/e2e/quantity-trading.spec.ts` pass at 1440×900 and
-900×700: defaults/totals, input validation, repeated submission, disabled rows,
-predictable focus, separate scroll, all cancellation paths and stale funds/range.
-Existing earned-route helpers explicitly confirm one bundle, retaining their
-original economic assertions rather than accidentally selling the new maximum.
+## How to check it
 
-The independent alpha review and broader regression results live in
-[U012](../../alpha-readiness.md). Specialist catalogs, finite merchant inventory
-and unrelated future pricing rules remain outside this ticket's delivered scope.
+All 25 unit checks in `tests/unit/resource-trading.test.ts` pass. They cover Human XP rounding per bundle, race/perk prices, limits, exact balances, malicious built-in property names passed as offers, invalid or stale requests, number limits and Toren proximity. Rejected trades leave money and goods unchanged.
+
+Three large checks in `tests/e2e/quantity-trading.spec.ts` pass at 1440×900 and 900×700. They cover defaults, totals, validation, repeated submission, disabled rows, focus, separate scroll, all cancellation paths, and funds or distance changing before confirmation. Existing earned-route tests explicitly confirm one bundle so their original economy checks still mean the same thing.
+
+[U012](../../alpha-readiness.md) records the independent review and wider regression results. See [test sizes](../../testing.md) and the [shared completion checks](../README.md#completion-contract). Specialist stock, limited merchant inventory and future pricing rules remain separate.
