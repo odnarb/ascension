@@ -320,6 +320,8 @@ test('refresh follows changed review metadata, ticket statuses, and removed foll
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const before = await catalog(page);
+  const removedFollowup = before.followups[0];
+  expect(removedFollowup).toBeDefined();
   const catalogPath = fixturePath(testInfo, 'docs/project-tracker/catalog.md');
   const replacements = [
     ['T001', 'Complete — fixture replacement after refresh'],
@@ -340,7 +342,7 @@ test('refresh follows changed review metadata, ticket statuses, and removed foll
     const changedCatalog = originalFiles
       .get(catalogPath)!
       .split(/\r?\n/)
-      .filter((line) => !/^\|\s*F01\s*\|/.test(line))
+      .filter((line) => line.split('|')[1]?.trim() !== removedFollowup.id)
       .map((line) => {
         const cells = line.split('|');
         if (cells[1]?.trim() === before.review.id) {
@@ -373,7 +375,9 @@ test('refresh follows changed review metadata, ticket statuses, and removed foll
     const header = page.getByRole('banner');
     await expect(header).toContainText('U011 fixture review');
     await expect(header).toContainText(/(?:Sep(?:tember)?\s+27|2026-09-27)/);
-    await expect(page.locator('a[href="#followup/F01"]')).toHaveCount(0);
+    await expect(
+      page.locator(`a[href="#followup/${removedFollowup.id}"]`),
+    ).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Review notes', exact: true }).click();
     await expect(
@@ -390,7 +394,9 @@ test('refresh follows changed review metadata, ticket statuses, and removed foll
       await expect(main).toContainText(replacement);
     }
     await expect(main).not.toContainText('T001 save fixtures are also ready');
-    await expect(page.locator('a[href="#followup/F01"]')).toHaveCount(0);
+    await expect(
+      page.locator(`a[href="#followup/${removedFollowup.id}"]`),
+    ).toHaveCount(0);
   } finally {
     for (const [file, content] of originalFiles) await writeFile(file, content);
   }

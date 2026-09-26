@@ -57,6 +57,10 @@ that fight, and first selects Winter Grip after victory with no encounters left.
 This answers the missing observation without choosing new balance numbers.
 
 F02 equipment and F03 estate browser measurements are still in progress.
+The first estate attempt stopped on a test accounting error after funding:
+its trade count included the purchased axe as well as herb sales. Exact coin
+checks passed. That failed attempt is retained separately and the corrected
+route restarts from a fresh character; it is not a completed estate result.
 The independent final review and human playtesting remain pending. The current
 309 unit tests, 4 existing tracker medium tests, typecheck, lint and both builds
 pass; final evidence-run results will be recorded here when complete.

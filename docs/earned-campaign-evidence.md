@@ -1,5 +1,9 @@
 # U008 earned campaign evidence
 
+The later [U011 timing measurement](magic-milestone-evidence.md) separates the
+second and final Veyr fights and records the exact pre-final build. The numbers
+below remain evidence from this earlier run.
+
 ## Attribution and method
 
 | Date       | Origin                   | Record                                                                                                                           |

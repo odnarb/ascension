@@ -54,6 +54,11 @@ safe source rendering, validation, attribution, and isolated persistence. `npm r
 the HTTP handler and filesystem boundary with in-memory requests and temporary
 documents. No external network calls are made.
 
+Unit and medium checks use the frozen prepared catalog in
+`tests/fixtures/tracker-catalog.md`, so completing real follow-ups does not
+rewrite their regression scenarios. Browser checks copy the current documents
+and verify refresh against the actual first open follow-up.
+
 `npm run test:tracker:large` starts a separate tracker on loopback port 5175,
 copies project documents into an isolated temporary fixture, and runs Chromium
 against that fixture. It verifies category/source navigation, explicit decisions,
@@ -141,3 +146,21 @@ encounter, menu pause and withdrawal. Desktop checks cover 900×700 and 1440×90
 These are focused feedback checks, not new whole-campaign balance or human
 usability evidence. [The slice record](perk-readiness.md#verification) owns the
 actual results; no medium integration or external service was added.
+
+## U011 earned follow-up coverage
+
+[The follow-up record](nonhuman-followups.md) owns current results and limits.
+`earned-campaign.spec.ts` now separates second Veyr, pre-final save/reload and
+final Veyr, retaining observed magic-threshold crossings and actual perk selections.
+`earned-equipment.spec.ts` compares fresh earned partial loadouts, including an
+explicitly different quality/perk path. `earned-estate.spec.ts` checks full upkeep
+funding, asset retention and once-only spending across three earned transitions.
+These are **large** browser tests, despite using localhost only. All save storage
+is isolated; game changes use ordinary controls and exact-state reads are disclosed.
+
+Run these long routes serially. Keep runtime code frozen, use dedicated output
+directories, and record setup failures separately from completed gameplay results.
+Do not use wall-clock duration as active simulation time in the frozen-clock
+refuges, and do not count a perk earned during the final fight as usable in that
+fight when selection is blocked until victory. No external service integration
+is introduced; existing unit and medium suites retain their separate scope.

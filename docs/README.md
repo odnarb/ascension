@@ -13,6 +13,13 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 26 earned follow-ups:** [U011 evidence work](nonhuman-followups.md)
+extends the closed critique without changing game values. Its
+[magic timing measurement](magic-milestone-evidence.md) records 56 magic XP
+before final Veyr and the second perk becoming selectable only after victory
+on the sampled direct route. Equipment and estate results have separate
+evidence records; human feedback remains distinct from automated feasibility.
+
 **September 26 critique continuation:** [U010 decisions and results](critique-continuation.md)
 address the current critique with an independent review loop completed after
 two rounds at **9.1/10 overall**; map arrangement remains **8.8/10**. This meets

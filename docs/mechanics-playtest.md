@@ -13,6 +13,12 @@ from prepared controller comparisons. Neither establishes whether a new player
 understands the game or finds its choices rewarding. Keep the approved story,
 catalog and [controls](../README.md) as the reference while gathering feedback.
 
+The [U011 follow-up measurements](nonhuman-followups.md) add concrete questions
+for that feedback. On the sampled direct caster route, the second magic perk
+became selectable only after final Veyr. Record whether players reach it earlier
+through their own preparation, notice the milestone, and have useful encounters
+left after selecting it. The observation is not itself an approved XP change.
+
 ## Session procedure
 
 Use a separate browser profile for a fresh game so an existing player's save is

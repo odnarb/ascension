@@ -79,8 +79,9 @@ Keep stable focus during trades.
   );
   await fixture(
     'docs/project-tracker/catalog.md',
+    // Keep regression scenarios stable as the live project closes follow-ups.
     await readFile(
-      new URL('../docs/project-tracker/catalog.md', import.meta.url),
+      new URL('./fixtures/tracker-catalog.md', import.meta.url),
       'utf8',
     ),
   );
