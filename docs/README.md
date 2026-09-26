@@ -11,9 +11,11 @@ must not silently override its settled rules.
 ## Current checkout
 
 **September 26 critique continuation:** [U010 decisions and results](critique-continuation.md)
-address the current critique with an independent review loop, stopping at
-9/10 or after five rounds. This supersedes the previous loop's stop threshold;
-historical scores remain unchanged. Human playtesting is pending user feedback.
+address the current critique with an independent review loop completed after
+two rounds at **9.1/10 overall**; map arrangement remains **8.8/10**. This meets
+the new 9/10 stop threshold; historical scores remain unchanged. Human playtesting
+is pending user feedback. The [final review](reviews/u010-review-round-2.md)
+records its evidence and remaining scope.
 
 **September 24 perk feedback:** [U009 journal readiness cues](perk-readiness.md)
 make earned, unselected mastery choices visible and distinguish them from

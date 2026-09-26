@@ -1,6 +1,7 @@
 # Critique continuation · 2026-09-26
 
-U010 starts from committed/pushed `8c5a075`. The user requested fixes to the
+U010 starts from committed/pushed `8c5a075`; implementation checkpoint
+**`b652a70` is committed and pushed to `origin/main`**. The user requested fixes to the
 current critique and an independent score loop, stopping at 9/10 or after five
 rounds. [Decisions and results](critique-continuation.md) own the current work.
 The map already has double the original area at 45×40 and retains world revision 2.
@@ -11,8 +12,11 @@ without extra general XP; existing XP and victory rewards are preserved.
 Matched equipment/Veyr comparisons support keeping their catalog/tuning values.
 The fresh funded-recovery route passes actual death, retry, upkeep and reload.
 
-**288 unit tests across 22 files**, typecheck, lint and production build pass.
-Affected browser verification and round 2 are in progress. Round 1 scored 8.8/10.
+**288 unit tests across 22 files and 33 distinct large browser cases** pass,
+including both fresh whole-campaign builds, alongside typecheck, lint and the
+production build. The independent loop completed after **two rounds, 8.8 → 9.1/10
+overall** (final exact score 9.070); map arrangement remains **8.8/10**. The
+[final critique](reviews/u010-review-round-2.md) meets the user's 9/10 stop rule.
 The user confirmed human playtesting has not started; feedback will follow later.
 Prior records below are historical and do not reopen completed work.
 

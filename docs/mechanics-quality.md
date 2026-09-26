@@ -1,5 +1,10 @@
 # Mechanics quality review
 
+The latest [U010 critique continuation](critique-continuation.md) follows the
+2026-09-26 request to fix the current critique with a new 9/10 or five-round
+stop rule. This file retains the earlier U006–U008 decisions and evidence;
+their historical scores are not replaced by the newer assessment.
+
 **U006 final outcome — 2026-09-24:** five rounds completed; **7.3/10 overall** and
 **8.8/10 for map arrangement**. The 9.5 target was not reached. The
 [final independent report](reviews/mechanics-quality-round-5.md) owns the weighted

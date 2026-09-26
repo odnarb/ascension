@@ -236,3 +236,112 @@ Purchases, final possessions, XP, perks, potion consumption and zero
 retries were unchanged. These are individual runs with different frame and
 input paths; the differences are not a causal improvement percentage or a
 statistical difficulty estimate.
+
+## U010 fresh-route rerun — 2026-09-26
+
+| Date       | Origin                 | Work                                                                                                   | Source                                                                |
+| ---------- | ---------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| 2026-09-26 | User request           | Fix the current critique with an independent review loop.                                              | [U010 decisions](critique-continuation.md)                            |
+| 2026-09-26 | Assistant verification | Rerun both fresh Human builds against the revised magic/general-XP and cleared-refuge selection rules. | Committed and pushed checkpoint `b652a70`; `test-results/u010-earned` |
+
+**Both large E2E cases passed**, taking 8.3 wall minutes together with one
+Chromium worker. Each completed all thirteen stages, seven fights and saved
+permanent-return reload. Both reported zero page errors and zero checkpoint
+retries. Runtime source stayed frozen throughout the run. The U008 data above
+remains historical; these are new measurements, not replacements for it.
+
+Creation, gathering, purchases, combat, preservation, repairs, descendant
+choices, ascension and return still use ordinary keyboard, mouse and menus.
+No saved state, XP, wealth, time, position or victory is injected. The only
+route addition is attempting eligible perk selection after each cleared Veyr
+encounter; the production rules determine whether a choice is earned. The
+driver still observes exact state and telegraph geometry.
+
+| Encounter              | Melee active / wall seconds | Caster active / wall seconds | Observed HP loss, melee / caster |
+| ---------------------- | --------------------------: | ---------------------------: | -------------------------------: |
+| Woodland anchor        |               12.07 / 12.06 |                11.56 / 11.69 |                            0 / 0 |
+| Intake guardian        |               19.85 / 19.98 |                24.02 / 24.15 |                            0 / 0 |
+| Grid sentinel          |               14.12 / 14.25 |                20.22 / 20.41 |                        18.52 / 0 |
+| Relay warden           |               11.34 / 11.54 |                20.07 / 20.20 |                            0 / 0 |
+| Veyr, first refuge     |          Unavailable / 5.41 |           Unavailable / 4.68 |                            0 / 0 |
+| Veyr, narrowing refuge |          Unavailable / 5.10 |           Unavailable / 4.97 |                            0 / 0 |
+| Veyr, final refuge     |          Unavailable / 8.02 |           Unavailable / 9.31 |                            0 / 0 |
+
+Small differences between active and wall observations reflect separate sampled
+clocks; they are not speed targets. Refuge active time is still `null`, because
+the refuge world clock is frozen. The melee fights total **76.36 wall seconds**,
+and caster fights total **95.42**. Thirteen-stage wall totals, including
+preparation, walking, menus and reload, are **279.70 seconds** and **212.27
+seconds** respectively. Caster avoids the three weapon-repair trips. Comparing
+these one-off durations with U008 is not a causal tuning percentage or a human
+performance estimate.
+
+| Final observation                     | Melee                     | Caster                    |
+| ------------------------------------- | ------------------------- | ------------------------- |
+| General XP                            | 208                       | 197                       |
+| Combat / magic practice               | 132 / 0                   | 132 / 65                  |
+| Returned HP / mana / stamina          | 152 / 96 / 116            | 152 / 96 / 116            |
+| Selected perks, retained after reload | Measured strikes; Duelist | Conservation; Winter grip |
+| Physical / Ember / Rime inputs        | 70 / 0 / 0                | 0 / 64 / 1                |
+| Observed Rime slow activations        | 0                         | 1                         |
+| Evade inputs                          | 10                        | 15                        |
+| Observed HP loss                      | 18.52                     | 0                         |
+| Lowest observed combat stamina / mana | 0.74 / 61.00              | 98.25 / 0.40              |
+| Healing / mana potions used           | 0 / 0                     | 0 / 1, during woodland    |
+| Equipment / potion coin spent         | 18 / 15                   | 0 / 33                    |
+| Coin remaining                        | 7                         | 7                         |
+| Checkpoint retries                    | 0                         | 0                         |
+
+The old caster's 327 general XP becomes **197**, while its 65 magic practice
+remains intact. The removed 130 XP equals the former Human premium of two
+general XP for each of those 65 successful magical hits. Melee remains at 208.
+Its remaining 11-XP advantage comes from three repairs awarding nine general
+XP in total and one equipment purchase awarding two. Those are actual extra
+productive actions, not a per-hit combat premium. Both builds now return with
+the same vital capacities in this route. Saved old characters retain their
+earned XP; these runs create new characters and do not migrate old saves.
+
+Both routes retain their starting rough stone and woven shield at 40%
+condition after three unfunded transitions. Each disclosed upkeep plan has a
+zero-coin cap and zero spending, with a twenty-point condition loss per piece.
+Melee also preserves its purchased axe UID, pays three starting stones for
+three repairs and finishes with its Basic axe at **83.2%**. Neither route uses
+the purchased healing potion. No body armor, iron, quality improvements or
+property is purchased here. The separate
+[equipment/controller comparisons](build-balance-evidence.md) assess prepared
+investment benefits; [earned recovery coverage](../tests/e2e/earned-recovery.spec.ts)
+addresses funded preservation and actual defeat/retry. These zero-retry routes
+do not substitute for that coverage.
+
+### Perk timing remains distinct from selection access
+
+| Caster observation                               | Magic XP | Recorded selected perks   |
+| ------------------------------------------------ | -------: | ------------------------- |
+| After woodland                                   |        9 | None                      |
+| After Intake preparation                         |       20 | Conservation              |
+| After Grid preparation                           |       31 | Conservation              |
+| Before the finite pursuit                        |       42 | Conservation              |
+| After the first Veyr and route-destruction stage |       49 | Conservation              |
+| After the combined second/final Veyr stage       |       65 | Conservation; Winter grip |
+| After permanent return and reload                |       65 | Conservation; Winter grip |
+
+Winter grip can now be selected in a cleared refuge and survives permanent
+return and reload. **This earned run does not establish that the second magic
+tier was available before the final fight.** The retained snapshots bracket
+the second and final fights together; there is no separate pre-final skill
+snapshot. The direct route still has only 49 magic XP after the first Veyr
+stage. No extra grinding was inserted to conceal late tier timing, and the
+final selected perk alone is not evidence it affected the final battle.
+
+The separate [refuge mastery E2E](../tests/e2e/refuge-mastery.spec.ts) uses an
+explicit prepared threshold case to verify an actual earned crossing and
+selection before the last encounter. That proves the location restriction is
+fixed when a player earns the choice in time; it does not prove every fresh
+build earns it before that encounter. Threshold pacing, human discovery and
+the value of alternate preparations remain distinct questions.
+
+This run's retained files are `earned-melee-campaign-metrics.json`,
+`earned-caster-campaign-metrics.json` and their thirteen stage files under
+`test-results/u010-earned/`. They use the same limitations and schema described
+above. The user has not supplied a human play session; no human difficulty,
+story comprehension, navigation success or AAA-quality conclusion is inferred.

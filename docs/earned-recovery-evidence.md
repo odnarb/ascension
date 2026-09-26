@@ -16,7 +16,7 @@ The [earned recovery test](../tests/e2e/earned-recovery.spec.ts) is a **large** 
 
 Read-only observation supplies route collision data, camera coordinates, checkpoint contents, and precise combat telegraphs. The existing earned combat driver provides assisted survival. The failed attempt deliberately spends an earned potion and wears equipment, then stops defending until actual guardian attacks cause death. This tests recovery after a genuine failed attempt; it is not a human difficulty measurement.
 
-The prepared estate contains one player-built cottage, a stored original rough stone, and carried equipment. Before challenge, the test requires a positive preservation cap below the cottage's full need. The disclosed plan must allocate that cap to the building before any gear, leave the remaining assets present with their disclosed condition loss, and charge the exact amount once. Summary and descendant saves are reloaded to check that funding and inheritance do not apply again.
+The earned estate contains one player-built cottage, a stored original rough stone, and carried equipment. Before challenge, the test requires a positive preservation cap below the cottage's full need. The disclosed plan must allocate that cap to the building before any gear, leave the remaining assets present with their disclosed condition loss, and charge the exact amount once. Summary and descendant saves are reloaded to check that funding and inheritance do not apply again.
 
 ## Results
 
