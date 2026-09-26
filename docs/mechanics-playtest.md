@@ -6,6 +6,7 @@
 | ---------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-09-24 | Assistant recommendation | Use this protocol to investigate the human difficulty and usability gaps left by the independent mechanics critique.                           |
 | 2026-09-24 | Evidence status          | No human session has been performed or inferred from automated tests. This file is a plan and blank record, not completed acceptance evidence. |
+| 2026-09-26 | User response            | The user has not played the current build yet and will provide feedback later. Human difficulty, usability and navigation remain unmeasured.   |
 
 The [balance continuation](combat-balance.md) separates earned automated routes
 from prepared controller comparisons. Neither establishes whether a new player

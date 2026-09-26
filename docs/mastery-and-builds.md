@@ -24,14 +24,16 @@ Each of the six skills has a 20-XP tier and a 60-XP tier, with two alternatives
 per tier. The second tier requires a selected first-tier perk in that skill;
 it can complement either first-tier choice. A tier cannot be selected twice.
 The journal shows current benefits, thresholds, available choices and the next
-milestone. Perk selection is settlement work and is unavailable in encounters,
-a life summary or after death. XP is an eligibility threshold, never currency.
+milestone. Under [CC002](critique-continuation.md#decisions-and-origin), first-time
+selection is available at home away from threats and in cleared, encounter-free
+refuges (including the quiet second refuge). Selection is unavailable during an
+encounter, a life summary or after death. XP is an eligibility threshold, never currency.
 
 [Perk readiness feedback](perk-readiness.md) records the approved journal cues
 for earned, unselected tiers and the difference between earned and selectable
-choices. Its feedback does not extend selection to the pursuit.
+choices. CC002 extends that feedback and first-time selection to cleared refuges.
 
-Respec removes all selections for free only at the legacy stone, within the
+Respec removes all selections for free only at the home legacy stone, within the
 same 1.7-tile interaction distance as stations. It retains XP, spells learned,
 possessions and campaign wins. Maximum-vital reductions clamp current vitals;
 reselecting a perk does not restore health, mana or stamina. Spell assignment

@@ -69,6 +69,12 @@ derived-count implementation. Existing mastery selection rules remain in force.
 
 ## Existing authority and attribution limits
 
+[U010 and CC001–CC005](../critique-continuation.md#decisions-and-origin) record
+the 2026-09-26 user request to fix the current critique, the new 9/10 or five-round
+stop rule, and separate assistant decisions for cleared-refuge choices,
+practice-only magic rewards and evidence collection. The existing doubled map
+and catalog remain authoritative. The user has not yet playtested this build.
+
 The subsequent [U008 balance continuation](../combat-balance.md#decisions-and-provenance)
 records the user's request to keep going and use a critique helper, separately
 from assistant-authored pacing targets, measured numeric refinements and XP

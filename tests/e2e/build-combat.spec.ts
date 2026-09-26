@@ -141,7 +141,7 @@ test('a real hostile impact consumes Ward once and awards defensive practice', a
     encounterDefinition('intake-guardian')!.damage * 0.6,
     3,
   );
-  expect(hit.xp).toBe(initial.xp + 2);
+  expect(hit.xp).toBe(initial.xp);
 });
 
 test('Rime applies a timed slow through an actual mouse hit and the menu pauses its remaining duration', async ({

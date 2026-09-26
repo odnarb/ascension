@@ -243,7 +243,7 @@ test('campaign location keeps the earned cue honest and explains why selections 
     'View perks',
   );
   await expect(page.locator('#perk-readiness-combat')).toHaveText(
-    '1 perk choice earned and unselected. Return home to change mastery selections.',
+    '1 perk choice earned and unselected. Return home or clear this refuge to select earned perks.',
   );
   const paused = await readState(page);
   await page.waitForTimeout(200);
@@ -253,12 +253,12 @@ test('campaign location keeps the earned cue honest and explains why selections 
   expect(stillPaused.journey.encounter).toEqual(paused.journey.encounter);
   await page.locator('#journal-mastery-combat').click();
   await expect(page.locator('#mastery-readiness')).toHaveText(
-    '1 perk choice earned and unselected. Return home to change mastery selections.',
+    '1 perk choice earned and unselected. Return home or clear this refuge to select earned perks.',
   );
   await expect(page.locator('#perk-steadfast')).toBeDisabled();
   await expect(page.locator('#perk-measured-strikes')).toBeDisabled();
   await expect(page.locator('#perk-reason-steadfast')).toHaveText(
-    'Return home to change mastery selections.',
+    'Return home or clear this refuge to select earned perks.',
   );
   expect((await readState(page)).mastery.selected).toEqual([]);
   await page.keyboard.press('Escape');

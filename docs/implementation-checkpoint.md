@@ -1,3 +1,21 @@
+# Critique continuation · 2026-09-26
+
+U010 starts from committed/pushed `8c5a075`. The user requested fixes to the
+current critique and an independent score loop, stopping at 9/10 or after five
+rounds. [Decisions and results](critique-continuation.md) own the current work.
+The map already has double the original area at 45×40 and retains world revision 2.
+
+Earned perks can now be selected between refuge encounters; respec remains at
+the home legacy stone. Spell hits and consumed Ward effects grant magic practice
+without extra general XP; existing XP and victory rewards are preserved.
+Matched equipment/Veyr comparisons support keeping their catalog/tuning values.
+The fresh funded-recovery route passes actual death, retry, upkeep and reload.
+
+**288 unit tests across 22 files**, typecheck, lint and production build pass.
+Affected browser verification and round 2 are in progress. Round 1 scored 8.8/10.
+The user confirmed human playtesting has not started; feedback will follow later.
+Prior records below are historical and do not reopen completed work.
+
 # Perk readiness · 2026-09-24
 
 U009 builds on committed/pushed `faa0b5f`. The user approved the small journal

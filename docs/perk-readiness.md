@@ -9,8 +9,9 @@
 
 The [mastery contract](mastery-and-builds.md) owns thresholds, prerequisites,
 selection location, threats, refunds and persistence. This feedback makes those
-existing rules discoverable. [Open decision B08](open-decisions.md#equipment-balance-and-interface-ambiguities)
-about selection during the pursuit remains open.
+existing rules discoverable. [CC002](critique-continuation.md#decisions-and-origin)
+subsequently extends first-time selection to cleared refuges; the cue follows
+that shared rule. The U009 evidence below remains historical.
 
 ## Player behavior
 

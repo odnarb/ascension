@@ -4,6 +4,14 @@
 
 ## Current checkout: missing implementation and assets
 
+**September 26 U010 continuation:** [current fixes and critique](critique-continuation.md)
+supersede home-only perk selection and per-hit magic/general XP coupling.
+[Equipment and controller measurements](build-balance-evidence.md) establish
+specific armor, quality and defensive-response tradeoffs without changing the
+catalog. [Earned recovery](earned-recovery-evidence.md) covers actual death,
+retry and positive upkeep. Human pacing, later-tier timing across varied routes,
+representative race balance and full production presentation remain open.
+
 **September 24 U008 balance continuation:** controlled production-controller
 comparisons establish Rime repositioning benefit and Ward prevention under
 pressure. Mana recovery and Rime reach were refined; earned XP now stays within

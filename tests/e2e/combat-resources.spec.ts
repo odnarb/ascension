@@ -53,7 +53,8 @@ test('Ember practice requires a hostile hit and survives saving', async ({
   await page.keyboard.press('I');
   const earned = await readState(page);
   expect(earned.monster.hp).toBeLessThan(50);
-  expect(earned.xp).toBeGreaterThan(0);
+  expect(earned.monster.hp).toBeGreaterThan(0);
+  expect(earned.xp).toBe(0);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.reload();

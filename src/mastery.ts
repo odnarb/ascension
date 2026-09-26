@@ -300,16 +300,43 @@ type SelectionState = {
   mastery: MasteryState;
   skills: Partial<Record<MasterySkill, number>>;
   dead: boolean;
-  journey: { location: string; summary: unknown; encounter?: unknown };
+  journey: {
+    location: string;
+    summary: unknown;
+    encounter?: unknown;
+    ascended?: boolean;
+    refuge?: number;
+    wounds?: string[];
+  };
 };
 type MasteryOutcome = { ok: boolean; message: string };
 const fail = (message: string): MasteryOutcome => ({ ok: false, message });
-function selectionFailure(state: SelectionState): MasteryOutcome | undefined {
+export function masteryContextFailure(
+  state: SelectionState,
+): MasteryOutcome | undefined {
   if (state.dead) return fail('This life has ended.');
   if (state.journey.summary)
     return fail('Continue the saved life summary first.');
-  if (state.journey.location !== 'home' || state.journey.encounter)
-    return fail('Return home to change mastery selections.');
+  const j = state.journey;
+  const requiredWound = (
+    {
+      1: 'veyr-first',
+      2: 'veyr-first',
+      3: 'veyr-second',
+      4: 'veyr-final',
+    } as Record<number, string>
+  )[j.refuge ?? 0];
+  const clearedRefuge =
+    j.location === 'refuge' &&
+    j.ascended &&
+    requiredWound &&
+    j.wounds?.includes(requiredWound);
+  if (j.encounter || (j.location !== 'home' && !clearedRefuge))
+    return fail('Return home or clear this refuge to select earned perks.');
+}
+function selectionFailure(state: SelectionState): MasteryOutcome | undefined {
+  const blocked = masteryContextFailure(state);
+  if (blocked) return blocked;
   if (!validMastery(state.mastery, state.skills))
     return fail('Your mastery selections are invalid and were not changed.');
 }
@@ -355,7 +382,10 @@ export function respecMastery(
 ): MasteryOutcome {
   const blocked = selectionFailure(state);
   if (blocked) return blocked;
-  if (!(distance(state.player, AUREN_SITE) < 1.7))
+  if (
+    state.journey.location !== 'home' ||
+    !(distance(state.player, AUREN_SITE) < 1.7)
+  )
     return fail('Approach the legacy stone to respec mastery.');
   if (state.mastery.selected.length === 0)
     return fail('There are no mastery selections to reset.');

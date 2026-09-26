@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyAction,
+  maxHp,
   maxMana,
   maxStamina,
   newGame,
@@ -367,7 +368,7 @@ describe('shared combat resources', () => {
     expect(first.ok).toBe(true);
     expect(first.state.monster.hp).toBe(30);
     expect(first.state.skills.magic).toBe(1);
-    expect(first.state.xp).toBe(2);
+    expect(first.state.xp).toBe(0);
     expect(first.state.kills).toBe(0);
     expect(initial.monster.hp).toBe(50);
     const won = applyAction(first.state, {
@@ -381,7 +382,7 @@ describe('shared combat resources', () => {
     expect(won.inventory.coin).toBe(initial.inventory.coin + 3);
     expect(won.skills.combat).toBe(12);
     expect(won.skills.magic).toBe(2);
-    expect(won.xp).toBe(18);
+    expect(won.xp).toBe(14);
     const loaded = parseSave(JSON.stringify(won));
     for (const state of [won, loaded]) {
       const repeated = applyAction(state, {
@@ -423,7 +424,7 @@ describe('shared combat resources', () => {
       magic: true,
     });
     expect(first.state.skills.magic).toBe(1);
-    expect(first.state.xp).toBe(2);
+    expect(first.state.xp).toBe(0);
     const liberated = applyAction(first.state, {
       type: 'damageRegionalBoss',
       amount: 170,
@@ -444,7 +445,7 @@ describe('shared combat resources', () => {
     });
     expect(hit.ok).toBe(true);
     expect(hit.state.skills.magic).toBe(arena.skills.magic + 1);
-    expect(hit.state.xp).toBe(arena.xp + 2);
+    expect(hit.state.xp).toBe(arena.xp);
     expect(
       applyAction(hit.state, {
         type: 'damageEncounter',
@@ -453,6 +454,37 @@ describe('shared combat resources', () => {
       }).state,
     ).toBe(hit.state);
   });
+  it('rewards the same victory equally regardless of spell hit splitting, while retaining skill practice', () => {
+    for (const race of ['human', 'elf'] as const) {
+      const outcomes = [1, 2, 10].map((hits) => {
+        let s = newGame(race);
+        s.xp = 119;
+        Object.assign(s.player, { x: s.monster.x, y: s.monster.y });
+        for (let i = 0; i < hits; i++) {
+          const result = applyAction(s, {
+            type: 'damageBoar',
+            amount: 50 / hits,
+            magic: true,
+          });
+          expect(result.ok).toBe(true);
+          s = result.state;
+        }
+        expect(s.skills.magic).toBe(hits);
+        expect(s.player.hp).toBe(newGame(race).player.hp);
+        expect(parseSave(JSON.stringify(s))).toEqual(s);
+        return {
+          xp: s.xp,
+          combat: s.skills.combat,
+          kills: s.kills,
+          hpMax: maxHp(s),
+        };
+      });
+      expect(outcomes[0]).toEqual(outcomes[1]);
+      expect(outcomes[0]).toEqual(outcomes[2]);
+      expect(outcomes[0].xp).toBe(119 + (race === 'human' ? 14 : 12));
+    }
+  });
+
   it('shares the same jump protection window, with a vulnerable landing', () => {
     expect(JUMP).toEqual({
       cost: 15,
@@ -524,10 +556,10 @@ describe('shared combat resources', () => {
     human.xp = 100;
     expect(awardMagicHit(human, 10, 0)).toBe(true);
     expect(human.skills.magic).toBe(41);
-    expect(human.xp).toBe(102);
+    expect(human.xp).toBe(100);
     const elf = newGame('elf');
     awardMagicHit(elf, 10, 1);
-    expect(elf.xp).toBe(1);
+    expect(elf.xp).toBe(0);
   });
 
   it('guard drains stamina, blocks regeneration and requires releasing to recover', () => {

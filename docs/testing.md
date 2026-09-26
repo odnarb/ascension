@@ -11,6 +11,11 @@ scope and dependencies, not its assertion count or duration.
 
 ## Applying the sizes
 
+[U010 critique continuation](critique-continuation.md#verification) applies these
+same sizes to refuge selection, practice-only magic rewards, matched controller
+comparisons and earned funded recovery. Prepared comparisons and threshold
+fixtures remain separate from fresh earned routes and future human feedback.
+
 - Use unit tests for campaign transitions, eligibility, reward idempotence,
   preservation calculations, item actions and save conversion with local fixtures.
 - Use medium tests when an integration warrants them, such as a future save

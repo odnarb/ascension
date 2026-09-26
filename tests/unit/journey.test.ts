@@ -28,6 +28,7 @@ import {
 import { createEquipment } from '../../src/equipment';
 import { FIRST_REGIONAL_BOSS } from '../../src/campaign';
 import { trader } from '../../src/world';
+import { masteryReadiness } from '../../src/mastery-readiness';
 import v7 from '../fixtures/save-v7.json';
 
 it('teaches the active guardian response instead of giving directions to its entrance', () => {
@@ -102,6 +103,61 @@ function rift(s: State, target: 'next' | 'escape' | 'forward' | 'restore') {
   return act(s, { type: 'rift', target });
 }
 afterEach(() => vi.unstubAllGlobals());
+
+describe('earned choices between refuge encounters', () => {
+  it('allows first-time choices in each cleared refuge, persists through transitions, and never refills vitals', () => {
+    let s = pursue();
+    s.skills.magic = 60;
+    expect(applyAction(s, { type: 'choosePerk', id: 'deep-well' }).ok).toBe(
+      false,
+    );
+    s = winEncounter(s);
+    s.player.hp = 42;
+    s.player.mana = 19;
+    s.player.stamina = 13;
+    // The same coordinates as an overworld threat are not a threat here.
+    Object.assign(s.player, { x: s.monster.x, y: s.monster.y });
+    expect(masteryReadiness(s).skills.magic.ready).toBe(1);
+    const vitals = { ...s.player };
+    s = act(s, { type: 'choosePerk', id: 'deep-well' });
+    expect(s.player).toEqual(vitals);
+    expect(applyAction(s, { type: 'choosePerk', id: 'conservation' }).ok).toBe(
+      false,
+    );
+    expect(masteryReadiness(s).skills.magic.ready).toBe(1);
+    Object.assign(s.player, AUREN_SITE);
+    expect(applyAction(s, { type: 'respecMastery' }).ok).toBe(false);
+    Object.assign(s.player, ARENA.spawn);
+    s = parseSave(JSON.stringify(s));
+    expect(s.mastery.selected).toContain('deep-well');
+    s = rift(s, 'next');
+    expect(s.journey.refuge).toBe(2);
+    s = act(s, { type: 'choosePerk', id: 'winter-grip' });
+    s = rift(rift(rift(s, 'escape'), 'forward'), 'next');
+    expect(s.journey.refuge).toBe(3);
+    expect(applyAction(s, { type: 'choosePerk', id: 'steadfast' }).ok).toBe(
+      false,
+    );
+    s = act(winEncounter(s), { type: 'choosePerk', id: 'steadfast' });
+    s = rift(s, 'next');
+    expect(s.journey.refuge).toBe(4);
+    s = act(winEncounter(s), { type: 'choosePerk', id: 'duelist' });
+    const reloaded = parseSave(JSON.stringify(s));
+    expect(reloaded).toEqual(s);
+    expect(reloaded.mastery.selected).toEqual([
+      'deep-well',
+      'winter-grip',
+      'steadfast',
+      'duelist',
+    ]);
+    for (const id of ['winter-grip', 'lasting-ward'] as const)
+      expect(applyAction(s, { type: 'choosePerk', id }).ok).toBe(false);
+    s.dead = true;
+    expect(applyAction(s, { type: 'choosePerk', id: 'forest-lore' }).ok).toBe(
+      false,
+    );
+  });
+});
 
 describe('POC consumables and settlement boundaries', () => {
   it('buys catalog potions and restores only the missing vital without wasting full-stat stock', () => {

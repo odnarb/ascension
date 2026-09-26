@@ -1,6 +1,6 @@
 # Open Decisions and Implementation Questions
 
-**Status:** remaining unresolved items, updated September 24, 2026. The [master](story-and-progression.md) settles the campaign's governing rules. [Dated decisions and origins](decisions/README.md) record subsequent approvals. Resolved portions are identified below so that a remaining detail does not reopen an approved direction.
+**Status:** remaining unresolved items, updated September 26, 2026. The [master](story-and-progression.md) settles the campaign's governing rules. [Dated decisions and origins](decisions/README.md) record subsequent approvals. Resolved portions are identified below so that a remaining detail does not reopen an approved direction.
 
 ## Already settled — do not reopen by accident
 
@@ -56,24 +56,24 @@ Veyr's possible influence on institutions is a candidate extension, not a requir
 
 Opening access partially settled September 13: replace the current map's copper deposits with iron and enable the catalog's iron smelting and forge recipes as the next armor material after leather. This does not settle broader shop stock, bronze/tin access, or additional iron-tool speed bonuses.
 
-| ID  | Question                                                                                                                          | Treatment in this pack                                                                                                                                                                                                    |
-| --- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B02 | Resolved 2026-09-24: equipment pricing uses `1 + 0.2 × quality tier`.                                                             | Assistant recommendation explicitly approved by the user with Toren's first-pass scope; [market contract](items-and-equipment.md#u007-equipment-market--2026-09-24). The condition factor remains separate.               |
-| B03 | What is available at the opening, and what governs shop stock, recipes, deposits, and stations?                                   | Preserve numeric item/recipe data without chronological gate metadata. Do not assume every item is freely available.                                                                                                      |
-| B04 | How do iron and later tools affect gathering efficiency?                                                                          | Retain the supplied formula's explicit bronze bonus without inventing later-metal bonuses; tune alongside the new access model.                                                                                           |
-| B05 | Should exhausted player-sale rows disappear immediately or remain disabled until the dialog closes?                               | Supplied descriptions conflict. Preserve model quantities, stable focus/scroll, and no duplicate transactions; resolve exact row behavior in the UI implementation.                                                       |
-| B06 | Do broken items stay equipped or automatically unequip?                                                                           | Staying equipped is the documented provisional default. Automatic removal is an unaccepted alternative.                                                                                                                   |
-| B07 | Exact additional active-guard mitigation, species/pelt conversions beyond documented yields, and full specialist price schedules. | Not fully specified; do not manufacture missing balance values.                                                                                                                                                           |
-| B08 | When should a mastery tier earned during the one-way pursuit become selectable?                                                   | Open assistant recommendation, 2026-09-24. Retain the current home/settlement selection rule until resolved; see [U008's independent critique](reviews/mechanics-balance-review.md#actionable-remaining-recommendations). |
+| ID  | Question                                                                                                                          | Treatment in this pack                                                                                                                                                                                              |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B02 | Resolved 2026-09-24: equipment pricing uses `1 + 0.2 × quality tier`.                                                             | Assistant recommendation explicitly approved by the user with Toren's first-pass scope; [market contract](items-and-equipment.md#u007-equipment-market--2026-09-24). The condition factor remains separate.         |
+| B03 | What is available at the opening, and what governs shop stock, recipes, deposits, and stations?                                   | Preserve numeric item/recipe data without chronological gate metadata. Do not assume every item is freely available.                                                                                                |
+| B04 | How do iron and later tools affect gathering efficiency?                                                                          | Retain the supplied formula's explicit bronze bonus without inventing later-metal bonuses; tune alongside the new access model.                                                                                     |
+| B05 | Should exhausted player-sale rows disappear immediately or remain disabled until the dialog closes?                               | Supplied descriptions conflict. Preserve model quantities, stable focus/scroll, and no duplicate transactions; resolve exact row behavior in the UI implementation.                                                 |
+| B06 | Do broken items stay equipped or automatically unequip?                                                                           | Staying equipped is the documented provisional default. Automatic removal is an unaccepted alternative.                                                                                                             |
+| B07 | Exact additional active-guard mitigation, species/pelt conversions beyond documented yields, and full specialist price schedules. | Not fully specified; do not manufacture missing balance values.                                                                                                                                                     |
+| B08 | First-pass resolution, 2026-09-26: earned perks can be selected in cleared, encounter-free refuges.                               | [CC002](critique-continuation.md#decisions-and-origin), an assistant implementation choice under the user's U010 fix request. Threshold pacing still needs human feedback; respec remains at the home legacy stone. |
 
 The supplied creation recipes have no crafting-XP threshold; improvement does. Do not make the campaign's merchant or spell-focused builds depend on mastering every craft merely to simplify access.
 
 B08 comes from the [earned caster route](earned-campaign-evidence.md): a late
-magic milestone can arrive after departure, while the current home-only menu
-prevents selecting that choice during the pursuit. Completion still works.
-First-time selection in a cleared, encounter-free refuge is an assistant
-recommendation for comparison, not an approved change. Free respec remains at
-the legacy stone, and destroyed routes remain destroyed. Do not silently lower
+magic milestone arrived after departure, while the former home-only menu
+prevented selecting that choice during the pursuit. Completion still worked.
+CC002 now implements first-time selection in a cleared, encounter-free refuge
+under the user's critique-fix request. Free respec remains at the home
+legacy stone, and destroyed routes remain destroyed. Do not silently lower
 the milestone, grant extra XP or add practice merely to hide this timing.
 
 ## Deferred subsystem scope

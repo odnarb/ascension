@@ -292,6 +292,7 @@ for (const build of [
       const departure = (await readState(page)).journey.departure!;
       await record('Wound Veyr and destroy both retreat routes', async () => {
         await fightEarnedCampaign(page, build, fights);
+        await selectEarnedBuild();
         await walkTo(page, REFUGE_SITES.portal, 0.8);
         await page.keyboard.press('E');
         expect((await readState(page)).journey.refuge).toBe(2);
@@ -308,10 +309,12 @@ for (const build of [
         'Win the narrowing refuge and final Veyr encounter',
         async () => {
           await fightEarnedCampaign(page, build, fights);
+          await selectEarnedBuild();
           await walkTo(page, REFUGE_SITES.portal, 0.8);
           await page.keyboard.press('E');
           await fightEarnedCampaign(page, build, fights);
           expect((await readState(page)).journey.victory).toBe(true);
+          await selectEarnedBuild();
         },
       );
       await record(

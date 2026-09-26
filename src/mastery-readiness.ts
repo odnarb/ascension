@@ -1,4 +1,9 @@
-import { choosePerk, PERKS, type MasterySkill } from './mastery';
+import {
+  choosePerk,
+  masteryContextFailure,
+  PERKS,
+  type MasterySkill,
+} from './mastery';
 import { masterySafetyFailure, type State } from './model';
 
 type SkillReadiness = { earned: number; ready: number; reason: string };
@@ -22,13 +27,7 @@ export function masteryReadiness(s: State) {
     ),
   );
   const safetyFailure = masterySafetyFailure(s);
-  // A stale overworld position should not obscure why an arena, refuge,
-  // ended life or saved summary cannot accept a selection.
-  const contextBlocked =
-    s.dead ||
-    s.journey.summary ||
-    s.journey.location !== 'home' ||
-    s.journey.encounter;
+  const contextFailure = masteryContextFailure(s);
   let earned = 0;
   let ready = 0;
   for (const perk of tiers) {
@@ -51,8 +50,8 @@ export function masteryReadiness(s: State) {
       },
       perk.id,
     );
-    const reason = contextBlocked
-      ? outcome.message
+    const reason = contextFailure
+      ? contextFailure.message
       : safetyFailure || (outcome.ok ? '' : outcome.message);
     if (reason) {
       skill.reason ||= reason;

@@ -411,6 +411,7 @@ export function note(s: State, message: string) {
   s.log = [message, ...s.log].slice(0, 8);
 }
 export function masterySafetyFailure(s: State) {
+  if (s.journey.location !== 'home') return '';
   return (s.campaign.regionalBoss.hp > 0 && bossInArena(s.player)) ||
     (s.monster.hp > 0 && distance(s.player, s.monster) < 4)
     ? 'Move away from nearby threats to change mastery.'
@@ -955,7 +956,7 @@ export function applyAction(original: State, action: Action): Outcome {
         if (amount > 0 && action.hostile && s.combatEffects.ward > 0) {
           amount *= 0.6;
           s.combatEffects.ward = 0;
-          awardPractice(s, 'magic', 1);
+          awardPractice(s, 'magic', 1, false);
         }
         if (amount > 0) {
           for (const slot of [

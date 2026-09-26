@@ -100,7 +100,7 @@ describe('derived mastery readiness (unit; no network)', () => {
       expect(masteryReadiness(s).skills.combat).toEqual({
         earned: 2,
         ready: 0,
-        reason: 'Return home to change mastery selections.',
+        reason: 'Return home or clear this refuge to select earned perks.',
       });
     },
   );
@@ -116,7 +116,7 @@ describe('derived mastery readiness (unit; no network)', () => {
     expect(masteryReadiness(s).skills.combat).toEqual({
       earned: 2,
       ready: 0,
-      reason: 'Return home to change mastery selections.',
+      reason: 'Return home or clear this refuge to select earned perks.',
     });
   });
 

@@ -250,7 +250,7 @@ describe('controlled spell tactics (unit, local functions only)', () => {
     expect(ward.manaAfterCast).toBe(control.manaAfterCast - 22);
     expect(ward.state.combatEffects.ward).toBe(0);
     expect(ward.state.skills.magic).toBe(21);
-    expect(ward.state.xp).toBe(2);
+    expect(ward.state.xp).toBe(0);
   });
 
   it('supports the same deliberate attack windows while retaining mana pressure, wear and unchanged damage rules', () => {

@@ -10,6 +10,11 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 26 critique continuation:** [U010 decisions and results](critique-continuation.md)
+address the current critique with an independent review loop, stopping at
+9/10 or after five rounds. This supersedes the previous loop's stop threshold;
+historical scores remain unchanged. Human playtesting is pending user feedback.
+
 **September 24 perk feedback:** [U009 journal readiness cues](perk-readiness.md)
 make earned, unselected mastery choices visible and distinguish them from
 choices currently blocked by prerequisites, location or threats.
@@ -19,8 +24,8 @@ record the measured mana-recovery and Rime-reach refinements, XP save-boundary
 correction and earned whole-campaign comparison scope. The independent
 [balance critique](reviews/mechanics-balance-review.md) owns its assessment.
 
-The current [mechanics quality review](mechanics-quality.md) uses the user's
-new 9.5/10 threshold. [Combat rules](combat.md) document its provisional resource,
+The earlier [mechanics quality review](mechanics-quality.md) used the user's
+9.5/10 threshold. [Combat rules](combat.md) document provisional resource,
 defense, evasion and encounter refinements. Numbered files in `reviews/` are
 evidence records; subsystem documents continue to own current rules.
 

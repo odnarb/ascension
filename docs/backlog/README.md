@@ -1,5 +1,11 @@
 # Implementation backlog
 
+**U010 critique fixes · September 26, 2026:** [decisions and review loop](../critique-continuation.md)
+resolve first-time perk selection in cleared refuges and separate magic practice
+from general victory XP. Matched equipment/controller comparisons and earned
+funded recovery extend evidence for T024/T025/T033. Existing ticket IDs and
+deferred production scope remain intact; no additional map expansion is needed.
+
 **U008 balance continuation · September 24, 2026:** [measured combat refinements](../combat-balance.md)
 and XP save-boundary corrections extend the delivered mechanics. Earned
 whole-campaign validation is tracked separately from the historical prepared

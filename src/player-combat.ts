@@ -174,7 +174,7 @@ export function awardMagicHit(s: State, beforeHp: number, afterHp: number) {
     afterHp >= beforeHp
   )
     return false;
-  awardPractice(s, 'magic', 1);
+  awardPractice(s, 'magic', 1, false);
   return true;
 }
 

@@ -9,12 +9,12 @@ rewards, retries and continuity.
 
 ## Player actions
 
-| Action          | Cost and recovery                                                         | Behavior                                                                                                                                                                                                                            |
-| --------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Physical attack | By weapon family; see the U007 table below                                | Existing item damage, race/combat mastery and campaign bonuses. Reach, aim and recovery depend on the weapon; selected perks modify cost and wear.                                                                                  |
-| Ember           | 15 mana; 0.6 seconds                                                      | 20 base damage plus campaign bonuses; 3.6-tile range. A successful hostile hit grants 1 magic XP and 1 general XP (2 for humans under existing rounding). Misses, protected villagers and defeated targets grant none.              |
-| Guard           | 5 stamina/second while held; each impact costs `max(8, raw damage × 0.5)` | A functional shield protects the facing hemisphere. Attack recovery prevents guarding. Insufficient impact reserve exhausts stamina and takes an unblocked hit; a funded block retains the existing 3/14 damage factor after armor. |
-| Jump / dodge    | 15 stamina; 0.65 seconds                                                  | The first 0.5 seconds evade enemy hits; the final 0.15 seconds are vulnerable recovery. Same rule for wildlife, regional and campaign encounters.                                                                                   |
+| Action          | Cost and recovery                                                         | Behavior                                                                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Physical attack | By weapon family; see the U007 table below                                | Existing item damage, race/combat mastery and campaign bonuses. Reach, aim and recovery depend on the weapon; selected perks modify cost and wear.                                                                                    |
+| Ember           | 15 mana; 0.6 seconds                                                      | 20 base damage plus campaign bonuses; 3.6-tile range. A successful hostile hit grants 1 magic practice XP. General XP comes from the victory, not individual spell hits. Misses, protected villagers and defeated targets grant none. |
+| Guard           | 5 stamina/second while held; each impact costs `max(8, raw damage × 0.5)` | A functional shield protects the facing hemisphere. Attack recovery prevents guarding. Insufficient impact reserve exhausts stamina and takes an unblocked hit; a funded block retains the existing 3/14 damage factor after armor.   |
+| Jump / dodge    | 15 stamina; 0.65 seconds                                                  | The first 0.5 seconds evade enemy hits; the final 0.15 seconds are vulnerable recovery. Same rule for wildlife, regional and campaign encounters.                                                                                     |
 
 Guard and attack recovery suspend both mana and stamina regeneration. Outside
 those states, mana recovers at 6/second and stamina at 15/second. U008 increased
@@ -118,7 +118,7 @@ mastery table. Rime leaves committed charges, strike geometry, warnings and
 recovery timers unchanged. U008 increased its reach from 3.2 to 5.5 tiles so it
 can slow an approaching guardian before that guardian commits to an attack.
 The shared spell definition also governs campaign hit validation. Ward is damage prevention, not healing. It awards one
-magic practice and the corresponding existing general XP only when a hostile
+magic practice (without general XP) only when a hostile
 hit actually consumes it and prevents damage. Ward casts/expiration give no XP;
 Ember/Rime practice still requires actual damage to a living hostile target.
 Failed, locked or duplicate-Ward casts spend nothing. A committed missed or
@@ -135,7 +135,10 @@ No new character art or major animation/effects production is required for this
 mechanical implementation.
 
 Earned skill and general XP saturate at the existing save-format limit of one
-billion. Ordinary practice, offensive hits, Ward prevention and boss victories
-retain their existing rewards and race rounding below that limit. Reaching the
+billion. [CC005](critique-continuation.md#decisions-and-origin), recorded on
+2026-09-26, separates hostile spell/Ward practice from general XP so splitting
+the same hostile damage into more casts cannot increase maximum-vital growth.
+Previously earned XP is retained. Victory and other productive-action rewards
+retain their existing race rounding below that limit. Reaching the
 limit cannot invalidate an otherwise valid save or prevent equipment trading;
 other transaction limits continue to apply.
