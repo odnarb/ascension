@@ -71,6 +71,11 @@ request, implementation recommendations and pending design choices.
 the user's September 26 implementation request and the separate presentation
 choices made to deliver it.
 
+[T015 terrain height](../terrain-height.md#decisions-and-origin) records the
+September 26 request to take the next queued item. Its table separates the
+existing terrain rules from the assistant's raised-shelf layout and conservative
+saved-property treatment.
+
 ## Perk readiness feedback
 
 [U009 and PR001](../perk-readiness.md#decision-and-origin) record the

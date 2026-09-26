@@ -1,7 +1,13 @@
-export const TILE_W = 80,
-  TILE_H = 40,
-  MAP_WIDTH = 45,
-  MAP_HEIGHT = 40;
+import { MAP_WIDTH, MAP_HEIGHT } from './world-metrics';
+import { terrainPlacementClear } from './home-terrain';
+export {
+  TILE_W,
+  TILE_H,
+  MAP_WIDTH,
+  MAP_HEIGHT,
+  iso,
+  uniso,
+} from './world-metrics';
 // Compatibility for consumers that only need a maximum dimension.
 export const MAP_SIZE = Math.max(MAP_WIDTH, MAP_HEIGHT);
 export const LAND_MAX_X = MAP_WIDTH - 3,
@@ -16,14 +22,6 @@ export const WOODLAND_BOSS_HOME = { x: 12, y: 31.7 };
 export const WOODLAND_ARENA = { minX: 10.1, maxX: 13.9, minY: 29, maxY: 33 };
 export const WORKS_SITE = { x: 12, y: 35.2 };
 export const WORKS_WARD = { minX: 10.5, maxX: 13.5, minY: 33.2, maxY: 36 };
-export const iso = (x: number, y: number) => ({
-  x: ((x - y) * TILE_W) / 2,
-  y: ((x + y) * TILE_H) / 2,
-});
-export const uniso = (x: number, y: number) => ({
-  x: x / TILE_W + y / TILE_H,
-  y: y / TILE_H - x / TILE_W,
-});
 export const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y);
 export type Fixture = {
@@ -364,6 +362,7 @@ export function staticPlacementBlocked(
     !Number.isFinite(x) ||
     !Number.isFinite(y) ||
     water(x, y) ||
+    (!allowSceneryYield && !terrainPlacementClear(x, y, buildings)) ||
     nearRoad(x, y, 1.4) ||
     reservedCampaignSite(x, y) ||
     villagers.some((npc) => distance(point, npc) <= 1.5) ||

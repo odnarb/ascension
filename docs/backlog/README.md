@@ -12,6 +12,13 @@ Ticket IDs, saved priorities, requirements and completion states stay the same.
 
 ## Recent work
 
+**T015 terrain height · September 26, 2026:** the iron upland now has a raised
+shelf and stairs. Drawing, feet, shadows, picking, movement and interaction reach
+share its height data. Saved property takes priority over the new terrain, and
+cliffs cannot be crossed by walking or jumping. See the [layout and checks](../terrain-height.md).
+The existing map size and world identities are retained; T016 materials/chunks
+and T017 Stonepass remain separate work.
+
 **T009 gathering feedback · September 26, 2026:** trees now fall and leave stumps;
 mined rocks and picked plants keep visible remains until they recover. Work
 produces matching chips, fragments or leaves. Interruption and reload checks
@@ -70,7 +77,7 @@ the user individually authored or approved each number.
 | T030–T034                    | Authored amends, AI/Auren, ascension and finite pursuit delivered.                                                                            | Broad harm roster, terrain expansion and production presentation deferred.                 |
 | T035                         | Permanent victory, restoration state and fixed return delivered.                                                                              | Simulated regional destruction/inhabitant-release scenes deferred.                         |
 | T036                         | Optional celebration and retained home access delivered.                                                                                      | Named guest continuity and a playable city deferred.                                       |
-| T015/T017/appearance tickets | Retained future scope.                                                                                                                        | Expanded terrain and production assets are not prerequisites for the POC.                  |
+| T015/T017/appearance tickets | T015 shared home height delivered September 26; T017 and remaining appearance scope retained.                                                 | Expanded regions and production assets are not prerequisites for the POC.                  |
 
 See [POC rules and evidence](../campaign-poc.md), [test sizes](../testing.md),
 and the individual tickets below. The 9 epics and 62 ticket IDs are retained;

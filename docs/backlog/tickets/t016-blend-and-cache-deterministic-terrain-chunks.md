@@ -8,7 +8,10 @@
 
 ## What works today
 
-The world still uses its flat prototype floor. The documented `terrain-materials.png` artwork has not been recovered; its description alone is not the asset.
+The world uses prototype floor colors, with shared height and stairs added by
+[T015](../../terrain-height.md). The documented `terrain-materials.png` artwork
+has not been recovered; its description alone is not the asset. The current
+whole-map bake is not the chunk system requested here.
 
 ## What to do
 

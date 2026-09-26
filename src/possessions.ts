@@ -3,6 +3,7 @@ import { validEquipmentState, type EquipmentInstance } from './equipment';
 import { maxStamina, type State } from './model';
 import { distance } from './world';
 import { perkBonus } from './mastery';
+import { terrainReach } from './home-terrain';
 
 export type HouseStorage = {
   inventory: Record<Resource, number>;
@@ -29,7 +30,8 @@ export function storageAccessible(s: State, cottageId: string) {
         b.kind === 'cottage' &&
         !b.construction &&
         b.condition > 0 &&
-        distance(b, s.player) < 1.7,
+        distance(b, s.player) < 1.7 &&
+        terrainReach(s.player, b, s.buildings),
     )
   );
 }

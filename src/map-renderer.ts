@@ -1,8 +1,8 @@
 import type { State } from './model';
+import { homeTerrain } from './home-terrain';
 import {
   MAP_WIDTH,
   MAP_HEIGHT,
-  iso,
   water,
   terrainAt,
   fixturesForBuildings,
@@ -27,24 +27,22 @@ export function drawLocalMap(
   const w = canvas.width,
     h = canvas.height;
   const margin = overview ? 24 : 10;
+  const terrain = homeTerrain(s.buildings);
   const scale = Math.min(
     (w - margin * 2) / ((MAP_WIDTH + MAP_HEIGHT) * 40),
     (h - margin * 2) / ((MAP_WIDTH + MAP_HEIGHT) * 20),
   );
-  const point = (x: number, y: number) => {
-    const p = iso(x, y);
-    return {
-      x: w / 2 + (p.x - (MAP_WIDTH - MAP_HEIGHT) * 20) * scale,
-      y: h / 2 + (p.y - (MAP_WIDTH + MAP_HEIGHT) * 10) * scale,
-    };
-  };
+  const screenPoint = (p: Point) => ({
+    x: w / 2 + (p.x - (MAP_WIDTH - MAP_HEIGHT) * 20) * scale,
+    y: h / 2 + (p.y - (MAP_WIDTH + MAP_HEIGHT) * 10) * scale,
+  });
+  const point = (x: number, y: number) => screenPoint(terrain.project(x, y));
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = '#203d38';
   ctx.fillRect(0, 0, w, h);
   for (let x = 0; x < MAP_WIDTH; x++)
     for (let y = 0; y < MAP_HEIGHT; y++) {
       if (water(x, y)) continue;
-      const p = point(x, y);
       ctx.fillStyle = {
         woodland: '#526b4d',
         meadow: '#758650',
@@ -52,24 +50,45 @@ export function drawLocalMap(
         wetland: '#4a6955',
       }[terrainAt(x, y)];
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y - 20 * scale);
-      ctx.lineTo(p.x + 40 * scale, p.y);
-      ctx.lineTo(p.x, p.y + 20 * scale);
-      ctx.lineTo(p.x - 40 * scale, p.y);
+      terrain.tileCorners(x, y).forEach(({ screen }, index) => {
+        const p = screenPoint(screen);
+        if (!index) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
       ctx.closePath();
       ctx.fill();
     }
+  for (const face of terrain.cliffFaces()) {
+    ctx.fillStyle = '#414d3c';
+    ctx.beginPath();
+    face.screen.forEach((screen, index) => {
+      const p = screenPoint(screen);
+      if (!index) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.closePath();
+    ctx.fill();
+  }
   for (const road of roads) {
     const style = roadPresentation(road);
     ctx.strokeStyle = cssColor(style.color);
     ctx.lineWidth = Math.max(overview ? 2 : 1, style.radius * 65 * scale);
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.beginPath();
-    road.points.forEach((entry, index) => {
-      const p = point(entry.x, entry.y);
-      if (!index) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
-    });
+    const start = point(road.points[0].x, road.points[0].y);
+    ctx.moveTo(start.x, start.y);
+    for (let index = 1; index < road.points.length; index++) {
+      const a = road.points[index - 1],
+        b = road.points[index];
+      const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 4);
+      for (let step = 1; step <= steps; step++) {
+        const p = point(
+          a.x + ((b.x - a.x) * step) / steps,
+          a.y + ((b.y - a.y) * step) / steps,
+        );
+        ctx.lineTo(p.x, p.y);
+      }
+    }
     ctx.stroke();
   }
   for (const fixture of fixturesForBuildings(s.buildings)) {

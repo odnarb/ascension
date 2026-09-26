@@ -10,6 +10,7 @@ import { iso, fixturesForBuildings, fixtureRadius } from './world';
 import { perkBonus } from './mastery';
 import { awardPractice } from './experience';
 import { SPELLS, type SpellId } from './spells';
+import { terrainReach } from './home-terrain';
 
 export type CombatHand = 'leftHand' | 'rightHand';
 export const VITAL_RECOVERY = { mana: 6, stamina: 15 } as const;
@@ -184,8 +185,11 @@ export function attackFacesTarget(
   facing: Point,
   target: Point,
   profile: Pick<AttackProfile, 'aimHalfAngle'>,
+  project: (point: Point) => Point = (point) => iso(point.x, point.y),
 ) {
-  const direction = iso(target.x - player.x, target.y - player.y);
+  const start = project(player),
+    end = project(target),
+    direction = { x: end.x - start.x, y: end.y - start.y };
   const length = Math.hypot(direction.x, direction.y);
   const facingLength = Math.hypot(facing.x, facing.y);
   return (
@@ -202,8 +206,11 @@ export function guardFacesAttacker(
   player: Point,
   facing: Point,
   attacker: Point,
+  project: (point: Point) => Point = (point) => iso(point.x, point.y),
 ) {
-  const direction = iso(attacker.x - player.x, attacker.y - player.y);
+  const start = project(player),
+    end = project(attacker),
+    direction = { x: end.x - start.x, y: end.y - start.y };
   const length = Math.hypot(direction.x, direction.y);
   return (
     Math.hypot(facing.x, facing.y) > 0 &&
@@ -215,12 +222,13 @@ export const guardImpactCost = (rawDamage: number, s?: State) =>
   Math.max(8, rawDamage * 0.5) *
   (1 - (s ? perkBonus(s, 'guardImpactReduction') : 0));
 
-/** Normal attacks respect solid footprints; plants, crops and water are not cover. */
+/** Home attacks respect cliffs and solid footprints; plants, crops and water are not cover. */
 export function hasAttackLineOfSight(
   from: Point,
   to: Point,
   buildings: State['buildings'],
 ) {
+  if (!terrainReach(from, to, buildings)) return false;
   const obstacles = [
     ...fixturesForBuildings(buildings)
       .filter((f) => !['camp', 'berries', 'herbs'].includes(f.kind))

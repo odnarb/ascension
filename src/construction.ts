@@ -1,5 +1,6 @@
 import type { Building, BuildingKind, State } from './model';
 import { distance } from './world';
+import { terrainReach } from './home-terrain';
 
 /** Elapsed work is saved; the decision to keep working belongs to the live scene. */
 export type Construction = { workSeconds: number };
@@ -63,7 +64,8 @@ export function workConstruction(s: State, id: string, seconds: number) {
     s.dead ||
     s.journey.location !== 'home' ||
     s.journey.summary ||
-    distance(s.player, building) > 2
+    distance(s.player, building) > 2 ||
+    !terrainReach(s.player, building, s.buildings)
   )
     return {
       ok: false,

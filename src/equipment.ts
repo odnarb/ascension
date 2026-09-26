@@ -14,6 +14,7 @@ import {
 } from './items';
 import { distance, fixtures } from './world';
 import { perkBonus, type MasteryState } from './mastery';
+import { terrainReach } from './home-terrain';
 
 export interface EquipmentInstance {
   uid: string;
@@ -132,10 +133,18 @@ export function toolFactor(s: EquipmentState, resource: Resource) {
 export function stationAvailable(s: EquipmentState, station: Station) {
   return (
     station === 'hand' ||
-    fixtures.some((f) => f.kind === station && distance(s.player, f) < 1.7) ||
+    fixtures.some(
+      (f) =>
+        f.kind === station &&
+        distance(s.player, f) < 1.7 &&
+        terrainReach(s.player, f, s.buildings ?? []),
+    ) ||
     (station === 'forge' &&
       !!s.buildings?.some(
-        (b) => b.kind === 'forge' && distance(s.player, b) < 1.7,
+        (b) =>
+          b.kind === 'forge' &&
+          distance(s.player, b) < 1.7 &&
+          terrainReach(s.player, b, s.buildings ?? []),
       ))
   );
 }

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { ATLAS_GROUNDING, WORLD_SPRITES } from './world-sprites';
+import { homeTerrain } from './home-terrain';
+import { SpatialIndex } from './spatial-index';
 import {
   activeEquipment,
   carrySpeed,
@@ -55,6 +57,7 @@ import {
   terrainAt,
   wildlifeHomes,
   type Fixture,
+  type Point,
 } from './world';
 import {
   roadPresentation,
@@ -128,6 +131,18 @@ export class WorldScene extends Phaser.Scene {
   private fixtureShadows = new Map<string, Phaser.GameObjects.Container>();
   private fixtureCacheKey = '';
   private effectiveFixtures = fixtures;
+  private fixtureIndex = new SpatialIndex(fixtures);
+  private terrain = homeTerrain([]);
+  private terrainMasks = new Map<
+    Phaser.GameObjects.Image,
+    {
+      graphics: Phaser.GameObjects.Graphics;
+      mask: Phaser.Display.Masks.GeometryMask;
+      key: string;
+      terrain: ReturnType<typeof homeTerrain>;
+      polygons: Point[][];
+    }
+  >();
   private built = new Map<
     string,
     Phaser.GameObjects.Container | Phaser.GameObjects.Image
@@ -185,6 +200,141 @@ export class WorldScene extends Phaser.Scene {
   ) {
     super('world');
   }
+  private project(x: number, y: number) {
+    return { ...this.terrain.project(x, y), depth: iso(x, y).y };
+  }
+  private maskBehindTerrain(
+    actor: {
+      image: Phaser.GameObjects.Image;
+      shadow?: Phaser.GameObjects.Ellipse | Phaser.GameObjects.Container;
+    },
+    point: Point,
+    flying = false,
+  ) {
+    const key = `${point.x},${point.y},${flying}`;
+    let entry = this.terrainMasks.get(actor.image);
+    if (entry?.key === key && entry.terrain === this.terrain) return;
+    const p = this.project(point.x, point.y);
+    const polygons = flying
+      ? []
+      : this.terrain
+          .occludingPolygons(point)
+          .filter(
+            (polygon) =>
+              Math.max(...polygon.map((v) => v.x)) >= p.x - 100 &&
+              Math.min(...polygon.map((v) => v.x)) <= p.x + 100 &&
+              Math.max(...polygon.map((v) => v.y)) >= p.y - 160 &&
+              Math.min(...polygon.map((v) => v.y)) <= p.y + 40,
+          );
+    if (!polygons.length) {
+      actor.image.clearMask();
+      actor.shadow?.clearMask();
+      if (actor === this.hero) this.marker?.clearMask();
+      if (entry) {
+        entry.key = key;
+        entry.terrain = this.terrain;
+      }
+      return;
+    }
+    if (!entry) {
+      const graphics = this.add.graphics().setVisible(false);
+      const mask = graphics.createGeometryMask().setInvertAlpha(true);
+      entry = { graphics, mask, key, terrain: this.terrain, polygons: [] };
+      this.terrainMasks.set(actor.image, entry);
+      // Phaser's inverse GeometryMask only supports WebGL. Preserve the same
+      // occlusion when AUTO falls back to Canvas, intersecting inverse paths so
+      // overlapping terrain polygons cannot cancel each other out.
+      mask.preRenderCanvas = (renderer, _object, camera) => {
+        const context = renderer.currentContext;
+        const transform = context.getTransform();
+        const matrix = (
+          camera as Phaser.Cameras.Scene2D.Camera & {
+            matrix: Phaser.GameObjects.Components.TransformMatrix;
+          }
+        ).matrix;
+        context.save();
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        for (const polygon of this.terrainMasks.get(actor.image)?.polygons ??
+          []) {
+          context.beginPath();
+          context.rect(0, 0, context.canvas.width, context.canvas.height);
+          polygon.forEach((vertex, index) => {
+            const screen = matrix.transformPoint(
+              vertex.x - camera.scrollX,
+              vertex.y - camera.scrollY,
+            );
+            if (!index) context.moveTo(screen.x, screen.y);
+            else context.lineTo(screen.x, screen.y);
+          });
+          context.closePath();
+          context.clip('evenodd');
+        }
+        // Canvas sprite batching may already have installed the sprite's own
+        // transform before invoking the mask. Keep that transform, with clipping.
+        context.setTransform(transform);
+      };
+    }
+    entry.key = key;
+    entry.terrain = this.terrain;
+    entry.polygons = polygons;
+    entry.graphics.clear();
+    for (const polygon of polygons)
+      this.poly(
+        entry.graphics,
+        polygon.flatMap((v) => [v.x, v.y]),
+        0xffffff,
+      );
+    actor.image.setMask(entry.mask);
+    actor.shadow?.setMask(entry.mask);
+    if (actor === this.hero) this.marker?.setMask(entry.mask);
+  }
+  private canTraverse(from: Point, to: Point) {
+    return this.terrain.canTraverse(from, to, (p) => this.blockedAt(p.x, p.y));
+  }
+  /** Shared edge-aware routes are also available to local actor steering. */
+  findPath(from: Point, to: Point, goalRadius = 0.4) {
+    return this.terrain.findPath(from, to, (p) => this.blockedAt(p.x, p.y), {
+      step: 0.5,
+      goalRadius,
+    });
+  }
+  private syncTerrain() {
+    const previous = this.terrain;
+    this.terrain = homeTerrain(this.store.state.buildings);
+    if (previous === this.terrain) return;
+    this.drawGround();
+    for (const fixture of fixtures) {
+      const p = this.project(fixture.x, fixture.y);
+      this.fixtureImages
+        .get(fixture.id)
+        ?.setPosition(p.x, p.y)
+        .setDepth(p.depth);
+      this.fixtureShadows
+        .get(fixture.id)
+        ?.setPosition(p.x, p.y)
+        .setDepth(p.depth - 1);
+      const image = this.fixtureImages.get(fixture.id);
+      if (image)
+        this.maskBehindTerrain(
+          { image, shadow: this.fixtureShadows.get(fixture.id) },
+          fixture,
+        );
+    }
+    for (const label of this.worldLabels) {
+      const offset =
+        previous.heightAt(label.x, label.y) -
+        this.terrain.heightAt(label.x, label.y);
+      label.name.y += offset;
+      label.subtitle.y += offset;
+    }
+    for (const { sign, post, panel } of this.wayfinding) {
+      const offset =
+        previous.heightAt(sign.point.x, sign.point.y) -
+        this.terrain.heightAt(sign.point.x, sign.point.y);
+      post.y += offset;
+      panel.y += offset;
+    }
+  }
   preload() {
     for (const [kind, sprite] of Object.entries(DEPLETED_SPRITES))
       this.load.image(
@@ -207,6 +357,7 @@ export class WorldScene extends Phaser.Scene {
     });
   }
   create() {
+    this.terrain = homeTerrain(this.store.state.buildings);
     this.prepareActorFrames('wildlife', [0, 0.5, 1], 2);
     this.prepareActorFrames('adventurer-walk');
     this.prepareActorFrames('adventurer-combat');
@@ -218,12 +369,17 @@ export class WorldScene extends Phaser.Scene {
     this.gatherFeedback = new GatheringFeedback(this);
     for (const fixture of fixtures) {
       const image = this.fixtureImages.get(fixture.id);
-      if (image)
+      if (image) {
         this.gatherFeedback.register(
           fixture,
           image,
           this.fixtureShadows.get(fixture.id),
         );
+        this.maskBehindTerrain(
+          { image, shadow: this.fixtureShadows.get(fixture.id) },
+          fixture,
+        );
+      }
     }
     this.drawWayfinding();
     for (const villager of villagers) {
@@ -270,7 +426,7 @@ export class WorldScene extends Phaser.Scene {
       })
       .setResolution(2)
       .setOrigin(0.5, 1);
-    const approach = iso(WOODLAND_APPROACH.x, WOODLAND_APPROACH.y);
+    const approach = this.project(WOODLAND_APPROACH.x, WOODLAND_APPROACH.y);
     this.approachLabel = this.add
       .text(approach.x, approach.y - 15, 'WOODLAND APPROACH', {
         fontFamily: 'Arial',
@@ -281,7 +437,7 @@ export class WorldScene extends Phaser.Scene {
       })
       .setResolution(2)
       .setOrigin(0.5)
-      .setDepth(approach.y + 200);
+      .setDepth(approach.depth + 200);
     this.wildlife = wildlifeHomes.map((home, i) => {
       const actor = this.actor(home.x, home.y, 5, 1);
       const frame = { doe: 0, buck: 1, rabbit: 2, fox: 3 }[home.kind];
@@ -387,6 +543,8 @@ export class WorldScene extends Phaser.Scene {
     this.game.canvas.addEventListener('pointerleave', leaveWorld);
     this.game.canvas.addEventListener('contextmenu', suppressContextMenu);
     this.events.once('shutdown', () => {
+      for (const { mask } of this.terrainMasks.values()) mask.destroy();
+      this.terrainMasks.clear();
       window.removeEventListener('mouseup', releaseMouse);
       window.removeEventListener('mousemove', moveMouse);
       window.removeEventListener('blur', loseFocus);
@@ -424,8 +582,12 @@ export class WorldScene extends Phaser.Scene {
       }
       if (pointer.button !== 0) return;
       pointer.updateWorldPoint(this.cameras.main);
-      const point = uniso(pointer.worldX, pointer.worldY),
-        x = Math.round(point.x),
+      const point = this.terrain.pick(pointer.worldX, pointer.worldY);
+      if (!point) {
+        this.ui.toast('Choose level ground, away from cliffs and stairs.');
+        return;
+      }
+      const x = Math.round(point.x),
         y = Math.round(point.y);
       if (!this.validSite(x, y)) {
         this.ui.toast(
@@ -484,7 +646,10 @@ export class WorldScene extends Phaser.Scene {
   private aimAtPointer() {
     const pointer = this.input.activePointer;
     pointer.updateWorldPoint(this.cameras.main);
-    const player = iso(this.store.state.player.x, this.store.state.player.y);
+    const player = this.project(
+      this.store.state.player.x,
+      this.store.state.player.y,
+    );
     const dx = pointer.worldX - player.x;
     const dy = pointer.worldY - (player.y - 24);
     const length = Math.hypot(dx, dy);
@@ -502,13 +667,15 @@ export class WorldScene extends Phaser.Scene {
   }
   sync() {
     if (!this.ready) return;
+    this.syncTerrain();
     this.lastStarted = this.store.state.started;
     this.lastClock = this.store.state.clock;
     this.activeAmends = null;
     const p = this.store.state.player,
-      point = iso(p.x, p.y);
+      point = this.project(p.x, p.y);
     this.hero.image.setPosition(point.x, point.y);
     this.hero.shadow.setPosition(point.x, point.y);
+    this.maskBehindTerrain(this.hero, p, this.store.state.journey.ascended);
     this.boarPos = {
       x: this.store.state.monster.x,
       y: this.store.state.monster.y,
@@ -564,9 +731,9 @@ export class WorldScene extends Phaser.Scene {
       animal.y = home.y;
       animal.target = { x: animal.x, y: animal.y };
       animal.timer = animal.phase;
-      const q = iso(animal.x, animal.y);
-      animal.image.setPosition(q.x, q.y).setDepth(q.y);
-      animal.shadow.setPosition(q.x, q.y).setDepth(q.y - 0.5);
+      const q = this.project(animal.x, animal.y);
+      animal.image.setPosition(q.x, q.y).setDepth(q.depth);
+      animal.shadow.setPosition(q.x, q.y).setDepth(q.depth - 0.5);
     }
     this.jumpTime = 0;
     this.movementAnimation.reset();
@@ -652,7 +819,7 @@ export class WorldScene extends Phaser.Scene {
     scale: number,
     tint?: number,
   ): Actor {
-    const p = iso(x, y),
+    const p = this.project(x, y),
       shadow = this.add
         .ellipse(
           p.x,
@@ -662,12 +829,12 @@ export class WorldScene extends Phaser.Scene {
           0x071411,
           0.42,
         )
-        .setDepth(p.y - 0.5);
+        .setDepth(p.depth - 0.5);
     const image = this.add
       .image(p.x, p.y, 'painted', frame)
       .setOrigin(0.5, frame === 5 ? 0.88 : 0.87)
       .setScale(scale)
-      .setDepth(p.y);
+      .setDepth(p.depth);
     if (tint) image.setTint(tint);
     return { image, shadow };
   }
@@ -698,7 +865,7 @@ export class WorldScene extends Phaser.Scene {
     );
     for (let x = 0; x < MAP_WIDTH; x++)
       for (let y = 0; y < MAP_HEIGHT; y++) {
-        const p = iso(x, y),
+        const p = this.project(x, y),
           r = randomAt(x, y);
         if (water(x, y)) {
           g.lineStyle(1, 0x6a9690, 0.14);
@@ -724,15 +891,24 @@ export class WorldScene extends Phaser.Scene {
                 : [0x435c40, 0x496246, 0x4e6647, 0x536b49, 0x465d42];
         this.poly(
           g,
-          [p.x, p.y - 20, p.x + 40, p.y, p.x, p.y + 20, p.x - 40, p.y],
+          this.terrain
+            .tileCorners(x, y)
+            .flatMap(({ screen }) => [screen.x, screen.y]),
           base[Math.floor(r * base.length)],
         );
         if (shore) {
           g.lineStyle(2, 0xa6a57a, 0.3);
           g.lineBetween(p.x - 40, p.y, p.x, p.y + 20);
         }
+        const corners = this.terrain.tileCorners(x, y);
         g.lineStyle(1, 0x172f24, 0.13);
-        g.lineBetween(p.x, p.y + 20, p.x + 40, p.y);
+        g.lineBetween(
+          corners[2].screen.x,
+          corners[2].screen.y,
+          corners[1].screen.x,
+          corners[1].screen.y,
+        );
+        if (this.terrain.cellAt(x, y)?.stair) continue;
         for (let n = 0; n < 6; n++) {
           const dx = (randomAt(x + n * 7, y + 3) - 0.5) * 54,
             dy = (randomAt(x + 7, y + n * 5) - 0.5) * 20;
@@ -756,6 +932,24 @@ export class WorldScene extends Phaser.Scene {
           }
         }
       }
+    for (const face of this.terrain.cliffFaces()) {
+      this.poly(
+        g,
+        face.screen.flatMap((p) => [p.x, p.y]),
+        face.a.x === face.b.x ? 0x4b5343 : 0x62634e,
+      );
+      g.lineStyle(1, 0xb2aa87, 0.6);
+      g.lineBetween(
+        face.screen[0].x,
+        face.screen[0].y,
+        face.screen[1].x,
+        face.screen[1].y,
+      );
+      g.lineStyle(1, 0x29372d, 0.4);
+      const left = face.screen[3],
+        right = face.screen[2];
+      g.lineBetween(left.x, left.y, right.x, right.y);
+    }
     // Working ground is distinct from the surrounding grass, without adding
     // barriers, new parcels or moving any saved world identity.
     for (const patch of [
@@ -783,7 +977,7 @@ export class WorldScene extends Phaser.Scene {
       this.poly(
         g,
         patch.points.flatMap(([x, y]) => {
-          const p = iso(x, y);
+          const p = this.project(x, y);
           return [p.x, p.y];
         }),
         patch.color,
@@ -796,27 +990,38 @@ export class WorldScene extends Phaser.Scene {
         const radius = style.radius + (edge ? 0.09 : 0);
         const color = edge ? style.edge : style.color;
         for (let i = 1; i < road.points.length; i++) {
-          const a = road.points[i - 1],
-            b = road.points[i];
-          const length = distance(a, b),
-            nx = (-(b.y - a.y) / length) * radius,
-            ny = ((b.x - a.x) / length) * radius;
-          this.poly(
-            g,
-            [
-              [a.x + nx, a.y + ny],
-              [b.x + nx, b.y + ny],
-              [b.x - nx, b.y - ny],
-              [a.x - nx, a.y - ny],
-            ].flatMap(([x, y]) => {
-              const p = iso(x, y);
-              return [p.x, p.y];
-            }),
-            color,
-          );
+          const start = road.points[i - 1],
+            end = road.points[i];
+          const length = distance(start, end),
+            nx = (-(end.y - start.y) / length) * radius,
+            ny = ((end.x - start.x) / length) * radius;
+          const steps = Math.ceil(length * 4);
+          for (let step = 0; step < steps; step++) {
+            const a = {
+              x: start.x + ((end.x - start.x) * step) / steps,
+              y: start.y + ((end.y - start.y) * step) / steps,
+            };
+            const b = {
+              x: start.x + ((end.x - start.x) * (step + 1)) / steps,
+              y: start.y + ((end.y - start.y) * (step + 1)) / steps,
+            };
+            this.poly(
+              g,
+              [
+                [a.x + nx, a.y + ny],
+                [b.x + nx, b.y + ny],
+                [b.x - nx, b.y - ny],
+                [a.x - nx, a.y - ny],
+              ].flatMap(([x, y]) => {
+                const p = this.project(x, y);
+                return [p.x, p.y];
+              }),
+              color,
+            );
+          }
         }
         for (const entry of road.points) {
-          const p = iso(entry.x, entry.y);
+          const p = this.project(entry.x, entry.y);
           g.fillStyle(color, 1);
           g.fillEllipse(p.x, p.y, radius * 113.14, radius * 56.57);
         }
@@ -825,14 +1030,24 @@ export class WorldScene extends Phaser.Scene {
       if (style.kind === 'village') {
         g.lineStyle(1, 0xd3c293, 0.18);
         for (let i = 1; i < road.points.length; i++) {
-          const a = iso(road.points[i - 1].x, road.points[i - 1].y),
-            b = iso(road.points[i].x, road.points[i].y);
+          const a = this.project(road.points[i - 1].x, road.points[i - 1].y),
+            b = this.project(road.points[i].x, road.points[i].y);
           g.lineBetween(a.x, a.y, b.x, b.y);
         }
       }
     }
+    // Step edges follow the same continuous ramp used for movement and picking.
+    for (let x = 35.5; x <= 37.5; x += 0.25) {
+      if (!this.terrain.cellAt(36, 10)?.stair) break;
+      const a = this.project(x, 8.51),
+        b = this.project(x, 12.49);
+      g.lineStyle(2, 0x363f34, 0.8);
+      g.lineBetween(a.x, a.y + 1, b.x, b.y + 1);
+      g.lineStyle(1, 0xc2b48f, 0.85);
+      g.lineBetween(a.x, a.y, b.x, b.y);
+    }
     const hearth = fixtures.find((f) => f.kind === 'camp')!;
-    const center = iso(hearth.x, hearth.y);
+    const center = this.project(hearth.x, hearth.y);
     g.lineStyle(1, 0xc1af78, 0.25);
     g.strokeEllipse(center.x, center.y, 125, 62);
     g.setDepth(-10000);
@@ -853,18 +1068,24 @@ export class WorldScene extends Phaser.Scene {
     this.groundSurface.draw(g, -left, -top);
     g.setVisible(false);
   }
-  private groundShadow(x: number, y: number, width: number, height: number) {
+  private groundShadow(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    depth = y,
+  ) {
     return this.add
       .container(x, y, [
         this.add.ellipse(0, 0, width, height, 0x11221a, 0.13),
         this.add.ellipse(0, 0, width * 0.72, height * 0.72, 0x11221a, 0.1),
       ])
-      .setDepth(y - 1);
+      .setDepth(depth - 1);
   }
   private drawWayfinding() {
     this.wayfinding = WAYFINDING_SIGNS.map((sign) => {
-      const p = iso(sign.point.x, sign.point.y);
-      const post = this.add.graphics().setPosition(p.x, p.y).setDepth(p.y);
+      const p = this.project(sign.point.x, sign.point.y);
+      const post = this.add.graphics().setPosition(p.x, p.y).setDepth(p.depth);
       post.fillStyle(0x17251b, 0.25);
       post.fillEllipse(1, 1, 25, 10);
       post.fillStyle(0x5f452c, 1);
@@ -880,8 +1101,8 @@ export class WorldScene extends Phaser.Scene {
       board.lineStyle(1, 0xab9565, 0.9);
       board.strokeRoundedRect(-122, -height, 244, height, 3);
       const texts = sign.entries.map((entry, index) => {
-        const a = iso(sign.junction.x, sign.junction.y),
-          b = iso(entry.next.x, entry.next.y);
+        const a = this.project(sign.junction.x, sign.junction.y),
+          b = this.project(entry.next.x, entry.next.y);
         const len = Math.hypot(b.x - a.x, b.y - a.y),
           dx = (b.x - a.x) / len,
           dy = (b.y - a.y) / len;
@@ -912,7 +1133,7 @@ export class WorldScene extends Phaser.Scene {
       });
       const panel = this.add
         .container(p.x, p.y - 46, [board, ...texts])
-        .setDepth(p.y + 490)
+        .setDepth(p.depth + 490)
         .setVisible(false)
         .setName('sign-' + sign.id);
       return { sign, post, panel };
@@ -929,7 +1150,9 @@ export class WorldScene extends Phaser.Scene {
     for (const entry of this.wayfinding) {
       const visible = signVisibleAt(entry.sign, s.buildings);
       entry.post.setVisible(visible);
+      const ground = this.project(entry.sign.point.x, entry.sign.point.y);
       entry.panel
+        .setPosition(ground.x, ground.y - 46)
         .setScale(1 / this.cameras.main.zoom)
         .setVisible(
           visible &&
@@ -937,19 +1160,42 @@ export class WorldScene extends Phaser.Scene {
             distance(entry.sign.point, s.player) < 3.7 &&
             !this.ui.blocked,
         );
+      if (entry.panel.visible) {
+        const heroBounds = this.hero.image.getBounds();
+        const gap = 10 / this.cameras.main.zoom;
+        const clearance = new Phaser.Geom.Rectangle(
+          heroBounds.x - gap,
+          heroBounds.y - gap,
+          heroBounds.width + gap * 2,
+          heroBounds.height + gap * 2,
+        );
+        // Container.getBounds() sees text, but not the drawn Graphics board.
+        const boardHeight = entry.sign.entries.length * 24 + 18;
+        const boardBounds = new Phaser.Geom.Rectangle(
+          entry.panel.x - 122 * entry.panel.scaleX,
+          entry.panel.y - boardHeight * entry.panel.scaleY,
+          244 * entry.panel.scaleX,
+          boardHeight * entry.panel.scaleY,
+        );
+        if (Phaser.Geom.Intersects.RectangleToRectangle(boardBounds, clearance))
+          entry.panel.y = Math.min(entry.panel.y, clearance.top);
+      }
     }
   }
   private drawFixture(f: Fixture) {
-    const p = iso(f.x, f.y);
+    const p = this.project(f.x, f.y);
     if (f.kind === 'iron') {
-      this.fixtureShadows.set(f.id, this.groundShadow(p.x, p.y, 76, 32));
+      this.fixtureShadows.set(
+        f.id,
+        this.groundShadow(p.x, p.y, 76, 32, p.depth),
+      );
       this.fixtureImages.set(
         f.id,
         this.add
           .image(p.x, p.y, 'iron-deposit')
           .setDisplaySize(96, 96)
           .setOrigin(0.5, 0.71)
-          .setDepth(p.y)
+          .setDepth(p.depth)
           .setName('fixture-' + f.id),
       );
       return;
@@ -960,13 +1206,13 @@ export class WorldScene extends Phaser.Scene {
         const [width, height] = sprite.groundShadow;
         this.fixtureShadows.set(
           f.id,
-          this.groundShadow(p.x, p.y, width, height),
+          this.groundShadow(p.x, p.y, width, height, p.depth),
         );
       }
       const image = this.add
         .image(p.x, p.y, 'world-' + sprite.file)
         .setOrigin(sprite.originX ?? 0.5, sprite.originY)
-        .setDepth(p.y)
+        .setDepth(p.depth)
         .setName('fixture-' + f.id);
       image.setScale(sprite.width / image.frame.realWidth);
       this.fixtureImages.set(f.id, image);
@@ -998,6 +1244,7 @@ export class WorldScene extends Phaser.Scene {
         p.y,
         width * grounding.shadow[0],
         width * grounding.shadow[1],
+        p.depth,
       ),
     );
     this.fixtureImages.set(
@@ -1006,7 +1253,7 @@ export class WorldScene extends Phaser.Scene {
         .image(p.x, p.y, 'painted', frame)
         .setOrigin(grounding.originX, grounding.originY)
         .setScale(f.scale)
-        .setDepth(p.y)
+        .setDepth(p.depth)
         .setName('fixture-' + f.id),
     );
   }
@@ -1025,7 +1272,7 @@ export class WorldScene extends Phaser.Scene {
     offset: number,
     owner?: string,
   ) {
-    const p = iso(x, y);
+    const p = this.project(x, y);
     const heading = this.add
       .text(p.x, p.y + offset, name, {
         fontFamily: 'Georgia',
@@ -1037,7 +1284,7 @@ export class WorldScene extends Phaser.Scene {
       })
       .setResolution(2)
       .setOrigin(0.5)
-      .setDepth(p.y + 500)
+      .setDepth(p.depth + 500)
       .setVisible(false);
     const detail = this.add
       .text(p.x, p.y + offset + 23, subtitle, {
@@ -1049,7 +1296,7 @@ export class WorldScene extends Phaser.Scene {
       })
       .setResolution(2)
       .setOrigin(0.5)
-      .setDepth(p.y + 500)
+      .setDepth(p.depth + 500)
       .setVisible(false);
     this.worldLabels.push({ x, y, name: heading, subtitle: detail, owner });
   }
@@ -1110,7 +1357,7 @@ export class WorldScene extends Phaser.Scene {
         this.built.delete(b.id);
         obj = undefined;
       }
-      const p = iso(b.x, b.y);
+      const p = this.project(b.x, b.y);
       if (!obj) {
         if (b.kind === 'cottage' && b.construction) {
           const g = this.add.graphics();
@@ -1158,7 +1405,7 @@ export class WorldScene extends Phaser.Scene {
               g.lineBetween(-56, -i * 15, -37, -10 - i * 15);
             }
           }
-          obj = this.add.container(p.x, p.y, [g]).setDepth(p.y);
+          obj = this.add.container(p.x, p.y, [g]).setDepth(p.depth);
         } else if (b.kind === 'cottage') {
           const grounding = ATLAS_GROUNDING[2];
           const width = 512 * 0.35;
@@ -1172,7 +1419,9 @@ export class WorldScene extends Phaser.Scene {
             .image(0, 0, 'painted', 2)
             .setScale(0.35)
             .setOrigin(grounding.originX, grounding.originY);
-          obj = this.add.container(p.x, p.y, [shadow, cottage]).setDepth(p.y);
+          obj = this.add
+            .container(p.x, p.y, [shadow, cottage])
+            .setDepth(p.depth);
         } else {
           const g = this.add.graphics();
           if (b.kind === 'field') {
@@ -1202,12 +1451,12 @@ export class WorldScene extends Phaser.Scene {
             g.lineStyle(3, 0xb79d71);
             g.lineBetween(-23, -6, 23, -6);
           }
-          obj = this.add.container(p.x, p.y, [g]).setDepth(p.y);
+          obj = this.add.container(p.x, p.y, [g]).setDepth(p.depth);
         }
         this.built.set(b.id, obj);
         this.builtStages.set(b.id, stage);
       }
-      obj.setPosition(p.x, p.y).setDepth(p.y);
+      obj.setPosition(p.x, p.y).setDepth(p.depth);
       obj.setAlpha(0.6 + b.condition * 0.004);
     }
   }
@@ -1223,19 +1472,23 @@ export class WorldScene extends Phaser.Scene {
     if (key !== this.fixtureCacheKey) {
       this.fixtureCacheKey = key;
       this.effectiveFixtures = fixturesForBuildings(this.store.state.buildings);
+      this.fixtureIndex = new SpatialIndex(this.effectiveFixtures);
     }
     return this.effectiveFixtures;
   }
   private blockedAt(x: number, y: number, ignore?: string) {
     if (water(x, y)) return true;
     if (this.wardBlocks(x, y)) return true;
+    this.mapFixtures();
     if (
-      this.mapFixtures().some(
-        (f) =>
-          f.id !== ignore &&
-          f.kind !== 'camp' &&
-          distance({ x, y }, f) < fixtureRadius(f),
-      )
+      this.fixtureIndex
+        .query(x, y, 0.8)
+        .some(
+          (f) =>
+            f.id !== ignore &&
+            f.kind !== 'camp' &&
+            distance({ x, y }, f) < fixtureRadius(f),
+        )
     )
       return true;
     return this.store.state.buildings.some(
@@ -1272,7 +1525,8 @@ export class WorldScene extends Phaser.Scene {
       .filter(
         (t) =>
           distance(t, p) <
-          ('construction' in t && t.construction ? 2.001 : 1.7),
+            ('construction' in t && t.construction ? 2.001 : 1.7) &&
+          this.terrain.canTraverse(p, t),
       )
       .sort((a, b) => distance(a, p) - distance(b, p))[0];
   }
@@ -1296,8 +1550,11 @@ export class WorldScene extends Phaser.Scene {
       startHp: this.store.state.player.hp,
       toolUid: gatheringTool(this.store.state, kind)?.uid,
     };
-    const p = iso(this.store.state.player.x, this.store.state.player.y);
-    const t = iso(target.x, target.y);
+    const p = this.project(
+      this.store.state.player.x,
+      this.store.state.player.y,
+    );
+    const t = this.project(target.x, target.y);
     const length = Math.hypot(t.x - p.x, t.y - p.y);
     if (length)
       this.facing = { x: (t.x - p.x) / length, y: (t.y - p.y) / length };
@@ -1320,6 +1577,7 @@ export class WorldScene extends Phaser.Scene {
     const s = this.store.state;
     if (
       distance(s.player, work) > 1.7 ||
+      !this.terrain.canTraverse(s.player, work) ||
       s.player.hp < work.startHp ||
       gatheringTool(s, work.kind)?.uid !== work.toolUid ||
       s.dead ||
@@ -1332,10 +1590,17 @@ export class WorldScene extends Phaser.Scene {
     const beat = gatherBeat(work.kind);
     const previousBeat = Math.floor(work.elapsed / beat);
     work.elapsed = Math.min(work.duration, work.elapsed + dt);
-    const p = iso(work.x, work.y);
+    const p = this.project(work.x, work.y);
     const currentBeat = Math.floor(work.elapsed / beat);
     if (currentBeat > previousBeat)
-      this.gatherFeedback.burst(work.kind, p.x, p.y, currentBeat);
+      this.gatherFeedback.burst(
+        work.kind,
+        p.x,
+        p.y,
+        currentBeat,
+        false,
+        p.depth,
+      );
     const lean = Math.sin((work.elapsed / beat) * Math.PI * 2);
     const direction = this.facing.x < 0 ? -1 : 1;
     this.hero.image.setAngle(direction * (2 + lean * 3));
@@ -1367,8 +1632,18 @@ export class WorldScene extends Phaser.Scene {
     this.gatherIndicator.setVisible(false);
     if (!result.ok) return;
     if (work.kind === 'wood')
-      this.gatherFeedback.finishTree(work.id, iso(s.player.x, s.player.y).x);
-    this.gatherFeedback.burst(work.kind, p.x, p.y, currentBeat + 1, true);
+      this.gatherFeedback.finishTree(
+        work.id,
+        this.project(s.player.x, s.player.y).x,
+      );
+    this.gatherFeedback.burst(
+      work.kind,
+      p.x,
+      p.y,
+      currentBeat + 1,
+      true,
+      p.depth,
+    );
     this.gatherFeedback.sync(result.state.resources, result.state.clock);
     this.floatText(
       work.x,
@@ -1413,7 +1688,7 @@ export class WorldScene extends Phaser.Scene {
       this.cancelConstruction();
       return;
     }
-    const p = iso(site.x, site.y);
+    const p = this.project(site.x, site.y);
     const duration = constructionDuration(site.kind);
     this.gatherIndicator
       .setPosition(p.x, p.y - (site.kind === 'cottage' ? 110 : 62))
@@ -1537,7 +1812,7 @@ export class WorldScene extends Phaser.Scene {
       );
   }
   private floatText(x: number, y: number, message: string, color: number) {
-    const p = iso(x, y),
+    const p = this.project(x, y),
       text = this.add
         .text(p.x, p.y - 40, message, {
           fontFamily: 'Arial',
@@ -1611,7 +1886,9 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     const ahead = (target: { x: number; y: number }) =>
-      attackFacesTarget(s.player, this.facing, target, profile);
+      attackFacesTarget(s.player, this.facing, target, profile, (p) =>
+        this.project(p.x, p.y),
+      );
     const targetsBoss =
       s.campaign.regionalBoss.hp > 0 &&
       bossInArena(s.player) &&
@@ -1653,8 +1930,8 @@ export class WorldScene extends Phaser.Scene {
       direction.flipX,
       profile.cooldown,
     );
-    const p = iso(s.player.x, s.player.y),
-      effect = this.add.graphics().setDepth(p.y + 300);
+    const p = this.project(s.player.x, s.player.y),
+      effect = this.add.graphics().setDepth(p.depth + 300);
     if (magic) {
       effect.fillStyle(0xffb34f, 0.15);
       effect.fillCircle(p.x, p.y - 24, 44);
@@ -1794,6 +2071,7 @@ export class WorldScene extends Phaser.Scene {
             s.player,
             this.facing,
             next.hitOrigins[0] ?? this.bossMotion,
+            (p) => this.project(p.x, p.y),
           );
         const absorbed =
           blocked && s.player.stamina >= guardImpactCost(next.damage, s);
@@ -1820,14 +2098,14 @@ export class WorldScene extends Phaser.Scene {
     const s = this.store.state,
       boss = s.campaign.regionalBoss;
     const alive = boss.hp > 0,
-      p = iso(this.bossMotion.x, this.bossMotion.y);
+      p = this.project(this.bossMotion.x, this.bossMotion.y);
     this.regionalBoss.image
       .setPosition(p.x, p.y)
-      .setDepth(p.y)
+      .setDepth(p.depth)
       .setVisible(alive);
     this.regionalBoss.shadow
       .setPosition(p.x, p.y)
-      .setDepth(p.y - 0.5)
+      .setDepth(p.depth - 0.5)
       .setVisible(alive);
     const labels: Record<string, string> = {
       idle: 'E at the approach to challenge',
@@ -1841,7 +2119,7 @@ export class WorldScene extends Phaser.Scene {
     };
     this.bossCaption
       .setPosition(p.x, p.y - 92)
-      .setDepth(p.y + 500)
+      .setDepth(p.depth + 500)
       .setVisible(alive && distance(s.player, this.bossMotion) < 6)
       .setText(
         `VEYR-BOUND BOAR · ${Math.ceil(boss.hp)} / ${FIRST_REGIONAL_BOSS.maxHp} HP\n${labels[this.bossMotion.phase] ?? ''}`,
@@ -1849,7 +2127,7 @@ export class WorldScene extends Phaser.Scene {
     this.regionalBoss.image.setTint(
       this.bossMotion.phase.includes('Warning') ? 0xffb36f : 0xb3a0cf,
     );
-    this.bossFeedback.clear().setDepth(p.y - 0.2);
+    this.bossFeedback.clear().setDepth(p.depth - 0.2);
     if (alive && this.bossEngaged) {
       this.bossFeedback.lineStyle(3, 0xedaf65, 0.9);
       const shape = bossAttackGeometry(
@@ -1858,7 +2136,7 @@ export class WorldScene extends Phaser.Scene {
       );
       if (shape) {
         const points = attackOutline(shape).map((point) =>
-          iso(point.x, point.y),
+          this.project(point.x, point.y),
         );
         this.bossFeedback.fillStyle(0xedaf65, 0.18);
         this.bossFeedback.fillPoints(points, true);
@@ -1873,7 +2151,7 @@ export class WorldScene extends Phaser.Scene {
       [WORKS_WARD.maxX, WORKS_WARD.maxY],
       [WORKS_WARD.minX, WORKS_WARD.maxY],
     ].flatMap(([x, y]) => {
-      const q = iso(x, y);
+      const q = this.project(x, y);
       return [q.x, q.y];
     });
     this.poly(
@@ -1882,7 +2160,7 @@ export class WorldScene extends Phaser.Scene {
       closed ? 0x71437f : 0xc7b67e,
       closed ? 0.5 : 0.15,
     );
-    this.ward.setDepth(iso(WORKS_SITE.x, WORKS_WARD.minY).y - 2);
+    this.ward.setDepth(this.project(WORKS_SITE.x, WORKS_WARD.minY).depth - 2);
     this.approachLabel.setText(
       alive
         ? 'WOODLAND APPROACH · E TO CHALLENGE'
@@ -2003,6 +2281,7 @@ export class WorldScene extends Phaser.Scene {
           (guard ? 0.6 : 1),
         movement = uniso(sx * speed * dt, sy * speed * dt);
       const previous = iso(s.player.x, s.player.y);
+      const from = { x: s.player.x, y: s.player.y };
       const nx = s.player.x + movement.x,
         ny = s.player.y + movement.y;
       const canWalk = (x: number, y: number) =>
@@ -2011,9 +2290,12 @@ export class WorldScene extends Phaser.Scene {
             x <= MAP_WIDTH - 0.5 &&
             y >= 0.5 &&
             y <= MAP_HEIGHT - 0.5
-          : !this.blockedAt(x, y);
-      if (canWalk(nx, s.player.y)) s.player.x = nx;
-      if (canWalk(s.player.x, ny)) s.player.y = ny;
+          : this.canTraverse(from, { x, y });
+      if (canWalk(nx, ny)) {
+        s.player.x = nx;
+        s.player.y = ny;
+      } else if (canWalk(nx, from.y)) s.player.x = nx;
+      else if (canWalk(from.x, ny)) s.player.y = ny;
       if (
         rightTap ||
         leftTap ||
@@ -2029,10 +2311,10 @@ export class WorldScene extends Phaser.Scene {
       const jump =
           Math.sin((this.jumpTime / JUMP.duration) * Math.PI) * 33 +
           (s.journey.ascended ? 12 : 0),
-        p = iso(s.player.x, s.player.y);
+        p = this.project(s.player.x, s.player.y);
       const pose = this.movementAnimation.sample(
         p.x - previous.x,
-        p.y - previous.y,
+        p.depth - previous.y,
         this.facing.x,
         this.facing.y,
         this.jumpTime > 0,
@@ -2043,21 +2325,22 @@ export class WorldScene extends Phaser.Scene {
       else this.setHeroFrame(pose.frame, pose.flipX);
       this.hero.image
         .setPosition(p.x, p.y - jump)
-        .setDepth(p.y)
+        .setDepth(p.depth)
         .setAngle(0);
       this.hero.shadow
         .setPosition(p.x, p.y)
-        .setDepth(p.y - 0.5)
+        .setDepth(p.depth - 0.5)
         .setScale(1 - jump / 100);
       this.marker
         .setPosition(p.x, p.y)
-        .setDepth(p.y - 1)
+        .setDepth(p.depth - 1)
         .setStrokeStyle(
           guard ? 2 : 1,
           guard ? 0x95cfc6 : 0xe7c585,
           guard ? 0.9 : 0.45,
         );
       this.marker.setSize(guard ? 48 : 34, guard ? 25 : 15);
+      this.maskBehindTerrain(this.hero, s.player, s.journey.ascended);
       const current = this.cameras.main.midPoint;
       this.cameras.main.centerOn(
         Phaser.Math.Linear(current.x, p.x, 0.07),
@@ -2112,17 +2395,19 @@ export class WorldScene extends Phaser.Scene {
       if (this.building) {
         const pointer = this.input.activePointer;
         pointer.updateWorldPoint(this.cameras.main);
-        const q = uniso(pointer.worldX, pointer.worldY),
-          x = Math.round(q.x),
-          y = Math.round(q.y),
-          v = iso(x, y);
+        const q = this.terrain.pick(pointer.worldX, pointer.worldY);
         this.preview.clear();
-        this.poly(
-          this.preview,
-          [v.x, v.y - 25, v.x + 50, v.y, v.x, v.y + 25, v.x - 50, v.y],
-          this.validSite(x, y) ? 0xc6dca8 : 0xd87566,
-          0.5,
-        );
+        if (q) {
+          const x = Math.round(q.x),
+            y = Math.round(q.y),
+            v = this.project(x, y);
+          this.poly(
+            this.preview,
+            [v.x, v.y - 25, v.x + 50, v.y, v.x, v.y + 25, v.x - 50, v.y],
+            this.validSite(x, y) ? 0xc6dca8 : 0xd87566,
+            0.5,
+          );
+        }
         this.ui.context(
           '<kbd>CLICK</kbd> Place ' +
             this.building +
@@ -2134,12 +2419,12 @@ export class WorldScene extends Phaser.Scene {
         );
       } else if (this.activeGather) {
         const work = this.activeGather,
-          targetPoint = iso(work.x, work.y);
+          targetPoint = this.project(work.x, work.y);
         this.ui.context('<kbd>ESC</kbd> Cancel gathering');
         this.focusRing
           .setVisible(true)
           .setPosition(targetPoint.x, targetPoint.y)
-          .setDepth(targetPoint.y - 1);
+          .setDepth(targetPoint.depth - 1);
       } else {
         const target = this.nearest(),
           names: Record<string, string> = {
@@ -2209,8 +2494,8 @@ export class WorldScene extends Phaser.Scene {
         );
         this.focusRing.setVisible(!!target);
         if (target) {
-          const t = iso(target.x, target.y);
-          this.focusRing.setPosition(t.x, t.y).setDepth(t.y - 1);
+          const t = this.project(target.x, target.y);
+          this.focusRing.setPosition(t.x, t.y).setDepth(t.depth - 1);
         }
       }
       this.hudTime += dt;
@@ -2225,14 +2510,14 @@ export class WorldScene extends Phaser.Scene {
     } else {
       this.focusRing.setVisible(false);
       if (!s.started) {
-        const p = iso(SPAWN.x, SPAWN.y);
+        const p = this.project(SPAWN.x, SPAWN.y);
         this.cameras.main.centerOn(p.x, p.y - 20);
       }
     }
     const hearth = fixtures.find((f) => f.kind === 'camp')!;
-    const fp = iso(hearth.x, hearth.y);
+    const fp = this.project(hearth.x, hearth.y);
     this.fire.clear();
-    this.fire.setDepth(fp.y - 1);
+    this.fire.setDepth(fp.depth - 1);
     // A soft flickering pool of light sits beneath the painted fire ring.
     this.fire.fillStyle(0xffa747, 0.07 + Math.sin(_time * 0.009) * 0.02);
     this.fire.fillEllipse(fp.x, fp.y, 86, 38);
@@ -2282,10 +2567,14 @@ export class WorldScene extends Phaser.Scene {
     ]) {
       const x = this.boarPos.x + Math.cos(heading + turn) * step;
       const y = this.boarPos.y + Math.sin(heading + turn) * step;
-      if (!this.boarCanOccupy(x, y)) continue;
-      const before = iso(this.boarPos.x, this.boarPos.y);
+      if (
+        !this.boarCanOccupy(x, y) ||
+        !this.canTraverse(this.boarPos, { x, y })
+      )
+        continue;
+      const before = this.project(this.boarPos.x, this.boarPos.y);
       this.boarPos = { x, y };
-      const after = iso(x, y);
+      const after = this.project(x, y);
       if (Math.abs(after.x - before.x) > 0.01)
         this.boar.image.setFlipX(after.x > before.x);
       return true;
@@ -2300,7 +2589,7 @@ export class WorldScene extends Phaser.Scene {
     const s = this.store.state;
     if (!this.boar.image.visible) {
       const home = this.safeBoarHome();
-      const projected = home && iso(home.x, home.y);
+      const projected = home && this.project(home.x, home.y);
       if (
         s.monster.looted &&
         s.clock - s.monsterDefeatedAt >= 35 &&
@@ -2393,7 +2682,9 @@ export class WorldScene extends Phaser.Scene {
           const blocked =
             guard &&
             this.cooldown <= 0 &&
-            guardFacesAttacker(s.player, this.facing, this.boarPos);
+            guardFacesAttacker(s.player, this.facing, this.boarPos, (p) =>
+              this.project(p.x, p.y),
+            );
           const absorbed =
             blocked && s.player.stamina >= guardImpactCost(14, s);
           this.store.act({
@@ -2423,16 +2714,17 @@ export class WorldScene extends Phaser.Scene {
       this.boarWarn = 0.65;
       this.floatText(this.boarPos.x, this.boarPos.y, '!', 0xf9bd60);
     }
-    const p = iso(this.boarPos.x, this.boarPos.y);
+    const p = this.project(this.boarPos.x, this.boarPos.y);
     this.boar.image
       .setPosition(
         p.x,
         p.y + Math.sin(s.clock * (moved ? 14 : 4)) * (moved ? 2 : 0.5),
       )
-      .setDepth(p.y);
+      .setDepth(p.depth);
     if (this.boarMood === 'chase')
-      this.boar.image.setFlipX(iso(s.player.x, s.player.y).x > p.x);
-    this.boar.shadow.setPosition(p.x, p.y).setDepth(p.y - 0.5);
+      this.boar.image.setFlipX(this.project(s.player.x, s.player.y).x > p.x);
+    this.boar.shadow.setPosition(p.x, p.y).setDepth(p.depth - 0.5);
+    this.maskBehindTerrain(this.boar, this.boarPos);
     this.store.state.monster = {
       x: this.boarPos.x,
       y: this.boarPos.y,
@@ -2508,28 +2800,34 @@ export class WorldScene extends Phaser.Scene {
         const step = Math.min(d, dt * speed);
         const dx = ((animal.target.x - animal.x) / d) * step;
         const dy = ((animal.target.y - animal.y) / d) * step;
-        const before = iso(animal.x, animal.y);
-        // Slide along obstacles; neither wildlife nor players can cross water.
-        if (this.wildlifeCanOccupy(animal.home, animal.x + dx, animal.y)) {
+        const before = this.project(animal.x, animal.y);
+        const canMove = (x: number, y: number) =>
+          this.wildlifeCanOccupy(animal.home, x, y) &&
+          this.canTraverse(animal, { x, y });
+        if (canMove(animal.x + dx, animal.y + dy)) {
+          animal.x += dx;
+          animal.y += dy;
+          moved = true;
+        } else if (canMove(animal.x + dx, animal.y)) {
           animal.x += dx;
           moved = true;
-        }
-        if (this.wildlifeCanOccupy(animal.home, animal.x, animal.y + dy)) {
+        } else if (canMove(animal.x, animal.y + dy)) {
           animal.y += dy;
           moved = true;
         }
-        const after = iso(animal.x, animal.y);
+        const after = this.project(animal.x, animal.y);
         if (Math.abs(after.x - before.x) > 0.01)
           animal.image.setFlipX(after.x < before.x);
         if (!moved) animal.timer = 0;
       }
-      const p = iso(animal.x, animal.y);
+      const p = this.project(animal.x, animal.y);
       const hop = moved
         ? Math.abs(Math.sin(s.clock * (near ? 15 : 6) + animal.phase)) *
           (animal.home.kind === 'rabbit' ? 3 : 1.3)
         : 0;
-      animal.image.setPosition(p.x, p.y - hop).setDepth(p.y);
-      animal.shadow.setPosition(p.x, p.y).setDepth(p.y - 0.5);
+      animal.image.setPosition(p.x, p.y - hop).setDepth(p.depth);
+      animal.shadow.setPosition(p.x, p.y).setDepth(p.depth - 0.5);
+      this.maskBehindTerrain(animal, animal);
     }
   }
   private drawMinimap() {

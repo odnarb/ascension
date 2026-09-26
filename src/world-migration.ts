@@ -1,4 +1,5 @@
 import type { Building, State } from './model';
+import { homeTerrain } from './home-terrain';
 import {
   LAND_MAX_X,
   LAND_MAX_Y,
@@ -93,6 +94,7 @@ export function migrateLegacyWorld(s: State, sourceVersion: number) {
   }
 
   const fixtures = fixturesForBuildings(s.buildings);
+  const terrain = homeTerrain(s.buildings);
   const wardClosed = !s.campaign.defeatedBosses.includes('woodland-anchor');
   const blocked = (p: Point) =>
     water(p.x, p.y) ||
@@ -135,7 +137,11 @@ export function migrateLegacyWorld(s: State, sourceVersion: number) {
     ]) {
       const next = { x: p.x + dx, y: p.y + dy };
       const id = key(next);
-      if (available.has(id) && !reached.has(id)) {
+      if (
+        available.has(id) &&
+        !reached.has(id) &&
+        terrain.canTraverse(p, next, blocked)
+      ) {
         reached.add(id);
         reachable.push(next);
       }
@@ -148,7 +154,10 @@ export function migrateLegacyWorld(s: State, sourceVersion: number) {
     if (
       !blocked(p) &&
       allowed(p) &&
-      reachable.some((cell) => distance(cell, p) <= 0.36)
+      reachable.some(
+        (cell) =>
+          distance(cell, p) <= 0.36 && terrain.canTraverse(cell, p, blocked),
+      )
     )
       return p;
     const nearest = reachable

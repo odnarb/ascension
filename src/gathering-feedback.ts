@@ -145,6 +145,7 @@ export class GatheringFeedback {
     y: number,
     beat: number,
     finishing = false,
+    depth = y,
   ) {
     const plant = kind === 'herbs' || kind === 'berries';
     const wood = kind === 'wood';
@@ -158,7 +159,7 @@ export class GatheringFeedback {
       const seed = (beat * 17 + i * 11) % 23;
       const image = this.scene.add
         .graphics()
-        .setDepth(y + 0.2)
+        .setDepth(depth + 0.2)
         .setName('gather-fragment');
       image.fillStyle(colors[i % colors.length], 1);
       if (plant) image.fillEllipse(0, 0, 5, 2.5);

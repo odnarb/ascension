@@ -24,9 +24,13 @@ export async function aimAt(page: Page, target: { x: number; y: number }) {
     );
     const camera = scene.cameras.main,
       rect = game.canvas.getBoundingClientRect();
+    const ground =
+      state.journey.location === 'home'
+        ? scene.project(target.x, target.y)
+        : { x: (target.x - target.y) * 40, y: (target.x + target.y) * 20 };
     const screen = camera.matrix.transformPoint(
-      (target.x - target.y) * 40 - camera.scrollX,
-      (target.x + target.y) * 20 - 24 - camera.scrollY,
+      ground.x - camera.scrollX,
+      ground.y - 24 - camera.scrollY,
     );
     return { x: rect.left + screen.x, y: rect.top + screen.y };
   }, target);
@@ -73,7 +77,10 @@ export async function walkTo(
       let end: string | null = null;
       for (let n = 0; n < queue.length && n < 10000; n++) {
         const p = queue[n];
-        if (Math.hypot(p.x - goal.x, p.y - goal.y) < radius) {
+        if (
+          Math.hypot(p.x - goal.x, p.y - goal.y) < radius &&
+          (!home || fly || scene.terrain.canTraverse(p, goal))
+        ) {
           end = key(p);
           break;
         }
@@ -90,6 +97,7 @@ export async function walkTo(
           const q = { x: p.x + dx, y: p.y + dy },
             k = key(q);
           if (parent.has(k)) continue;
+          if (home && !fly && !scene.canTraverse(p, q)) continue;
           if (
             ![0.25, 0.5, 0.75, 1].every((t) =>
               clear(p.x + dx * t, p.y + dy * t),

@@ -11,6 +11,14 @@ scope and dependencies, not its assertion count or duration.
 
 ## Applying the sizes
 
+[T015 terrain height](terrain-height.md#verification) uses unit checks for the
+height field, collision edges, picking, paths, spatial queries, interaction
+reach and saved-property connectivity. Large checks use prepared isolated saves
+and real keyboard/mouse inputs for stairs, cliffs, placement, gathering and
+reload, at both desktop sizes. Screenshots check grounding and occlusion; they
+do not establish human wayfinding quality. The existing tracker medium suite
+covers Markdown/handler integration; no new remote game service is introduced.
+
 [T009 gathering feedback](gathering-feedback.md#verification) uses unit checks
 for timing, equipment, rewards and saved recovery boundaries. Its large browser
 checks use real gathering and menu inputs with prepared positions and tools;

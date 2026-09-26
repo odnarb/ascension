@@ -10,7 +10,7 @@ Rebuild shared terrain/navigation and a connected region while keeping large-sca
 
 | Ticket                                                                                                                    | Status                      | Needs first | Waiting on                                                        |
 | ------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------- | ----------------------------------------------------------------- |
-| [T015: Make terrain height agree with movement](../tickets/t015-unify-height-picking-movement-and-collision.md)           | Queued — dependencies       | T003        | None                                                              |
+| [T015: Make terrain height agree with movement](../tickets/t015-unify-height-picking-movement-and-collision.md)           | Complete — home height      | T003        | None                                                              |
 | [T016: Blend terrain without seams or needless redraws](../tickets/t016-blend-and-cache-deterministic-terrain-chunks.md)  | Blocked — decision/evidence | T015        | Evidence: six-material terrain atlas must be recovered or created |
 | [T017: Connect Ember Glen to Stonepass](../tickets/t017-rebuild-the-connected-ember-glen-and-stonepass-slice.md)          | Blocked — decision/evidence | T015, T016  | Evidence: missing village/gate artwork must be available          |
 | [T018: Build the agreed larger regions](../tickets/t018-implement-approved-regional-expansion-content.md)                 | Blocked — decision/evidence | T017        | W01; W02; W03                                                     |
@@ -19,8 +19,9 @@ Rebuild shared terrain/navigation and a connected region while keeping large-sca
 ## Epic acceptance
 
 The [45×40 map continuation](../../map-layout.md) advances T017's village-flow
-portion using existing art. Stonepass, shared elevation, terrain chunks and the
-broader regional proposals remain governed by their individual gates above.
+portion using existing art. [Shared elevation](../../terrain-height.md) is now
+delivered for the home map. Stonepass, terrain chunks and the broader regional
+proposals remain governed by their individual gates above.
 The [U013 map readability pass](../../map-wayfinding.md) adds route hierarchy,
 junction signs and a named destination map within the same footprint.
 

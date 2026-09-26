@@ -23,6 +23,7 @@ import {
   type LifeRecord,
 } from './continuity';
 import { distance, villagers, MAP_WIDTH, MAP_HEIGHT, SPAWN } from './world';
+import { terrainReach } from './home-terrain';
 
 export type Obligation = {
   id: string;
@@ -533,6 +534,7 @@ export function journeyAction(
         !b ||
         j.location !== 'home' ||
         distance(s.player, b) >= 2 ||
+        !terrainReach(s.player, b, s.buildings) ||
         b.condition >= 100
       )
         return fail('Stand near a damaged family building.');

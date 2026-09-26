@@ -13,6 +13,12 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 26 T015 terrain:** [shared height and preservation](terrain-height.md)
+add a raised iron shelf, stairs and blocked cliffs within the existing map.
+Feet, shadows, picking and interaction reach now agree with the ground.
+The ticket's evidence is separate from future terrain artwork, chunk caching,
+Stonepass and human traversal feedback.
+
 **September 26 U013 map:** [readability and wayfinding](map-wayfinding.md)
 retain the 45×40 footprint while adding continuous route hierarchy, four junction
 signs and an **M** map with named destinations and tracking. The

@@ -2,6 +2,12 @@
 
 **Status:** documented prototype implementation and retained consistency requirements. These are subsystem details, not a new engine specification. Story and progression remain governed by the [master](story-and-progression.md).
 
+**September 26 delivery:** [T015's shared height model](terrain-height.md) adds
+the first raised iron shelf and stairs to the current 45×40 map. Its record owns
+the implemented geometry, saved-property rules and verification. The material
+atlas and chunk system described below remain T016 requirements; they are not
+present in this checkout. Stonepass and wider regional terrain remain T017/T018.
+
 ## Continuous ground materials
 
 Ground uses the painted meadow grass, woodland leaf litter, moss, gravel, mud, and water atlas at `public/assets/terrain-materials.png`. The source is an opaque 1536×1024 atlas, three columns by two rows. Material weights vary continuously, and grass/moss grading should meet plant contact edges without visible tile diamonds.
@@ -26,7 +32,7 @@ The camera requests nearby chunks. Zoom and redraw reuse cached textures. The ol
 
 Drawing, feet, shadows, mouse picking, and movement use the same height data. The canyon floor, stairs, upper route, impassable rock faces, and bridge/stair marks align to those surfaces.
 
-A\* navigation checks terrain edges and diagonal corners. Spatial buckets bound static-resource collision queries. NPCs and wildlife outside the local simulation radius skip movement updates; this does not establish a complete distant-economy or civilization simulation.
+A\* navigation checks terrain edges and diagonal corners. Spatial buckets bound static-resource collision queries. The shared A\* route helper and direct movement use the same checks. Existing wildlife still uses local steering; distant movement culling remains a later performance requirement, not a complete distant-economy or civilization simulation.
 
 The documented representation has **one walkable surface per map coordinate**. Overlapping elevated and lower walkways are not implemented. Sprite draw order alone cannot provide a second traversable surface.
 
@@ -44,4 +50,4 @@ Character gait uses projected ground travel without elevation offsets. The anima
 
 Check seam-free material alignment, repeated cache eviction/regeneration, zoom reuse, elevated picking, stairs, diagonal corner rejection, cliff barriers, shadow/foot grounding, and connected road routes. Verify protected areas and parcel relocation through save/reload.
 
-The wider land expansion, overlapping walkable levels, and underground city remain future work. Physical LAN-device performance remains unverified in the supplied record. No runtime or visual test has been rerun to produce this documentation pack.
+The wider land expansion, overlapping walkable levels, and underground city remain future work. Physical LAN-device performance remains unverified. The original documentation pack supplied no fresh runtime evidence; [T015's verification](terrain-height.md#verification) records the later height-specific checks.
