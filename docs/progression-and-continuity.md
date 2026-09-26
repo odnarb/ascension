@@ -10,8 +10,11 @@ are separate; consult the [backlog](backlog/README.md) for delivery status.
 
 The [complete campaign POC](campaign-poc.md) defines the provisional descendant,
 elapsed-time, upkeep and encounter parameters implemented September 24. All six
-existing skills retain XP; race is retained. No transformed skill, business or
-unfinished construction project is introduced or silently discarded. Household
+existing skills retain XP; race is retained. No transformed skill or business is
+introduced or silently discarded. The September 26 alpha retains unfinished
+construction ID, coordinates, reserved investment and exact work through each
+transition; disclosed building upkeep affects condition without completing work
+or erasing the site. Household
 records and community reputation persist separately from the new descendant’s
 personal relationships. Broader production mappings remain open.
 

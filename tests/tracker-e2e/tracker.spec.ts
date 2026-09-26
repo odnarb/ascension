@@ -21,6 +21,11 @@ const categories = [
 ];
 let originalLedger: string;
 let originalDecisionSource: string;
+let originalCatalog: string;
+let originalTradeTicket: string;
+let regressionCatalog: string;
+const tradeTicketPath =
+  'docs/backlog/tickets/t012-build-quantity-trade-dialogs-with-stable-focus.md';
 
 function fixturePath(testInfo: TestInfo, relative: string): string {
   const root = String(testInfo.config.metadata.trackerDocsRoot);
@@ -53,6 +58,39 @@ async function openDecisions(page: Page) {
   ).toBeVisible();
 }
 
+async function useFrozenDecisionFixture(
+  testInfo: TestInfo,
+  blockedTradeTicket = false,
+) {
+  // Historical B05 behavior remains a regression case after canonical policy
+  // resolves it. Never resurrect the proposal in the real project catalog.
+  await writeFile(
+    fixturePath(testInfo, 'docs/project-tracker/catalog.md'),
+    regressionCatalog,
+  );
+  if (blockedTradeTicket) {
+    const blocked = originalTradeTicket.replace(
+      /^- \*\*Status:\*\* .+$/m,
+      '- **Status:** Blocked — isolated approval-versus-delivery fixture',
+    );
+    if (blocked === originalTradeTicket)
+      throw new Error(
+        'The isolated T012 fixture needs a canonical status line.',
+      );
+    await writeFile(fixturePath(testInfo, tradeTicketPath), blocked);
+  }
+}
+
+async function restoreSourceFixtures(testInfo: TestInfo) {
+  for (const [relative, original] of [
+    ['docs/open-decisions.md', originalDecisionSource],
+    ['docs/project-tracker/catalog.md', originalCatalog],
+    [tradeTicketPath, originalTradeTicket],
+  ]) {
+    await writeFile(fixturePath(testInfo, relative), original);
+  }
+}
+
 async function expectFocusedError(page: Page, message: string) {
   const error = page.getByRole('alert');
   await expect(error).toContainText(message);
@@ -63,6 +101,12 @@ async function expectFocusedError(page: Page, message: string) {
 test.beforeAll(async () => {
   originalLedger = await readFile('docs/project-tracker/actions.md', 'utf8');
   originalDecisionSource = await readFile('docs/open-decisions.md', 'utf8');
+  originalCatalog = await readFile('docs/project-tracker/catalog.md', 'utf8');
+  originalTradeTicket = await readFile(tradeTicketPath, 'utf8');
+  regressionCatalog = await readFile(
+    'tests/fixtures/tracker-catalog.md',
+    'utf8',
+  );
 });
 
 test.beforeEach(async () => {
@@ -71,10 +115,11 @@ test.beforeEach(async () => {
     fixturePath(testInfo, 'docs/project-tracker/actions.md'),
     emptyLedger,
   );
-  await writeFile(
-    fixturePath(testInfo, 'docs/open-decisions.md'),
-    originalDecisionSource,
-  );
+  await restoreSourceFixtures(testInfo);
+});
+
+test.afterEach(async () => {
+  await restoreSourceFixtures(test.info());
 });
 
 test.afterAll(async () => {
@@ -84,6 +129,10 @@ test.afterAll(async () => {
   expect(await readFile('docs/open-decisions.md', 'utf8')).toBe(
     originalDecisionSource,
   );
+  expect(await readFile('docs/project-tracker/catalog.md', 'utf8')).toBe(
+    originalCatalog,
+  );
+  expect(await readFile(tradeTicketPath, 'utf8')).toBe(originalTradeTicket);
 });
 
 test('all nine areas drill into source-owned tickets without confusing review and completion', async ({
@@ -105,7 +154,9 @@ test('all nine areas drill into source-owned tickets without confusing review an
     .click();
   await expect(page).toHaveURL(/#category\/E03$/);
   const tradeTicket = model.tickets.find((ticket) => ticket.id === 'T012');
-  expect(tradeTicket?.statusClass).toBe('blocked');
+  expect(tradeTicket).toBeDefined();
+  // Navigation follows today's copied source, including legitimately completed
+  // tickets; only the approval regression below injects a blocked T012.
   await page.getByRole('link', { name: /T012/ }).click();
   await expect(page).toHaveURL(/#ticket\/T012$/);
   await expect(
@@ -130,6 +181,7 @@ test('all nine areas drill into source-owned tickets without confusing review an
 test('decision persists to Markdown with attribution and text-safe notes while delivery stays blocked', async ({
   page,
 }, testInfo) => {
+  await useFrozenDecisionFixture(testInfo, true);
   const note =
     '<img src=x onerror="window.trackerInjected=true"> | retain focus\nUser review note';
   await openDecisions(page);
@@ -190,6 +242,7 @@ test('decision persists to Markdown with attribution and text-safe notes while d
 test('stale writes retain the decision draft and require review before an explicit retry', async ({
   page,
 }, testInfo) => {
+  await useFrozenDecisionFixture(testInfo);
   const note = 'Keep this draft when another editor changes the source.';
   await openDecisions(page);
   await page.getByRole('radio', { name: /^Keep disabled rows/ }).check();
@@ -232,6 +285,7 @@ test('stale writes retain the decision draft and require review before an explic
 test('keyboard navigation reaches decisions and source text cannot execute HTML', async ({
   page,
 }, testInfo) => {
+  await useFrozenDecisionFixture(testInfo);
   const hostile = '<script>window.trackerInjected=true</script>';
   await appendFile(
     fixturePath(testInfo, 'docs/open-decisions.md'),
@@ -444,7 +498,8 @@ test('mobile keyboard validation and rejected saves focus visible errors and ret
 
 test('actionable load errors are retryable and refresh failures retain the decision draft', async ({
   page,
-}) => {
+}, testInfo) => {
+  await useFrozenDecisionFixture(testInfo);
   await page.setViewportSize({ width: 390, height: 844 });
   const initialError = 'The tracker catalog is missing its Proposals table.';
   await page.route(

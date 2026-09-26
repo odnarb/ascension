@@ -1,3 +1,4 @@
+import { tradeQuantity } from './trade-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { newGame, SAVE_KEY, type State } from '../../src/model';
 
@@ -136,7 +137,7 @@ test('tanning and smelting show only real recipes and update availability', asyn
   expect((await state(page)).inventory.copperIngot).toBe(1);
   await expect(page.locator('[data-process=smeltCopper]')).toBeDisabled();
 });
-test('trader buys new materials, removes sold-out goods and retains buy control position', async ({
+test('trader buys new materials, retains disabled sold-out goods and buy control position', async ({
   page,
 }) => {
   const s = newGame();
@@ -147,14 +148,15 @@ test('trader buys new materials, removes sold-out goods and retains buy control 
   await seed(page, s);
   await page.keyboard.press('E');
   const before = await page.locator('[data-offer=grain]').boundingBox();
-  await page.locator('[data-offer=hide]').click();
-  await expect(page.locator('[data-offer=hide]')).toHaveCount(0);
+  await tradeQuantity(page, 'hide');
+  await expect(page.locator('[data-offer=hide]')).toBeDisabled();
+  await expect(page.locator('[data-offer=hide]')).toContainText('Sold out');
   expect((await state(page)).inventory.coin).toBe(9);
   const after = await page.locator('[data-offer=grain]').boundingBox();
   expect(after?.y).toBe(before?.y);
-  await page.locator('[data-offer=copperIngot]').click();
+  await tradeQuantity(page, 'copperIngot');
   expect((await state(page)).inventory.coin).toBe(23);
-  await page.locator('[data-offer=grain]').click();
+  await tradeQuantity(page, 'grain');
   expect((await state(page)).inventory.grain).toBe(3);
   expect((await state(page)).inventory.coin).toBe(20);
 });
@@ -327,7 +329,7 @@ test('a failed second save clears stale success, and transaction context survive
     .evaluate((el) => (el.scrollTop = el.scrollHeight));
   await expect(page.locator('.coin-purse')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('[data-offer=grain]')).toBeInViewport({ ratio: 1 });
-  await page.locator('[data-offer=copperIngot]').click();
+  await tradeQuantity(page, 'copperIngot');
   await expect(page.locator('.coin-purse')).toContainText('26');
   await openStation(page, 'tanningRack');
   for (const label of await page

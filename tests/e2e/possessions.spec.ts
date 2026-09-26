@@ -27,6 +27,7 @@ async function seed(page: Page, s: State) {
 test('build a cottage, store resources and equipped gear, then withdraw after reload', async ({
   page,
 }) => {
+  test.setTimeout(150_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const s = newGame();
@@ -71,6 +72,13 @@ test('build a cottage, store resources and equipped gear, then withdraw after re
     scene.store.state.player.y = cottage.y;
     scene.sync();
   });
+  await expect(page.locator('#context')).toContainText('Begin cottage');
+  await page.keyboard.press('E');
+  await expect
+    .poll(async () => (await state(page)).buildings[0].construction, {
+      timeout: 115_000,
+    })
+    .toBeUndefined();
   await expect(page.locator('#context')).toContainText('Open cottage storage');
   await page.keyboard.press('E');
   await expect(

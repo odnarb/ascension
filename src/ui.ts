@@ -11,7 +11,6 @@ import {
   findSaveKey,
   RESOURCES,
   TRADE_RECEIPTS,
-  type Action,
   type Race,
   type BuildingKind,
   type Resource,
@@ -69,6 +68,8 @@ import {
 import { distance, trader } from './world';
 import { encounterDefinition } from './encounters';
 import { masteryReadiness } from './mastery-readiness';
+import { resourceOffer, type TradeOffer } from './resource-trading';
+import { constructionDuration } from './construction';
 const esc = (v: unknown) =>
   String(v).replace(
     /[&<>"']/g,
@@ -104,6 +105,9 @@ export class GameUI {
   private marketMode: 'buy' | 'sell' = 'buy';
   private marketSearch = '';
   private marketPage = 0;
+  private marketGoods = new Set<Resource>();
+  private marketPieces = new Map<string, EquipmentInstance>();
+  private dismissDraft?: () => void;
   private activeEffectNames = new Map<string, string>();
   constructor(public store: GameStore) {
     document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -409,11 +413,19 @@ export class GameUI {
     el.classList.toggle('hidden', !message || this.blocked);
   }
   close() {
+    if (this.dismissDraft) {
+      const back = this.dismissDraft;
+      this.dismissDraft = undefined;
+      back();
+      return;
+    }
     if (this.store.state.journey.summary) {
       transitionDialog(this);
       return;
     }
     this.modal = null;
+    this.marketGoods.clear();
+    this.marketPieces.clear();
     document.querySelector('#modal-root')!.innerHTML = '';
     document.querySelector<HTMLElement>('#hud')!.inert = false;
     document.querySelector<HTMLElement>('#game-canvas')!.inert = false;
@@ -456,6 +468,11 @@ export class GameUI {
     );
   }
   show(kind: string, content: string, wide = false) {
+    this.dismissDraft = undefined;
+    if (!['trade', 'equipment-market'].includes(kind)) {
+      this.marketGoods.clear();
+      this.marketPieces.clear();
+    }
     const previous = this.modal,
       scroll =
         previous === kind
@@ -522,6 +539,12 @@ export class GameUI {
         b.addEventListener('click', () => this.command(b.dataset.page!)),
       );
     const root = document.querySelector('#modal-root')!;
+    root
+      .querySelector('.modal-backdrop')!
+      .addEventListener('click', (event) => {
+        if (event.target === event.currentTarget && this.dismissDraft)
+          this.close();
+      });
     root.removeEventListener('keydown', this.trapFocus);
     root.addEventListener('keydown', this.trapFocus);
     const heading = document.querySelector<HTMLElement>('#dialog-title')!;
@@ -1134,7 +1157,7 @@ export class GameUI {
         '</button></article>' +
         (['field', 'cottage', 'forge'] as BuildingKind[])
           .map((kind) => {
-            const built = s.buildings.some((b) => b.kind === kind),
+            const built = s.buildings.find((b) => b.kind === kind),
               available = Object.entries(COSTS[kind]).every(
                 ([r, n]) => s.inventory[r as Resource] >= n!,
               );
@@ -1148,9 +1171,9 @@ export class GameUI {
               '</h3><p>' +
               {
                 field:
-                  'Plant a harvest to sustain the village through the seasons.',
+                  'Place a site, then press E nearby to work for 15 seconds. Grain grows after completion.',
                 cottage:
-                  'A home of your own. A place for your family to take root.',
+                  'Place a site, then press E nearby to work for 90 seconds. Resume anytime; storage opens when complete.',
                 forge:
                   'Your own stone hearth for the village’s established ironworking craft.',
               }[kind] +
@@ -1162,7 +1185,9 @@ export class GameUI {
               (built || !available ? 'disabled' : '') +
               '>' +
               (built
-                ? 'Already built'
+                ? built.construction
+                  ? `Reserved · ${Math.ceil(constructionDuration(kind) - built.construction.workSeconds)}s work left`
+                  : 'Already built'
                 : !available
                   ? 'Gather more materials'
                   : 'Choose building site') +
@@ -1195,10 +1220,10 @@ export class GameUI {
   }
   trade() {
     const s = this.store.state,
-      locked = s.relations.trust <= 0,
-      sellable = RESOURCES.filter(
-        (r) => TRADE_RECEIPTS[r] && s.inventory[r] > 0,
-      );
+      locked = s.relations.trust <= 0;
+    for (const r of RESOURCES)
+      if (TRADE_RECEIPTS[r] && s.inventory[r] > 0) this.marketGoods.add(r);
+    const sellable = RESOURCES.filter((r) => this.marketGoods.has(r));
     this.show(
       'trade',
       this.heading('TOREN · VILLAGE TRADER', 'A fair exchange') +
@@ -1226,7 +1251,11 @@ export class GameUI {
                   '</strong><small>' +
                   s.inventory[r] +
                   ' carried' +
-                  (s.inventory[r] < 3 ? ' · Need 3 to sell' : '') +
+                  (s.inventory[r] === 0
+                    ? ' · Sold out'
+                    : s.inventory[r] < 3
+                      ? ' · Need 3 to sell'
+                      : '') +
                   '</small></span><b>+' +
                   ((TRADE_RECEIPTS[r] ?? 0) +
                     (s.race === 'halfling' ? 1 : 0) +
@@ -1261,13 +1290,132 @@ export class GameUI {
       .addEventListener('click', () => this.equipmentMarket());
     document.querySelectorAll<HTMLButtonElement>('[data-offer]').forEach((b) =>
       b.addEventListener('click', () => {
+        const offer = b.dataset.offer as TradeOffer;
+        if (offer !== 'donate' && offer !== 'restitution') {
+          this.quantityTrade(offer);
+          return;
+        }
         this.store.act({
           type: 'trade',
-          offer: b.dataset.offer as Extract<Action, { type: 'trade' }>['offer'],
+          offer,
         });
         this.trade();
       }),
     );
+  }
+  private quantityTrade(offer: TradeOffer) {
+    const quoted = resourceOffer(this.store.state, offer);
+    if (!quoted || quoted.reason) {
+      this.toast(quoted?.reason ?? 'That offer is not available.');
+      return;
+    }
+    const selectors = ['.book-content', '.trade-list', '.market-buy'];
+    const scroll = selectors.map(
+      (selector) => document.querySelector(selector)?.scrollTop ?? 0,
+    );
+    const previousOffers = [
+      ...document.querySelectorAll<HTMLButtonElement>('[data-offer]'),
+    ].map((button) => button.dataset.offer!);
+    const previousIndex = previousOffers.indexOf(offer);
+    const back = () => {
+      this.trade();
+      const order = [
+        offer,
+        ...previousOffers.slice(previousIndex + 1),
+        ...previousOffers.slice(0, previousIndex).reverse(),
+      ];
+      const focus =
+        order
+          .map((id) =>
+            document.querySelector<HTMLButtonElement>(
+              `[data-offer="${id}"]:not(:disabled)`,
+            ),
+          )
+          .find(Boolean) ??
+        document.querySelector<HTMLButtonElement>('#open-equipment-market');
+      focus?.focus({ preventScroll: true });
+      selectors.forEach((selector, index) => {
+        const el = document.querySelector(selector);
+        if (el) el.scrollTop = scroll[index];
+      });
+    };
+    const buy = quoted.direction === 'buy',
+      verb = buy ? 'Buy' : 'Sell';
+    const name = ITEMS[quoted.resource].name;
+    this.show(
+      'trade',
+      `${this.heading('TOREN · VILLAGE TRADER', `${verb} ${esc(name.toLowerCase())}`)}
+      <div class="quantity-trade"><div class="quantity-item">${itemIcon(quoted.resource, 'detail-art')}<div><h3>${esc(name)}</h3><p>${quoted.size === 3 ? 'Bundles of 3' : 'One potion per unit'} · ${quoted.price} coin ${quoted.size === 3 ? 'per bundle' : 'each'}</p><p>${this.store.state.inventory[quoted.resource]} carried · ${this.store.state.inventory.coin} coin in your purse</p></div></div>
+      <form id="quantity-form" novalidate><label for="trade-quantity">${quoted.size === 3 ? 'Bundles of 3' : 'Potions'}</label><div class="quantity-controls"><input id="trade-quantity" type="number" inputmode="numeric" min="1" max="${quoted.maximum}" step="1" value="${buy ? 1 : quoted.maximum}" aria-describedby="trade-limit trade-error"><button type="button" id="trade-max" class="secondary">Use maximum</button></div><p id="trade-limit" class="mechanics-note">Choose 1–${quoted.maximum}. ${buy ? 'Limited by your coin and carrying count.' : 'Only complete bundles can be sold.'}</p>
+      <p id="trade-total" class="transaction-quote" aria-live="polite"></p><p id="trade-balance"></p><p id="trade-error" class="mechanics-warning" role="status"></p>
+      <div class="menu-buttons"><button id="confirm-trade" type="submit" class="primary">Confirm ${buy ? 'purchase' : 'sale'}</button><button id="cancel-trade" type="button" class="secondary">Back to supplies</button></div></form></div>`,
+      true,
+    );
+    this.dismissDraft = back;
+    document.querySelector('.book-resume')!.innerHTML =
+      'Back to supplies <kbd>ESC</kbd>';
+    const input = document.querySelector<HTMLInputElement>('#trade-quantity')!;
+    const confirm =
+      document.querySelector<HTMLButtonElement>('#confirm-trade')!;
+    let committed = false;
+    const update = () => {
+      const current = resourceOffer(this.store.state, offer);
+      const quantity = input.valueAsNumber;
+      const maximum = current?.maximum ?? 0;
+      input.max = String(maximum);
+      const error =
+        current?.reason ||
+        (current?.price !== quoted.price
+          ? 'This price changed. Return to supplies for a fresh quote.'
+          : !Number.isSafeInteger(quantity) ||
+              quantity < 1 ||
+              quantity > maximum
+            ? `Choose a whole quantity from 1 to ${maximum}.`
+            : '');
+      input.setAttribute('aria-invalid', String(!!error));
+      document.querySelector('#trade-error')!.textContent = error;
+      confirm.disabled = committed || !!error;
+      document.querySelector('#trade-limit')!.textContent =
+        `Choose 1–${maximum}. ${buy ? 'Limited by your coin and carrying count.' : 'Only complete bundles can be sold.'}`;
+      document.querySelector('#trade-total')!.textContent = error
+        ? 'Choose a valid quantity to see the total.'
+        : `${verb} ${quantity * quoted.size} ${name.toLowerCase()} · ${buy ? 'pay' : 'receive'} ${quantity * quoted.price} coin`;
+      document.querySelector('#trade-balance')!.textContent = error
+        ? ''
+        : `Purse after trade: ${this.store.state.inventory.coin + (buy ? -1 : 1) * quantity * quoted.price} coin. Carried after trade: ${this.store.state.inventory[quoted.resource] + (buy ? 1 : -1) * quantity * quoted.size}.`;
+      return !error;
+    };
+    input.addEventListener('input', update);
+    document.querySelector('#trade-max')!.addEventListener('click', () => {
+      input.value = String(
+        resourceOffer(this.store.state, offer)?.maximum ?? 0,
+      );
+      update();
+      input.focus();
+    });
+    document.querySelector('#cancel-trade')!.addEventListener('click', back);
+    document
+      .querySelector('#quantity-form')!
+      .addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (committed || !update()) return;
+        committed = true;
+        confirm.disabled = true;
+        const result = this.store.act({
+          type: 'trade',
+          offer,
+          quantity: input.valueAsNumber,
+        });
+        if (result.ok) back();
+        else {
+          committed = false;
+          update();
+          document.querySelector('#trade-error')!.textContent = result.message;
+        }
+      });
+    update();
+    input.focus({ preventScroll: true });
+    input.select();
   }
   private equipmentPreview(item: EquipmentInstance) {
     const s = this.store.state,
@@ -1319,6 +1467,8 @@ export class GameUI {
   }
   private equipmentMarket() {
     const s = this.store.state;
+    for (const piece of s.equipment)
+      this.marketPieces.set(piece.uid, { ...piece });
     const unavailable =
       s.dead || s.journey.summary || s.journey.location !== 'home'
         ? 'Return home during your current life to trade.'
@@ -1336,18 +1486,20 @@ export class GameUI {
             condition: 100,
             price: equipmentBuyPrice(s, itemId),
             equipped: '',
+            sold: false,
             action: {
               type: 'buyEquipment',
               itemId,
               quantity: 1,
             } as EquipmentTradeAction,
           }))
-        : s.equipment.map((item) => ({
+        : [...this.marketPieces.values()].map((item) => ({
             key: item.uid,
             itemId: item.itemId,
             quality: item.quality,
             condition: item.condition,
             price: equipmentSalePrice(s, item),
+            sold: !s.equipment.some((piece) => piece.uid === item.uid),
             equipped: (Object.keys(s.equipmentSlots) as Slot[])
               .filter((slot) => s.equipmentSlots[slot] === item.uid)
               .map((slot) => SLOT_LABELS[slot])
@@ -1383,6 +1535,9 @@ export class GameUI {
               .map((offer) => {
                 const def = itemDefinition(offer.itemId)!;
                 const reason =
+                  (offer.sold
+                    ? 'Sold · This piece has left your satchel.'
+                    : '') ||
                   unavailable ||
                   (this.marketMode === 'buy' && s.inventory.coin < offer.price
                     ? `Need ${offer.price - s.inventory.coin} more coin.`
@@ -1504,6 +1659,9 @@ export class GameUI {
       <div class="menu-buttons"><button id="confirm-equipment" class="primary">Confirm ${bought ? 'purchase' : 'sale'} · ${price} coin</button><button id="cancel-equipment" class="secondary">Back to equipment</button></div>`,
       true,
     );
+    this.dismissDraft = back;
+    document.querySelector('.book-resume')!.innerHTML =
+      'Back to equipment <kbd>ESC</kbd>';
     document
       .querySelector('#cancel-equipment')!
       .addEventListener('click', back);

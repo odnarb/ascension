@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import v5 from '../fixtures/save-v5.json';
 import {
   applyAction,
   newGame,
@@ -26,6 +27,8 @@ function atHome() {
   s.inventory.stone = 10;
   s = act(s, { type: 'build', kind: 'cottage', x: 10, y: 14 });
   s.player = { ...s.player, x: 10, y: 13 };
+  for (let frame = 0; frame < 900; frame++)
+    s = act(s, { type: 'workConstruction', id: 'cottage', seconds: 0.1 });
   return s;
 }
 const transfer = (
@@ -165,25 +168,7 @@ describe('food and age announcements', () => {
 afterEach(() => vi.unstubAllGlobals());
 describe('version 5 to storage migration', () => {
   function oldSave() {
-    const s = atHome();
-    const {
-      storage: _storage,
-      campaign: _campaign,
-      journey: _journey,
-      worldRevision: _worldRevision,
-      mastery: _mastery,
-      spellAssignments: _spellAssignments,
-      combatEffects: _combatEffects,
-      ...old
-    } = s;
-    void _storage;
-    void _campaign;
-    void _journey;
-    void _worldRevision;
-    void _mastery;
-    void _spellAssignments;
-    void _combatEffects;
-    return { ...old, monster: { ...old.monster, x: 22, y: 18 }, version: 5 };
+    return structuredClone(v5);
   }
   it('backs up the exact source and preserves the existing cottage, gear and all other fields', () => {
     const old = oldSave();
@@ -197,14 +182,23 @@ describe('version 5 to storage migration', () => {
     const store = new GameStore();
     expect(store.load()).toBe(true);
     for (const [k, v] of Object.entries(old))
-      if (!['version', 'history', 'monster'].includes(k))
+      if (!['version', 'history', 'monster', 'buildings'].includes(k))
         expect(store.state[k as keyof State]).toEqual(v);
+    expect(
+      store.state.buildings.map(({ id, kind, condition }) => ({
+        id,
+        kind,
+        condition,
+      })),
+    ).toEqual(
+      old.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
+    );
     expect(store.state.history.slice(0, old.history.length)).toEqual(
       old.history,
     );
     expect(store.state.monster).toEqual({ ...old.monster, x: 35, y: 27 });
     expect(data.get('ascension.save.v5')).toBe(raw);
-    expect(data.get('ascension.save.v5.backup.mechanics-v10')).toBe(raw);
+    expect(data.get('ascension.save.v5.backup.construction-v11')).toBe(raw);
     expect(store.state.storage.equipment).toEqual([]);
     expect(
       Object.values(store.state.storage.inventory).every((n) => n === 0),

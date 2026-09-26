@@ -1,3 +1,4 @@
+import { tradeQuantity } from './trade-helpers';
 import { test, expect } from '@playwright/test';
 import {
   fixtures,
@@ -33,8 +34,8 @@ test('fresh trader buys earned gear, learns Ward through hostile hits and carrie
   }
   await walkTo(page, trader, 1.25);
   await page.keyboard.press('E');
-  await page.locator('[data-offer="wood"]').click();
-  await page.locator('[data-offer="wood"]').click();
+  await tradeQuantity(page, 'wood');
+  await tradeQuantity(page, 'wood');
   expect((await readState(page)).inventory.coin).toBe(8);
   await page.locator('#open-equipment-market').click();
   await page.locator('#market-offer-wooden-club').click();

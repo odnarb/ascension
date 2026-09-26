@@ -1,5 +1,13 @@
 # Implementation backlog
 
+**Alpha continuation · September 26, 2026:** [scope and decisions](../alpha-readiness.md)
+advance T001's supported local-save matrix and T007's reserved active field/
+cottage construction under v11. T006 now verifies sleep supplies no work;
+T008 has functional saved-stage indicators with final artwork still deferred.
+Unfinished investment survives disclosed upkeep and descendant transitions.
+T012's quantity confirmation is also complete for existing Toren offers. This
+does not close the human-playtesting, recovered-format or production-art gates.
+
 **U010 critique fixes · September 26, 2026:** [decisions and review loop](../critique-continuation.md)
 resolve first-time perk selection in cleared refuges and separate magic practice
 from general victory XP. Matched equipment/controller comparisons and earned
@@ -17,7 +25,8 @@ mastery perks/free legacy-stone respec and Toren's starter/leather/iron equipmen
 market. [Mastery](../mastery-and-builds.md) owns the former; the
 [market contract](../items-and-equipment.md#u007-equipment-market--2026-09-24)
 owns the latter. B02 is resolved. T011 delivers fixed-one equipment transactions;
-T014 is partial for Toren, with wider specialists and quantity dialogs deferred.
+T014 is partial for Toren; wider specialists remain deferred. Quantity dialogs
+were deferred at U007 and are now delivered by U012.
 T024 additionally retains selected perks and learned spells through descendants.
 Version 10 extends the existing version-9 map without repeating its relocation.
 [Mechanics quality](../mechanics-quality.md#u007-implementation-continuation)
@@ -32,16 +41,16 @@ character, level and effects design. [P001–P005](../campaign-poc.md#first-pass
 record attributed provisional implementation choices; they do not pretend that
 the user individually authored or approved each number.
 
-| Items                        | Current treatment                                                                            | Superseded or deferred scope                                                               |
-| ---------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| T020/T021                    | Regional contract and liberation delivered.                                                  | Regional-only boundary superseded.                                                         |
-| T004/T005/T013               | v8 migration, 20:1 active calendar and potions delivered.                                    | Unknown recovered formats, specialist shops and broader fixture inventory remain separate. |
-| T022/T023/T025               | Three age guardians, resumable descendants and one-time upkeep delivered for current assets. | Production encounter/level art, businesses and projects remain future work.                |
-| T024                         | Current skills/race retained.                                                                | Transformed-skill content and learning bonuses deferred.                                   |
-| T030–T034                    | Authored amends, AI/Auren, ascension and finite pursuit delivered.                           | Broad harm roster, terrain expansion and production presentation deferred.                 |
-| T035                         | Permanent victory, restoration state and fixed return delivered.                             | Simulated regional destruction/inhabitant-release scenes deferred.                         |
-| T036                         | Optional celebration and retained home access delivered.                                     | Named guest continuity and a playable city deferred.                                       |
-| T015/T017/appearance tickets | Retained future scope.                                                                       | Expanded terrain and production assets are not prerequisites for the POC.                  |
+| Items                        | Current treatment                                                                                                                             | Superseded or deferred scope                                                               |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| T020/T021                    | Regional contract and liberation delivered.                                                                                                   | Regional-only boundary superseded.                                                         |
+| T004/T005/T013               | v8 migration, 20:1 active calendar and potions delivered.                                                                                     | Unknown recovered formats, specialist shops and broader fixture inventory remain separate. |
+| T022/T023/T025               | Three age guardians, resumable descendants and one-time upkeep delivered for current assets; v11 retains unfinished field/cottage investment. | Production encounter/level art and businesses remain future work.                          |
+| T024                         | Current skills/race retained.                                                                                                                 | Transformed-skill content and learning bonuses deferred.                                   |
+| T030–T034                    | Authored amends, AI/Auren, ascension and finite pursuit delivered.                                                                            | Broad harm roster, terrain expansion and production presentation deferred.                 |
+| T035                         | Permanent victory, restoration state and fixed return delivered.                                                                              | Simulated regional destruction/inhabitant-release scenes deferred.                         |
+| T036                         | Optional celebration and retained home access delivered.                                                                                      | Named guest continuity and a playable city deferred.                                       |
+| T015/T017/appearance tickets | Retained future scope.                                                                                                                        | Expanded terrain and production assets are not prerequisites for the POC.                  |
 
 See [POC rules and evidence](../campaign-poc.md), [test sizes](../testing.md),
 and the individual tickets below. The 9 epics and 62 ticket IDs are retained;

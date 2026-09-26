@@ -150,6 +150,14 @@ test('quotes equipment, confirms exact purchases and UID sales, then retains the
   await page.locator('#cancel-equipment').click();
   expect((await readState(page)).inventory.coin).toBe(1000);
   await expect(page.locator('#market-offer-iron-sword')).toBeFocused();
+  for (const cancel of ['escape', 'backdrop']) {
+    await page.locator('#market-offer-iron-sword').click();
+    if (cancel === 'escape') await page.keyboard.press('Escape');
+    else
+      await page.locator('.modal-backdrop').click({ position: { x: 2, y: 2 } });
+    await expect(page.locator('#market-offer-iron-sword')).toBeFocused();
+    expect((await readState(page)).inventory.coin).toBe(1000);
+  }
   await page.locator('#market-offer-iron-sword').click();
   await page.locator('#confirm-equipment').click();
   const bought = await readState(page),
@@ -175,7 +183,7 @@ test('quotes equipment, confirms exact purchases and UID sales, then retains the
   expect(sold.equipment.some((e) => e.uid === heirloom.uid)).toBe(false);
   expect(sold.inventory.coin).toBe(1000 - purchase + sale);
   expect(sold.skills.trade).toBe(22);
-  await expect(page.locator(`#market-offer-${heirloom.uid}`)).toHaveCount(0);
+  await expect(page.locator(`#market-offer-${heirloom.uid}`)).toBeDisabled();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.reload();
@@ -258,7 +266,7 @@ test('migrates an actual version-9 expanded-world save without relocating it or 
   await page.reload();
   await expect(page.locator('#hud')).toBeVisible();
   const restored = await readState(page);
-  expect(restored.version).toBe(10);
+  expect(restored.version).toBe(11);
   expect(restored.worldRevision).toBe(2);
   expect(restored.player.x).toBe(prior.player.x);
   expect(restored.player.y).toBe(prior.player.y);
@@ -273,7 +281,7 @@ test('migrates an actual version-9 expanded-world save without relocating it or 
   ).toBe(raw);
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('ascension.save.v9.backup.mechanics-v10'),
+      localStorage.getItem('ascension.save.v9.backup.construction-v11'),
     ),
   ).toBe(raw);
   await page.keyboard.press('J');

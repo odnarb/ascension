@@ -56,6 +56,13 @@ escapes are rejected. Test decisions are written only to isolated temporary fixt
 
 ## Verification — 2026-09-26
 
+U012 revalidation: all eight tracker browser checks and four medium checks pass
+after T001/T007/T012 completion and B05 resolution. The full local unit suite now
+passes 398 checks; game and tracker builds, TypeScript and ESLint also pass.
+[Alpha validation](../alpha-readiness.md) records this later evidence separately
+from the tracker interface's original review below. Historical decision tests
+use guarded temporary fixtures; they do not reopen completed live tickets.
+
 The independent finish critique scored the tracker **9.2/10 overall**: visuals
 9.1, clarity 9.2, tracking 9.3. All four reported findings were resolved; the final
 disposition is **Ship** within the reviewed local-tool scope.

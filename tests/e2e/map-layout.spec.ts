@@ -277,7 +277,7 @@ test('v8 migration retains occupied parcels, yields scenery and exposes its relo
   expect(migrated.monster).toEqual({ ...boarHome, hp: 0, looted: false });
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('ascension.save.v8.backup.mechanics-v10'),
+      localStorage.getItem('ascension.save.v8.backup.construction-v11'),
     ),
   ).toBe(raw);
   expect(

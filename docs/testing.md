@@ -11,6 +11,16 @@ scope and dependencies, not its assertion count or duration.
 
 ## Applying the sizes
 
+[U012 alpha](alpha-readiness.md) applies the same sizes: frozen-save migration,
+active construction, atomic quantity trading and numeric/range boundaries are
+unit checks; actual menu transactions, interruptions, elapsed work and reloads
+are large browser checks on localhost. Prepared goods/save fixtures establish
+correctness, not earned balance or human enjoyment. The v5 fixture is explicitly
+a representative reconstruction; its provenance is in
+[the fixture record](../tests/fixtures/README.md). No new game network boundary
+was introduced, so no artificial medium game suite is required. The existing
+tracker medium suite covers its Markdown/HTTP integration when tracking changes.
+
 [U010 critique continuation](critique-continuation.md#verification) applies these
 same sizes to refuge selection, practice-only magic rewards, matched controller
 comparisons and earned funded recovery. Prepared comparisons and threshold
@@ -56,8 +66,12 @@ documents. No external network calls are made.
 
 Unit and medium checks use the frozen prepared catalog in
 `tests/fixtures/tracker-catalog.md`, so completing real follow-ups does not
-rewrite their regression scenarios. Browser checks copy the current documents
-and verify refresh against the actual first open follow-up.
+rewrite their regression scenarios. Browser navigation and current-follow-up
+checks use copied current documents. Historical B05 decision regressions inject
+the frozen catalog only into guarded temporary files; their approval-versus-
+delivery case also injects a blocked ticket there. Canonical completion is never
+undone to satisfy a historical test scenario. Fixtures reset between tests and
+checks verify the repository's live ledger and specifications remain unchanged.
 
 `npm run test:tracker:large` starts a separate tracker on loopback port 5175,
 copies project documents into an isolated temporary fixture, and runs Chromium

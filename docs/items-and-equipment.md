@@ -14,7 +14,7 @@ Existing resource identifiers are preserved. Legacy rough-stone/shield/axe hand 
 
 Cottage storage and food consumption are now implemented. Use E near a player-built cottage to transfer resource quantities or individual equipment; deposited equipment is unequipped, keeps its identity/quality/condition, and no longer contributes carried weight. Withdrawn equipment returns to the satchel. Grain, berries, and meat each restore up to 15 stamina from inventory (20 with Hearthkeeper); full stamina rejects consumption without spending food.
 
-The September 24 continuation adds potion consumption, the campaign POC and U007’s approved Toren equipment market. Wider specialist shops and final recipe access remain unfinished. Construction still uses instant placement; active-construction stages remain future work. The following sections describe the broader intended subsystem, not a claim that every feature is delivered.
+The September 24 continuation adds potion consumption, the campaign POC and U007’s approved Toren equipment market. Wider specialist shops and final recipe access remain unfinished. September 26 construction reserves field/cottage materials once and unlocks completion/storage after active work; see [world interactions](world-interactions.md#active-construction-and-crops). The following sections describe the broader intended subsystem, not a claim that every feature is delivered.
 
 ## Role in progression
 
@@ -146,9 +146,11 @@ B02 was resolved by the user on 2026-09-24: equipment prices use `quality_multip
 
 Toren purchases from the player at 60% of item value, or 75% for Halflings, rounded down with a one-coin minimum. Stock purchase prices are 125% of value, rounded up. Positive trust is required. All carried materials and equipment may be sold. Other shops share village trust and proximity requirements; their full price schedules are not independently specified here.
 
-The broader intended trading system opens a quantity popup with exact coin total. U007 currently implements fixed-one equipment confirmation and retains existing resource bundles; general quantity dialogs remain T012. In that broader scope, buy defaults to one and is limited by affordability; sell defaults to the maximum held, up to 10,000 per transaction. Unique equipment sells one piece at a time, clearing an assigned slot when necessary. Cancel, Escape, or backdrop click closes without a transaction.
+U012 adds a quantity confirmation to Toren's existing material bundles and potion offers. Buy defaults to one bundle or potion and is limited by affordability; sell defaults to the maximum held within 10,000 items per transaction (at most 3,333 three-item bundles). Existing bundle prices and per-bundle practice/XP rounding are preserved. Unique equipment still transfers one identified piece at a time, clearing an assigned slot when sold. Cancel, Escape or backdrop returns to the shop without a transaction.
 
-Inventory/trade dialogs have a fixed viewport height. Trade panes scroll independently and retain focus/scroll through transactions. Transaction rows should not jump while the dialog is open; the supplied descriptions differ on whether exhausted player-sale rows remain disabled or disappear. Resolve that display detail in [open decisions](open-decisions.md); do not alter item counts to suit the view.
+Inventory/trade dialogs have a fixed viewport height. Trade panes scroll independently and retain their scroll through transactions. Exhausted goods and sold equipment remain disabled until the shop session closes; keyboard focus moves to the next usable offer or back to a stable shop control. The interface never alters item counts to suit the view. This resolves B05 as an assistant implementation choice on 2026-09-26 under the requested alpha pass, not a separate user-authored design decision; see [origin and scope](alpha-readiness.md).
+
+All quantity trades revalidate positive trust, a living player at home outside a life summary, proximity to Toren within 1.7 tiles, whole quantities, funds, held counts and supported numeric limits before any mutation. A stale quote is rejected safely. Donation/restitution retain their existing fixed amounts and are not batch trades. Specialist stock and additional sale-price schedules remain outside this slice.
 
 ## Shop roles and consumables
 
@@ -190,5 +192,5 @@ and exact total. Quantity is one because each item has its own identity. Cancel,
 Escape and backdrop exit without a transaction. Quote confirmation reruns model
 validation, and the market retains useful focus/scroll after a completed trade.
 T011 is the equipment transaction owner; T014's wider specialist rollout remains
-separate. This scope does not claim general material quantity dialogs, specialist
+separate. This historical U007 scope did not include quantity dialogs (added in U012), specialist
 price schedules, finite inventories or their unrelated evidence gates are done.

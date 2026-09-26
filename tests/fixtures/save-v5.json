@@ -1,0 +1,141 @@
+{
+  "version": 5,
+  "started": true,
+  "race": "dwarf",
+  "name": "Saved Smith",
+  "age": 39,
+  "era": "bronze",
+  "generation": 2,
+  "dead": false,
+  "deathReason": "",
+  "clock": 917.5,
+  "day": 52,
+  "player": {
+    "x": 15,
+    "y": 11,
+    "hp": 83.5,
+    "mana": 24,
+    "stamina": 69
+  },
+  "inventory": {
+    "wood": 37,
+    "stone": 3,
+    "grain": 4,
+    "berries": 2,
+    "herbs": 3,
+    "copper": 8,
+    "meat": 1,
+    "hide": 2,
+    "leatherSheet": 7,
+    "leatherStrip": 3,
+    "copperIngot": 2,
+    "coin": 91,
+    "tin": 1,
+    "iron": 6,
+    "tinIngot": 1,
+    "bronzeIngot": 4,
+    "ironIngot": 2,
+    "buildingFittings": 1,
+    "healingPotion": 2,
+    "manaPotion": 3
+  },
+  "equipment": [
+    {
+      "uid": "equipment-1",
+      "itemId": "stone-axe",
+      "quality": "Fine",
+      "condition": 62
+    },
+    {
+      "uid": "equipment-2",
+      "itemId": "woven-shield",
+      "quality": "Basic",
+      "condition": 81
+    },
+    {
+      "uid": "equipment-3",
+      "itemId": "iron-axe",
+      "quality": "Epic",
+      "condition": 34.75
+    }
+  ],
+  "equipmentSlots": {
+    "rightHand": "equipment-1",
+    "leftHand": "equipment-2"
+  },
+  "nextEquipmentId": 4,
+  "xp": 145,
+  "greatness": 37,
+  "blessing": 1,
+  "skills": {
+    "gathering": 37,
+    "combat": 11,
+    "magic": 4,
+    "trade": 8,
+    "building": 27,
+    "crafting": 41
+  },
+  "axe": true,
+  "leftHand": "ember",
+  "rightHand": "axe",
+  "spouse": "Mira",
+  "children": [
+    {
+      "name": "Rowan",
+      "sex": "son",
+      "age": 9,
+      "alive": true
+    }
+  ],
+  "history": ["Alden · 100 years · 53 greatness"],
+  "civ": {
+    "prosperity": 63,
+    "organization": 72,
+    "food": 8,
+    "safety": 60
+  },
+  "relations": {
+    "affection": 44,
+    "trust": -15,
+    "respect": 25,
+    "fear": 30
+  },
+  "buildings": [
+    {
+      "id": "cottage",
+      "kind": "cottage",
+      "x": 7,
+      "y": 10,
+      "condition": 68
+    },
+    {
+      "id": "field",
+      "kind": "field",
+      "x": 11,
+      "y": 15,
+      "condition": 78
+    },
+    {
+      "id": "forge",
+      "kind": "forge",
+      "x": 15,
+      "y": 10,
+      "condition": 81
+    }
+  ],
+  "resources": {
+    "tree-1": 940,
+    "harvest:field": 945,
+    "copper-0": 930
+  },
+  "kills": 3,
+  "trades": 7,
+  "monsterDefeatedAt": 915,
+  "monster": {
+    "x": 22,
+    "y": 18,
+    "hp": 0,
+    "looted": false
+  },
+  "log": ["Your cottage stands. A place for the next generation."]
+}

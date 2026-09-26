@@ -1,0 +1,183 @@
+{
+  "version": 10,
+  "worldRevision": 2,
+  "campaign": {
+    "runId": "6026f762d95af04029a955f4bc656f45",
+    "age": "foundations",
+    "legacyEra": null,
+    "defeatedBosses": [],
+    "liberatedRegions": [],
+    "veyrWeakening": 0,
+    "pendingTransition": null,
+    "finalThreshold": false,
+    "regionalBoss": {
+      "x": 12,
+      "y": 31.7,
+      "hp": 180
+    }
+  },
+  "journey": {
+    "calendarSeconds": 0,
+    "ageDays": 0,
+    "location": "home",
+    "home": {
+      "x": 20,
+      "y": 18
+    },
+    "encounter": null,
+    "plan": null,
+    "summary": null,
+    "lives": [],
+    "communityReputation": 15,
+    "ai": [],
+    "aurenMet": false,
+    "ascended": false,
+    "obligations": [],
+    "refuge": 0,
+    "entryDestroyed": false,
+    "escapeDestroyed": false,
+    "forwardOpen": false,
+    "wounds": [],
+    "victory": false,
+    "restored": false,
+    "cityVisited": false,
+    "departure": null
+  },
+  "started": true,
+  "race": "dwarf",
+  "name": "Expanded World",
+  "age": 18,
+  "era": "stone",
+  "generation": 1,
+  "dead": false,
+  "deathReason": "",
+  "clock": 0,
+  "day": 1,
+  "player": {
+    "x": 37,
+    "y": 32,
+    "hp": 120,
+    "mana": 50,
+    "stamina": 100
+  },
+  "inventory": {
+    "wood": 0,
+    "stone": 3,
+    "grain": 0,
+    "berries": 0,
+    "herbs": 0,
+    "copper": 0,
+    "meat": 0,
+    "hide": 0,
+    "leatherSheet": 0,
+    "leatherStrip": 0,
+    "copperIngot": 0,
+    "coin": 127,
+    "tin": 0,
+    "iron": 0,
+    "tinIngot": 0,
+    "bronzeIngot": 0,
+    "ironIngot": 0,
+    "buildingFittings": 0,
+    "healingPotion": 0,
+    "manaPotion": 0
+  },
+  "storage": {
+    "inventory": {
+      "wood": 0,
+      "stone": 0,
+      "grain": 0,
+      "berries": 0,
+      "herbs": 0,
+      "copper": 0,
+      "meat": 0,
+      "hide": 0,
+      "leatherSheet": 0,
+      "leatherStrip": 0,
+      "copperIngot": 0,
+      "coin": 0,
+      "tin": 0,
+      "iron": 0,
+      "tinIngot": 0,
+      "bronzeIngot": 0,
+      "ironIngot": 0,
+      "buildingFittings": 0,
+      "healingPotion": 0,
+      "manaPotion": 0
+    },
+    "equipment": []
+  },
+  "equipment": [
+    {
+      "uid": "equipment-1",
+      "itemId": "rough-stone",
+      "quality": "Basic",
+      "condition": 100
+    },
+    {
+      "uid": "equipment-2",
+      "itemId": "woven-shield",
+      "quality": "Basic",
+      "condition": 100
+    }
+  ],
+  "equipmentSlots": {
+    "rightHand": "equipment-1",
+    "leftHand": "equipment-2"
+  },
+  "nextEquipmentId": 3,
+  "xp": 210,
+  "greatness": 0,
+  "blessing": 0,
+  "skills": {
+    "gathering": 0,
+    "combat": 61,
+    "magic": 42,
+    "trade": 0,
+    "building": 0,
+    "crafting": 0
+  },
+  "axe": false,
+  "leftHand": "shield",
+  "rightHand": "axe",
+  "spouse": null,
+  "children": [],
+  "history": [],
+  "civ": {
+    "prosperity": 25,
+    "organization": 40,
+    "food": 0,
+    "safety": 40
+  },
+  "relations": {
+    "affection": 10,
+    "trust": 15,
+    "respect": 5,
+    "fear": 0
+  },
+  "buildings": [],
+  "resources": {},
+  "kills": 0,
+  "trades": 0,
+  "monsterDefeatedAt": -9999,
+  "monster": {
+    "x": 35,
+    "y": 27,
+    "hp": 50,
+    "looted": false
+  },
+  "log": ["You arrive at Ember Glen with a few stones and a name to make."],
+  "mastery": {
+    "selected": []
+  },
+  "spellAssignments": {
+    "leftHand": "ember",
+    "rightHand": "ember"
+  },
+  "combatEffects": {
+    "ward": 0,
+    "boarSlow": 0,
+    "regionalSlow": 0,
+    "encounterSlow": 0
+  }
+}

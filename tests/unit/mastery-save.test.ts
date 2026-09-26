@@ -47,7 +47,7 @@ describe('mechanics save compatibility (unit; no network)', () => {
   it('adds unselected mastery and default spells to frozen v9 without relocating the expanded world or rewriting history', () => {
     const source = JSON.stringify(v9);
     const s = parseSave(source);
-    expect(s.version).toBe(10);
+    expect(s.version).toBe(11);
     for (const [key, value] of Object.entries(v9))
       if (key !== 'version') expect(s[key as keyof State]).toEqual(value);
     expect(s.player).toMatchObject({ x: 37, y: 32 });
@@ -64,11 +64,16 @@ describe('mechanics save compatibility (unit; no network)', () => {
     expect(parseSave(JSON.stringify(s))).toEqual(s);
   });
 
-  it('requires each mechanics field in v10 rather than silently initializing a damaged current save', () => {
+  it('requires each mechanics field in both v10 and current saves rather than silently initializing damaged data', () => {
     for (const key of ['mastery', 'spellAssignments', 'combatEffects']) {
-      const s = { ...practiced() } as Record<string, unknown>;
-      delete s[key];
-      expect(() => parseSave(JSON.stringify(s)), key).toThrow(/damaged/);
+      for (const version of [10, newGame().version]) {
+        const s = { ...practiced(), version } as Record<string, unknown>;
+        delete s[key];
+        expect(
+          () => parseSave(JSON.stringify(s)),
+          `${version}: ${key}`,
+        ).toThrow(/damaged/);
+      }
     }
   });
 
@@ -180,16 +185,20 @@ describe('mechanics save compatibility (unit; no network)', () => {
     const { data, setItem } = storage({
       'ascension.save.v9': raw,
       'ascension.save.v8.backup.world-v9': previousBackup,
+      'ascension.save.v9.backup.mechanics-v10': 'earlier mechanics source',
     });
     const store = new GameStore();
     expect(store.load()).toBe(true);
     expect(setItem.mock.calls.map(([key]) => key)).toEqual([
-      'ascension.save.v9.backup.mechanics-v10',
+      'ascension.save.v9.backup.construction-v11',
       SAVE_KEY,
     ]);
     expect(data.get('ascension.save.v9')).toBe(raw);
-    expect(data.get('ascension.save.v9.backup.mechanics-v10')).toBe(raw);
+    expect(data.get('ascension.save.v9.backup.construction-v11')).toBe(raw);
     expect(data.get('ascension.save.v8.backup.world-v9')).toBe(previousBackup);
+    expect(data.get('ascension.save.v9.backup.mechanics-v10')).toBe(
+      'earlier mechanics source',
+    );
     expect(parseSave(data.get(SAVE_KEY)!)).toEqual(store.state);
     expect(store.state.player).toMatchObject({ x: 37, y: 32 });
     setItem.mockClear();
@@ -199,7 +208,7 @@ describe('mechanics save compatibility (unit; no network)', () => {
 
   it('preserves source bytes and live state when either conversion write fails or an original backup conflicts', () => {
     const raw = JSON.stringify(v9);
-    const backupKey = 'ascension.save.v9.backup.mechanics-v10';
+    const backupKey = 'ascension.save.v9.backup.construction-v11';
     for (const failure of [backupKey, SAVE_KEY, 'conflict']) {
       const { data, setItem } = storage({
         'ascension.save.v9': raw,
@@ -263,11 +272,13 @@ describe('mechanics save compatibility (unit; no network)', () => {
     expect(setItem).not.toHaveBeenCalled();
     expect(store.loadCheckpoint()).toBe(true);
     expect(setItem.mock.calls.map(([key]) => key)).toEqual([
-      'ascension.checkpoint.v9.backup.mechanics-v10',
+      'ascension.checkpoint.v9.backup.construction-v11',
       CHECKPOINT_KEY,
     ]);
     expect(data.get('ascension.checkpoint.v9')).toBe(raw);
-    expect(data.get('ascension.checkpoint.v9.backup.mechanics-v10')).toBe(raw);
+    expect(data.get('ascension.checkpoint.v9.backup.construction-v11')).toBe(
+      raw,
+    );
     expect(store.state.player).toMatchObject({ x: 37, y: 32 });
     expect(parseSave(data.get(CHECKPOINT_KEY)!)).toEqual(store.state);
   });
@@ -297,7 +308,7 @@ describe('mechanics save compatibility (unit; no network)', () => {
 
   it('preserves the live state and original checkpoint if backup or converted checkpoint writing fails', () => {
     const raw = JSON.stringify(v9);
-    const backupKey = 'ascension.checkpoint.v9.backup.mechanics-v10';
+    const backupKey = 'ascension.checkpoint.v9.backup.construction-v11';
     for (const failure of [backupKey, CHECKPOINT_KEY, 'conflict']) {
       const { data, setItem } = storage({
         'ascension.checkpoint.v9': raw,

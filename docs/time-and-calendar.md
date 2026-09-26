@@ -9,8 +9,9 @@ separate from simulation seconds. Menus pause both. Safe sleep advances one day
 and 4,320 simulation seconds. Pursuit occurs outside home time; restoration
 returns to the departure clock without undoing history. Age stays internal.
 Older saves preserve day/age/clock and start the new time-of-day field at zero.
-See [POC continuity](campaign-poc.md#continuity). Full construction projects and
-advanced wildlife respawn rules remain separate work.
+See [POC continuity](campaign-poc.md#continuity). September 26 v11 construction
+projects retain active work through sleep and reload without gaining unattended
+work; advanced wildlife respawn rules remain separate work.
 
 ## Calendar rate
 

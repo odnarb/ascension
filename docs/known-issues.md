@@ -4,6 +4,15 @@
 
 ## Current checkout: missing implementation and assets
 
+**September 26 U012 alpha:** [current implementation and validation](alpha-readiness.md)
+supersede the historical missing-construction and quantity-trading notes below.
+Local v5–v10 compatibility is covered by frozen fixtures; unknown recovered
+formats remain T002. Fields/cottages now require active work, paused across
+interruptions and reload. Broader regions, specialists, transformed skills,
+production city/character/animation work and physical-device performance remain
+open under their own tickets. U011 closed the bounded automated F01–F03 evidence
+items; human play feedback is still pending and must not be inferred from tests.
+
 **September 26 U010 continuation:** [current fixes and critique](critique-continuation.md)
 supersede home-only perk selection and per-hit magic/general XP coupling.
 [Equipment and controller measurements](build-balance-evidence.md) establish
@@ -45,8 +54,8 @@ restitution, ascension, pursuit and restoration are implemented, together with
 v8 persistence and the 20:1 active calendar. See [scope and evidence](campaign-poc.md).
 Remaining work includes balance/playtesting, distinct guardian/Veyr appearances,
 major animation/effects, expanded region/age level design, a real ascended-city
-level and named reunion guests. Transformed skills, businesses and active
-construction projects remain future systems. The POC reuses existing sprites,
+level and named reunion guests. Transformed skills and businesses remain future
+systems; active construction was subsequently added in U012. The POC reuses existing sprites,
 landmarks and compact arenas; it does not claim production presentation.
 
 **September 14 correction:** iron supply/crafting, cottage storage, food use,

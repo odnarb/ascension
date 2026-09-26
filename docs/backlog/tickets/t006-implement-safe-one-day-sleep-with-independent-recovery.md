@@ -8,7 +8,10 @@
 
 ## Current boundary
 
-Safe one-day sleep now advances the separate calendar and simulation clocks, preserves time of day, restores vitals and rejects nearby threats. Expanded wildlife habitat/off-camera respawn rules and active construction still belong to their own future systems.
+Safe one-day sleep advances the separate calendar and simulation clocks,
+preserves time of day, restores vitals and rejects nearby threats. Version 11
+construction gains zero work during sleep while crop deadlines can expire.
+Expanded wildlife habitat/off-camera respawn rules remain their own future system.
 
 ## Implementation scope
 
@@ -17,7 +20,7 @@ Implement the settled one-day sleep behavior through the clock APIs and threat c
 ## Acceptance criteria
 
 - [x] Sleep advances one calendar day and 4320 simulation seconds, preserves time of day and restores HP/mana/stamina to their maxima.
-- [ ] Resource/crop recovery may expire, but active construction gains zero work.
+- [x] Resource/crop recovery may expire, but active construction gains zero work (v11 alpha unit coverage).
 - [ ] Unsafe rest is rejected; expired wildlife timers cannot bypass off-camera, distance, habitat or protected-area checks.
 
 ## Validation and completion

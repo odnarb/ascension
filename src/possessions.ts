@@ -27,6 +27,7 @@ export function storageAccessible(s: State, cottageId: string) {
       (b) =>
         b.id === cottageId &&
         b.kind === 'cottage' &&
+        !b.construction &&
         b.condition > 0 &&
         distance(b, s.player) < 1.7,
     )
@@ -125,6 +126,6 @@ export function validStorageState(s: State) {
   return (
     !hasContents ||
     (Array.isArray(s.buildings) &&
-      s.buildings.some((b) => b?.kind === 'cottage'))
+      s.buildings.some((b) => b?.kind === 'cottage' && !b.construction))
   );
 }

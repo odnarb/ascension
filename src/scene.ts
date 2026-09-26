@@ -9,6 +9,11 @@ import {
 import { MovementAnimation } from './movement-animation';
 import { CombatAnimation } from './combat-animation';
 import { perkBonus } from './mastery';
+import {
+  constructionDuration,
+  constructionStage,
+  cropStage,
+} from './construction';
 import { attackOutline } from './encounter-combat';
 import {
   GameStore,
@@ -122,6 +127,8 @@ export class WorldScene extends Phaser.Scene {
   private gatherBar!: Phaser.GameObjects.Graphics;
   private gatherLabel!: Phaser.GameObjects.Text;
   private activeGather: ActiveGather | null = null;
+  private activeConstruction: { id: string; startHp: number } | null = null;
+  private builtStages = new Map<string, string>();
   private activeAmends: string | null = null;
   private boarPos = { ...boarHome };
   private boarRest = { ...boarHome };
@@ -329,16 +336,23 @@ export class WorldScene extends Phaser.Scene {
         this.resetMouseHands();
     };
     const loseFocus = () => this.resetKeys();
+    const changeVisibility = () => {
+      if (document.hidden) loseFocus();
+    };
     const suppressContextMenu = (event: MouseEvent) => event.preventDefault();
     window.addEventListener('mouseup', releaseMouse);
     window.addEventListener('mousemove', moveMouse);
     window.addEventListener('blur', loseFocus);
+    window.addEventListener('pagehide', loseFocus);
+    document.addEventListener('visibilitychange', changeVisibility);
     this.game.canvas.addEventListener('pointerleave', leaveWorld);
     this.game.canvas.addEventListener('contextmenu', suppressContextMenu);
     this.events.once('shutdown', () => {
       window.removeEventListener('mouseup', releaseMouse);
       window.removeEventListener('mousemove', moveMouse);
       window.removeEventListener('blur', loseFocus);
+      window.removeEventListener('pagehide', loseFocus);
+      document.removeEventListener('visibilitychange', changeVisibility);
       this.game.canvas.removeEventListener('pointerleave', leaveWorld);
       this.game.canvas.removeEventListener('contextmenu', suppressContextMenu);
     });
@@ -411,6 +425,7 @@ export class WorldScene extends Phaser.Scene {
     });
   }
   resetKeys() {
+    this.cancelConstruction();
     this.taps.clear();
     this.resetMouseHands();
     if (this.keys) Object.values(this.keys).forEach((k) => k.reset());
@@ -887,9 +902,62 @@ export class WorldScene extends Phaser.Scene {
       }
     for (const b of s.buildings) {
       let obj = this.built.get(b.id);
+      const stage = b.kind === 'field' ? cropStage(s, b) : constructionStage(b);
+      if (obj && this.builtStages.get(b.id) !== stage) {
+        obj.destroy();
+        this.built.delete(b.id);
+        obj = undefined;
+      }
       const p = iso(b.x, b.y);
       if (!obj) {
-        if (b.kind === 'cottage') {
+        if (b.kind === 'cottage' && b.construction) {
+          const g = this.add.graphics();
+          this.poly(g, [0, -25, 50, 0, 0, 25, -50, 0], 0x76624d);
+          g.lineStyle(4, 0xb3a184);
+          g.strokePoints(
+            [
+              { x: 0, y: -25 },
+              { x: 50, y: 0 },
+              { x: 0, y: 25 },
+              { x: -50, y: 0 },
+            ],
+            true,
+          );
+          if (stage !== 'foundation') {
+            g.lineStyle(5, 0x96704c);
+            for (const [x, y] of [
+              [0, -25],
+              [50, 0],
+              [0, 25],
+              [-50, 0],
+            ])
+              g.lineBetween(x, y, x, y - 48);
+            g.strokePoints(
+              [
+                { x: 0, y: -73 },
+                { x: 50, y: -48 },
+                { x: 0, y: -23 },
+                { x: -50, y: -48 },
+              ],
+              true,
+            );
+          }
+          if (stage === 'walls' || stage === 'roof') {
+            this.poly(g, [-48, -2, -48, -37, 0, -13, 0, 23], 0xb4a080);
+            this.poly(g, [0, 23, 0, -13, 48, -37, 48, -2], 0x95856b);
+            g.fillStyle(0x493c30);
+            g.fillRect(13, -4, 15, 20);
+          }
+          if (stage === 'roof') {
+            this.poly(g, [-55, -46, 0, -84, 55, -46, 0, -18], 0xa48d53);
+            g.lineStyle(3, 0xd1bc86);
+            for (let i = 0; i < 3; i++) {
+              g.lineBetween(-56 + i * 7, 12 - i * 3, -56 + i * 7, -54 - i * 3);
+              g.lineBetween(-56, -i * 15, -37, -10 - i * 15);
+            }
+          }
+          obj = this.add.container(p.x, p.y, [g]).setDepth(p.y);
+        } else if (b.kind === 'cottage') {
           const grounding = ATLAS_GROUNDING[2];
           const width = 512 * 0.35;
           const shadow = this.groundShadow(
@@ -907,13 +975,19 @@ export class WorldScene extends Phaser.Scene {
           const g = this.add.graphics();
           if (b.kind === 'field') {
             this.poly(g, [0, -26, 52, 0, 0, 26, -52, 0], 0x5e462c);
-            for (let i = -2; i <= 2; i++)
+            for (let i = -2; i <= 2 && stage !== 'soil'; i++)
               for (let j = -2; j <= 2; j++) {
                 const k = iso(i * 0.23, j * 0.23);
-                g.lineStyle(2, 0xb8a85d);
-                g.lineBetween(k.x, k.y, k.x, k.y - 12);
-                g.fillStyle(0xd9c779);
-                g.fillEllipse(k.x, k.y - 10, 4, 8);
+                const height = stage === 'sprouts' ? 4 : 12;
+                g.lineStyle(2, stage === 'ripe' ? 0xb8a85d : 0x759b52);
+                g.lineBetween(k.x, k.y, k.x, k.y - height);
+                g.fillStyle(stage === 'ripe' ? 0xd9c779 : 0x91b66d);
+                g.fillEllipse(
+                  k.x,
+                  k.y - height + 2,
+                  4,
+                  stage === 'sprouts' ? 3 : 8,
+                );
               }
           } else {
             this.poly(g, [-25, 0, 0, -13, 26, 0, 0, 15], 0x77736a);
@@ -929,12 +1003,14 @@ export class WorldScene extends Phaser.Scene {
           obj = this.add.container(p.x, p.y, [g]).setDepth(p.y);
         }
         this.built.set(b.id, obj);
+        this.builtStages.set(b.id, stage);
       }
       obj.setPosition(p.x, p.y).setDepth(p.y);
       obj.setAlpha(0.6 + b.condition * 0.004);
     }
   }
   beginBuild(kind: BuildingKind) {
+    this.cancelConstruction();
     this.resetMouseHands();
     this.building = kind;
   }
@@ -991,7 +1067,11 @@ export class WorldScene extends Phaser.Scene {
           ]
         : []),
     ]
-      .filter((t) => distance(t, p) < 1.7)
+      .filter(
+        (t) =>
+          distance(t, p) <
+          ('construction' in t && t.construction ? 2.001 : 1.7),
+      )
       .sort((a, b) => distance(a, p) - distance(b, p))[0];
   }
   private gatherDuration(kind: Gatherable) {
@@ -1010,6 +1090,7 @@ export class WorldScene extends Phaser.Scene {
     target: { id: string; x: number; y: number },
     kind: Gatherable,
   ) {
+    this.cancelConstruction();
     if ((this.store.state.resources[target.id] ?? 0) > this.store.state.clock) {
       this.ui.toast('This resource needs time to recover.');
       return;
@@ -1087,6 +1168,66 @@ export class WorldScene extends Phaser.Scene {
         repeat: 1,
       });
   }
+  private cancelConstruction(message?: string) {
+    if (!this.activeConstruction) return;
+    this.activeConstruction = null;
+    this.gatherIndicator?.setVisible(false);
+    if (message) this.ui.toast(message);
+  }
+  private updateConstruction(dt: number) {
+    const work = this.activeConstruction;
+    if (!work) return;
+    const s = this.store.state;
+    const site = s.buildings.find((b) => b.id === work.id);
+    if (
+      !site?.construction ||
+      s.dead ||
+      this.ui.blocked ||
+      s.player.hp < work.startHp ||
+      this.jumpTime > 0 ||
+      distance(s.player, site) > 2
+    ) {
+      this.cancelConstruction(
+        'Construction paused. Press E near the site to resume.',
+      );
+      return;
+    }
+    const result = this.store.act({
+      type: 'workConstruction',
+      id: site.id,
+      seconds: dt,
+    });
+    const project = result.state.buildings.find(
+      (b) => b.id === work.id,
+    )?.construction;
+    if (!result.ok || !project) {
+      this.cancelConstruction();
+      return;
+    }
+    const p = iso(site.x, site.y);
+    const duration = constructionDuration(site.kind);
+    this.gatherIndicator
+      .setPosition(p.x, p.y - (site.kind === 'cottage' ? 110 : 62))
+      .setVisible(true);
+    this.gatherBar.clear();
+    this.gatherBar.fillStyle(0x172820, 0.9);
+    this.gatherBar.fillRoundedRect(-34, -4, 68, 8, 3);
+    this.gatherBar.fillStyle(0xd8bd6d, 1);
+    this.gatherBar.fillRoundedRect(
+      -32,
+      -2,
+      (64 * project.workSeconds) / duration,
+      4,
+      2,
+    );
+    this.gatherLabel.setText(
+      'Building ' +
+        site.kind +
+        ' · ' +
+        Math.ceil(duration - project.workSeconds) +
+        's',
+    );
+  }
   interact() {
     if (this.ui.blocked || this.store.state.dead || this.building) return;
     const target = this.nearest();
@@ -1103,6 +1244,23 @@ export class WorldScene extends Phaser.Scene {
     }
     if (!target) {
       this.ui.toast('Move closer to a resource, trader, field, or hearth.');
+      return;
+    }
+    const construction = state.buildings.find(
+      (b) => b.id === target.id && b.construction,
+    );
+    if (construction) {
+      this.cancelGathering();
+      this.activeAmends = null;
+      this.activeConstruction = {
+        id: construction.id,
+        startHp: state.player.hp,
+      };
+      this.ui.toast(
+        'Building ' +
+          construction.kind +
+          '. Stay still to work; E resumes after interruption.',
+      );
       return;
     }
     if (target.type === 'bossApproach') {
@@ -1531,6 +1689,7 @@ export class WorldScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     if (!this.ready) return;
     if (this.store.state.journey.location !== 'home') {
+      this.cancelConstruction();
       this.ui.syncGame();
       return;
     }
@@ -1539,8 +1698,11 @@ export class WorldScene extends Phaser.Scene {
     const active = s.started && !this.ui.blocked && !s.dead;
     if (!active || this.building) this.resetMouseHands();
     if (!active && this.activeGather) this.cancelGathering();
+    if (!active && this.activeConstruction) this.cancelConstruction();
     if (this.consume('escape')) {
-      if (this.activeGather) this.cancelGathering('Gathering canceled.');
+      if (this.activeConstruction)
+        this.cancelConstruction('Construction paused. Your work is retained.');
+      else if (this.activeGather) this.cancelGathering('Gathering canceled.');
       else if (this.building) {
         this.building = null;
         this.preview.clear();
@@ -1574,6 +1736,7 @@ export class WorldScene extends Phaser.Scene {
         this.jumpTime <= 0 &&
         s.player.stamina >= JUMP.cost
       ) {
+        this.cancelConstruction('Construction paused. Your work is retained.');
         if (this.activeGather) this.cancelGathering('Gathering interrupted.');
         this.jumpTime = JUMP.duration;
         s.player.stamina -= JUMP.cost;
@@ -1587,6 +1750,7 @@ export class WorldScene extends Phaser.Scene {
           Number(this.keys.up.isDown || this.keys.arrowUp.isDown);
       const len = Math.hypot(sx, sy);
       if (len) {
+        this.cancelConstruction('Construction paused. Your work is retained.');
         if (this.activeAmends) {
           this.activeAmends = null;
           this.ui.toast(
@@ -1600,6 +1764,13 @@ export class WorldScene extends Phaser.Scene {
       }
       const rightTap = this.consume('rightHand');
       const leftTap = this.consume('leftHand');
+      if (
+        rightTap ||
+        leftTap ||
+        this.mouseHands.rightHand ||
+        this.mouseHands.leftHand
+      )
+        this.cancelConstruction('Construction paused. Your work is retained.');
       const shieldHand =
         effectiveStat(activeEquipment(s, 'leftHand'), 'armor') > 0 &&
         (this.mouseHands.leftHand || leftTap)
@@ -1684,6 +1855,7 @@ export class WorldScene extends Phaser.Scene {
       if (!this.store.state.dead)
         this.updateRegionalBoss(dt, guard, shieldHand);
       this.updateGathering(dt);
+      this.updateConstruction(dt);
       if (this.activeAmends) {
         const result = this.store.act({
           type: 'workAmends',
@@ -1739,6 +1911,10 @@ export class WorldScene extends Phaser.Scene {
             this.building +
             ' <span>· Right-click / Escape cancels</span>',
         );
+      } else if (this.activeConstruction) {
+        this.ui.context(
+          '<kbd>ESC</kbd> Pause construction · completed work is retained',
+        );
       } else if (this.activeGather) {
         const work = this.activeGather,
           targetPoint = iso(work.x, work.y);
@@ -1778,17 +1954,30 @@ export class WorldScene extends Phaser.Scene {
           target?.type === 'field'
             ? (this.store.state.resources['harvest:' + target.id] ?? 0)
             : 0;
+        const project = this.store.state.buildings.find(
+          (b) => b.id === target?.id && b.construction,
+        );
         this.ui.context(
           target
-            ? harvestReadyAt > s.clock
-              ? 'Grain growing · ' + Math.ceil(harvestReadyAt - s.clock) + 's'
-              : '<kbd>E</kbd> ' +
-                (target.type === 'cottage' &&
-                s.buildings.some(
-                  (b) => b.id === target.id && b.kind === 'cottage',
-                )
-                  ? 'Open cottage storage'
-                  : names[target.type])
+            ? project?.construction
+              ? '<kbd>E</kbd> ' +
+                (project.construction.workSeconds > 0 ? 'Resume ' : 'Begin ') +
+                project.kind +
+                ' · ' +
+                Math.ceil(
+                  constructionDuration(project.kind) -
+                    project.construction.workSeconds,
+                ) +
+                's work left'
+              : harvestReadyAt > s.clock
+                ? 'Grain growing · ' + Math.ceil(harvestReadyAt - s.clock) + 's'
+                : '<kbd>E</kbd> ' +
+                  (target.type === 'cottage' &&
+                  s.buildings.some(
+                    (b) => b.id === target.id && b.kind === 'cottage',
+                  )
+                    ? 'Open cottage storage'
+                    : names[target.type])
             : '',
         );
         this.focusRing.setVisible(!!target);
@@ -1799,6 +1988,7 @@ export class WorldScene extends Phaser.Scene {
       }
       this.hudTime += dt;
       if (this.hudTime > 0.2) {
+        this.syncBuildings();
         this.hudTime = 0;
         this.ui.render();
         this.updateWorldLabels();

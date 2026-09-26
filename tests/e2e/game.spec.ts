@@ -1,3 +1,4 @@
+import { tradeQuantity } from './trade-helpers';
 import { handDown, handClick } from './controls-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { newGame, SAVE_KEY, type State } from '../../src/model';
@@ -64,7 +65,7 @@ test('expanded overworld: Toren buys new resources', async ({ page }) => {
   await seed(page, s);
   await page.keyboard.press('E');
   for (const kind of ['berries', 'herbs', 'copper']) {
-    await page.locator('[data-offer="' + kind + '"]').click();
+    await tradeQuantity(page, kind);
     await expect.poll(() => resourceCount(page, kind)).toBe(0);
   }
   await expect.poll(() => resourceCount(page, 'coin')).toBe(13);
@@ -235,9 +236,9 @@ test('trade transaction and trust consequences are reflected in the UI', async (
   await expect(
     page.getByRole('heading', { name: 'A fair exchange' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Sell 3 timber' }).click();
+  await tradeQuantity(page, 'wood');
   await expect.poll(() => resourceCount(page, 'coin')).toBe(4);
-  await page.getByRole('button', { name: 'Buy 3 grain' }).click();
+  await tradeQuantity(page, 'grain');
   await expect.poll(() => resourceCount(page, 'grain')).toBe(3);
   await page.getByRole('button', { name: 'Share 3 grain' }).click();
   await page.keyboard.press('Escape');
@@ -358,7 +359,7 @@ test('attacking a villager blocks trade until restitution', async ({
     'Make things right',
   );
   await page.getByRole('button', { name: 'Rebuild trading trust' }).click();
-  await page.getByRole('button', { name: 'Buy 3 grain' }).click();
+  await tradeQuantity(page, 'grain');
   await expect.poll(() => resourceCount(page, 'grain')).toBe(3);
 });
 test('a dead save without a checkpoint offers an explicit new game, not succession', async ({

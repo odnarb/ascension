@@ -44,22 +44,41 @@ Resource recovery is documented at 20 simulation seconds. Chopping, mining, plan
 
 ## Active construction and crops
 
-**Current implementation:** placement immediately creates a completed cottage,
-field or forge and spends its materials once. A field then uses the implemented
-25-second harvest cycle. There are no reserved construction sites or resumable
-building-work timers in this checkout. The retained active-work requirements
-below remain [T007](backlog/tickets/t007-persist-reserved-construction-sites-and-active-progress.md)
-and stage artwork remains [T008](backlog/tickets/t008-show-construction-and-crop-stages.md).
+**September 26 alpha implementation:** placement reserves the existing cottage
+or field recipe once. The site keeps its identity, coordinates, condition and
+completed work in v11 saves. It does not produce completion rewards, crops or
+cottage storage until work finishes. The personal forge retains its existing
+instant completion because no active forge duration is approved. See the dated
+[alpha implementation decisions](alpha-readiness.md) and
+[T007](backlog/tickets/t007-persist-reserved-construction-sites-and-active-progress.md).
 
 For now, the player may place their cottage anywhere that passes the normal clear-ground and playable-boundary checks. No land purchase or designated homestead plot is required.
 
-**Retained future requirement:** a field requires 15 seconds of active work; a cottage requires 90. Materials are reserved once when the site is created. The player must stay within two world tiles and actively work. Interruptions preserve construction progress, and E resumes unfinished work. No refund/demolition flow is established.
+An unfinished field requires 15 seconds of active work; a cottage requires 90.
+Press E within two world tiles to begin or resume while standing still. Movement,
+jumping, damage, a hand action, Escape, opening a menu, losing window focus or
+leaving home pauses the work. The completed work stays; returning, closing the
+menu or reloading does not restart it automatically. No refund/demolition flow
+is established.
 
-Cottages display foundation, timber frame, partial walls, and thatching/scaffolding. Crop plots display bare soil, sprouts, green wheat, and ripe grain. New fields grow for 25 simulation seconds before first harvest; each harvest begins another 25-second cycle. Sleep/skips can expire crop deadlines but do not supply active construction work.
+Cottage stages use functional ground-aligned geometry for foundation, frame,
+partial walls and roof/scaffolding before the completed cottage artwork. Fields
+show bare soil, sprouts, green wheat and ripe grain from their saved recovery
+deadline. These are state-readable alpha indicators, not final authored stage
+art. [T008](backlog/tickets/t008-show-construction-and-crop-stages.md) retains its
+artwork gate. Newly completed fields grow for 25 simulation seconds before
+first harvest; each harvest starts the same cycle (existing earned crop perks
+still apply). Sleep can expire crop deadlines but supplies zero active work.
 
 The village cottage belongs to villagers. Its prompt points to **B → build your own cottage** for personal storage. Completed player cottages expose storage near the entrance; see [items and equipment](items-and-equipment.md).
 
-Construction is local development, not itself the age-ending trigger. The master assigns that role to the age-ending boss. The fate of unfinished construction across a narrative age transition remains open; the ability to save/resume a project within a life is not a complete transition policy.
+Construction is local development, not itself the age-ending trigger. The master
+assigns that role to the age-ending boss. For this alpha, unfinished investment
+and exact work remain through the life summary, descendant handoff and return.
+The existing disclosed building-upkeep calculation can reduce site condition;
+it does not remove materials or work. Completion does not repair that condition
+for free. This bounded preservation mapping does not define a future demolition,
+refund or business rule.
 
 ## Hunting and remains
 

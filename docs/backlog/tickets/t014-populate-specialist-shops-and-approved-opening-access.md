@@ -13,7 +13,8 @@ Public iron smelting/forge recipes, leatherwork, storage and maintenance already
 On 2026-09-24 the user approved Toren's starter tools, leather and iron equipment
 as the first-pass purchase route. [The market contract](../../items-and-equipment.md#u007-equipment-market--2026-09-24)
 supersedes this ticket's scope only for Toren. It does not approve Eira, Sigrid
-or Borin schedules, additional metal access, or the broader T012 dialog work.
+or Borin schedules or additional metal access. U012 subsequently delivers
+quantity dialogs for existing Toren offers; it does not expand specialist stock.
 
 ## Implementation scope
 
@@ -21,8 +22,8 @@ Implement approved stock/access for Toren, Eira, Sigrid and Borin using the exis
 
 ## Acceptance criteria
 
-- [ ] Iron remains known at the opening and currently approved iron crafting stays available through materials; preserve legacy copper possessions.
-- [ ] Support a purchase-based preparation route without requiring universal crafting mastery; do not infer ages from metal names.
+- [x] Iron remains known at the opening and currently approved iron crafting stays available through materials; preserve legacy copper possessions.
+- [x] Support a purchase-based preparation route through Toren without requiring universal crafting mastery; do not infer ages from metal names.
 - [ ] Use documented potion prices and approved specialist schedules; test locked stock against its real approved condition and keep owned gear usable regardless of recipe visibility.
 
 ## Validation and completion

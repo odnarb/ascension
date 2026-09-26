@@ -1,3 +1,4 @@
+import { tradeQuantity } from './trade-helpers';
 import { test, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { AI_SITES, AUREN_SITE, REFUGE_SITES } from '../../src/encounters';
@@ -223,7 +224,7 @@ for (const route of [
         await page.keyboard.press('E');
         for (let sale = 0; sale < 36; sale++) {
           const before = await readState(page);
-          await page.locator('[data-offer="herbs"]').click();
+          await tradeQuantity(page, 'herbs');
           const after = await readState(page);
           expect(after.inventory.herbs).toBe(before.inventory.herbs - 3);
           expect(after.inventory.coin).toBe(before.inventory.coin + 4);
@@ -240,7 +241,7 @@ for (const route of [
         await record('144 coin earned before equipment choice');
       });
       await test.step('buy, equip and retain the actual partial armor investment', async () => {
-        await page.locator('[data-offer="healingPotion"]').click();
+        await tradeQuantity(page, 'healingPotion');
         potionCoinSpent += 15;
         expect((await readState(page)).inventory.healingPotion).toBe(1);
         await page.locator('#open-equipment-market').click();

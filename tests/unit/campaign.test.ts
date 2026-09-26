@@ -228,7 +228,7 @@ describe('campaign version 7 persistence', () => {
         staticPlacementBlocked(b.x, b.y, s.buildings.slice(0, i), true),
       ).toBe(false);
     }
-    expect(s.version).toBe(10);
+    expect(s.version).toBe(11);
     expect(s.campaign.age).toBe('foundations');
     expect(s.campaign.legacyEra).toBe('bronze');
     expect(s.campaign.defeatedBosses).toEqual([]);
@@ -244,7 +244,7 @@ describe('campaign version 7 persistence', () => {
     const store = new GameStore();
     expect(store.load()).toBe(true);
     expect(data.get('ascension.save.v6')).toBe(raw);
-    expect(data.get('ascension.save.v6.backup.mechanics-v10')).toBe(raw);
+    expect(data.get('ascension.save.v6.backup.construction-v11')).toBe(raw);
     expect(data.get('ascension.save.v5.backup.storage-v6')).toBe(
       'older original',
     );
@@ -303,7 +303,7 @@ describe('campaign version 7 persistence', () => {
     const cases: Record<string, string>[] = [
       {
         'ascension.save.v6': JSON.stringify(v6),
-        'ascension.save.v6.backup.mechanics-v10': 'different',
+        'ascension.save.v6.backup.construction-v11': 'different',
       },
       { 'ascension.save.v6': JSON.stringify(v6), [SAVE_KEY]: '{' },
     ];

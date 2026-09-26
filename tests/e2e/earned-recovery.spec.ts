@@ -1,3 +1,4 @@
+import { tradeQuantity } from './trade-helpers';
 import { test, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { CHECKPOINT_KEY, type State } from '../../src/model';
@@ -92,10 +93,9 @@ test('earned cottage and supplies survive genuine defeat, funded preservation an
           await gather(id, 'herbs');
       await walkTo(page, trader, 1.25);
       await page.keyboard.press('E');
-      for (let sale = 0; sale < 9; sale++)
-        await page.locator('[data-offer="herbs"]').click();
+      for (let sale = 0; sale < 9; sale++) await tradeQuantity(page, 'herbs');
       expect((await readState(page)).inventory.coin).toBe(36);
-      await page.locator('[data-offer="manaPotion"]').click();
+      await tradeQuantity(page, 'manaPotion');
       await page.locator('#open-equipment-market').click();
       await page.locator('#market-offer-stone-axe').click();
       await page.locator('#confirm-equipment').click();
@@ -134,6 +134,12 @@ test('earned cottage and supplies survive genuine defeat, funded preservation an
       const cottage = (await readState(page)).buildings[0];
       expect(cottage.kind).toBe('cottage');
       await walkTo(page, cottage, 1.25);
+      await page.keyboard.press('E');
+      await expect
+        .poll(async () => (await readState(page)).buildings[0].construction, {
+          timeout: 120_000,
+        })
+        .toBeUndefined();
       await page.keyboard.press('E');
       await page
         .locator(

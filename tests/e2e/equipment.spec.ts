@@ -161,7 +161,7 @@ test('old browser save is backed up and converted once without inventory loss', 
   expect(migrated.inventory.coin).toBe(91);
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('ascension.save.v3.backup.mechanics-v10'),
+      localStorage.getItem('ascension.save.v3.backup.construction-v11'),
     ),
   ).toBe(raw);
   expect(

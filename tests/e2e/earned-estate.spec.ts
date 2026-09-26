@@ -1,3 +1,4 @@
+import { tradeQuantity } from './trade-helpers';
 import { test, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import type { State } from '../../src/model';
@@ -226,7 +227,7 @@ test('earned cottage receives full preservation through three age victories and 
         await page.keyboard.press('E');
         while ((await readState(page)).inventory.herbs >= 3) {
           const before = await readState(page);
-          await page.locator('[data-offer="herbs"]').click();
+          await tradeQuantity(page, 'herbs');
           const after = await readState(page);
           const receipt = 4 + perkBonus(before, 'bundleBonus');
           expect(after.inventory.herbs).toBe(before.inventory.herbs - 3);
@@ -317,6 +318,12 @@ test('earned cottage receives full preservation through three age victories and 
         after: snapshot(built),
       });
       await travel('owned cottage storage', built.buildings[0], 1.25);
+      await page.keyboard.press('E');
+      await expect
+        .poll(async () => (await readState(page)).buildings[0].construction, {
+          timeout: 120_000,
+        })
+        .toBeUndefined();
       await page.keyboard.press('E');
       await page
         .locator(

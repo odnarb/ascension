@@ -11,6 +11,11 @@ import {
 } from './world';
 import { migrateLegacyWorld } from './world-migration';
 import {
+  validConstruction,
+  workConstruction,
+  type Construction,
+} from './construction';
+import {
   absorbGuardImpact,
   awardMagicHit,
   hasAttackLineOfSight,
@@ -37,6 +42,8 @@ import {
   type PerkId,
 } from './mastery';
 import { equipmentTradeAction, type EquipmentTradeAction } from './trading';
+import { resourceTradeAction, type TradeOffer } from './resource-trading';
+export { TRADE_RECEIPTS } from './resource-trading';
 import { awardPractice } from './experience';
 import {
   newCampaign,
@@ -79,11 +86,13 @@ import {
   type PossessionAction,
 } from './possessions';
 export { RESOURCES, type Resource } from './items';
-export const SAVE_VERSION = 10;
-export const SAVE_KEY = 'ascension.save.v10';
-export const CHECKPOINT_KEY = 'ascension.checkpoint.v10';
+export const SAVE_VERSION = 11;
+export const SAVE_KEY = 'ascension.save.v11';
+export const CHECKPOINT_KEY = 'ascension.checkpoint.v11';
+export const SAVE_BACKUP_SUFFIX = '.backup.construction-v11';
 export const SAVE_KEYS = [
   SAVE_KEY,
+  'ascension.save.v10',
   'ascension.save.v9',
   'ascension.save.v8',
   'ascension.save.v7',
@@ -172,9 +181,10 @@ export type Building = {
   x: number;
   y: number;
   condition: number;
+  construction?: Construction;
 };
 export type State = {
-  version: 10;
+  version: 11;
   worldRevision: 2;
   campaign: CampaignState;
   journey: Journey;
@@ -227,19 +237,6 @@ export type State = {
   monster: { x: number; y: number; hp: number; looted: boolean };
   log: string[];
 };
-type TradeOffer = Exclude<Resource, 'coin'> | 'donate' | 'restitution';
-export const TRADE_RECEIPTS: Partial<Record<Resource, number>> = {
-  wood: 4,
-  stone: 4,
-  berries: 3,
-  herbs: 4,
-  copper: 6,
-  meat: 5,
-  hide: 9,
-  leatherSheet: 10,
-  leatherStrip: 3,
-  copperIngot: 14,
-};
 export type Action =
   | JourneyAction
   | { type: 'drink'; item: 'healingPotion' | 'manaPotion' }
@@ -254,9 +251,11 @@ export type Action =
   | {
       type: 'trade';
       offer: TradeOffer;
+      quantity?: number;
     }
   | { type: 'craft' }
   | { type: 'build'; kind: BuildingKind; x: number; y: number }
+  | { type: 'workConstruction'; id: string; seconds: number }
   | { type: 'harvest'; id: string }
   | { type: 'harvestRemains'; id: 'boar' }
   | {
@@ -451,6 +450,7 @@ export function applyAction(original: State, action: Action): Outcome {
     s.journey.location !== 'home' &&
     [
       'build',
+      'workConstruction',
       'gather',
       'trade',
       'craft',
@@ -656,38 +656,12 @@ export function applyAction(original: State, action: Action): Outcome {
     case 'trade': {
       if (s.relations.trust <= 0 && action.offer !== 'restitution')
         return fail('Toren will not trade until you make amends.');
-      if (action.offer === 'healingPotion' || action.offer === 'manaPotion') {
-        const price = action.offer === 'healingPotion' ? 15 : 18;
-        if (s.inventory.coin < price)
-          return fail(`This potion costs ${price} coin.`);
-        s.inventory.coin -= price;
-        s.inventory[action.offer]++;
-        return done('Bought one potion for ' + price + ' coin.');
+      if (action.offer !== 'donate' && action.offer !== 'restitution') {
+        const result = resourceTradeAction(s, action.offer, action.quantity);
+        return result.ok ? done(result.message) : fail(result.message);
       }
-      const receipt = TRADE_RECEIPTS[action.offer as Resource];
-      if (receipt !== undefined) {
-        const item = action.offer as Resource;
-        if (s.inventory[item] < 3)
-          return fail('You need 3 ' + item + ' to trade.');
-        s.inventory[item] -= 3;
-        const coins =
-          receipt +
-          (s.race === 'halfling' ? 1 : 0) +
-          perkBonus(s, 'bundleBonus');
-        s.inventory.coin += coins;
-        s.trades++;
-        s.civ.prosperity = clamp(s.civ.prosperity + 2);
-        s.relations.trust = clamp(s.relations.trust + 2);
-        earn(s, 'trade', 4, 0);
-        return done('Sold 3 ' + item + ' for ' + coins + ' coin.');
-      }
-      if (action.offer === 'grain') {
-        if (s.inventory.coin < 3)
-          return fail('You need 3 coin for a sack of grain.');
-        s.inventory.coin -= 3;
-        s.inventory.grain += 3;
-        return done('Bought 3 grain. Plant a field or share food.');
-      }
+      if (action.quantity !== undefined && action.quantity !== 1)
+        return fail('This village action happens once at a time.');
       if (action.offer === 'donate') {
         if (s.inventory.grain < 3)
           return fail('You need 3 grain to share with the village.');
@@ -722,8 +696,12 @@ export function applyAction(original: State, action: Action): Outcome {
       return done('Crafted and equipped a stone axe.');
     }
     case 'build': {
+      if (!Object.hasOwn(COSTS, action.kind))
+        return fail('Choose a known improvement.');
       if (s.buildings.some((b) => b.kind === action.kind))
-        return fail('You have already built this improvement.');
+        return fail(
+          'This improvement is already built or has a reserved site.',
+        );
       if (
         !Number.isFinite(action.x) ||
         !Number.isFinite(action.y) ||
@@ -747,24 +725,43 @@ export function applyAction(original: State, action: Action): Outcome {
         x: action.x,
         y: action.y,
         condition: 100,
+        ...(action.kind === 'forge'
+          ? {}
+          : { construction: { workSeconds: 0 } }),
       });
-      if (action.kind === 'field')
-        s.resources['harvest:' + action.kind] =
+      if (action.kind !== 'forge')
+        return done(
+          'Materials reserved for your ' +
+            action.kind +
+            '. Stand within two tiles and press E to begin construction.',
+        );
+      s.civ.organization = clamp(s.civ.organization + 8);
+      s.civ.prosperity = clamp(s.civ.prosperity + 5);
+      earn(s, 'building', 8, 10);
+      return done(
+        'Your personal forge is ready. The family has its own metalworking workshop.',
+      );
+    }
+    case 'workConstruction': {
+      const result = workConstruction(s, action.id, action.seconds);
+      if (!result.ok) return fail(result.message);
+      if (!result.completed) return { state: s, ok: true, message: '' };
+      const building = s.buildings.find((b) => b.id === action.id)!;
+      if (building.kind === 'field')
+        s.resources['harvest:' + building.id] =
           s.clock + 25 - perkBonus(s, 'harvestCooldownReduction');
       s.civ.organization = clamp(s.civ.organization + 8);
       s.civ.prosperity = clamp(s.civ.prosperity + 5);
-      earn(s, 'building', 8, action.kind === 'forge' ? 10 : 6);
+      earn(s, 'building', 8, 6);
       return done(
-        action.kind === 'forge'
-          ? 'Your personal forge is ready. The family has its own metalworking workshop.'
-          : action.kind === 'field'
-            ? 'Seeds are planted. Return after the field grows.'
-            : 'Your cottage stands. A place for the next generation.',
+        building.kind === 'field'
+          ? 'Your field is planted. Return after the grain grows.'
+          : 'Your cottage is complete. The family can now use its storage.',
       );
     }
     case 'harvest': {
       const field = s.buildings.find(
-        (b) => b.id === action.id && b.kind === 'field',
+        (b) => b.id === action.id && b.kind === 'field' && !b.construction,
       );
       if (!field) return fail('There is no field here.');
       const key = 'harvest:' + action.id;
@@ -1013,7 +1010,7 @@ export function parseSave(raw: string): State {
   if (!s || typeof s !== 'object')
     throw new Error('This save is not a game state.');
   const source = s as Record<string, unknown>;
-  if (![1, 2, 5, 6, 7, 8, 9, 10].includes(source.version as number))
+  if (![1, 2, 5, 6, 7, 8, 9, 10, 11].includes(source.version as number))
     throw new Error(
       'Unsupported save version. Your existing save was not changed.',
     );
@@ -1027,7 +1024,10 @@ export function parseSave(raw: string): State {
       'Unsupported world revision. Your existing save was not changed.',
     );
   const legacy = source.version === 1 || source.version === 2;
-  if (![7, 8, 9, 10].includes(source.version as number) && 'campaign' in source)
+  if (
+    ![7, 8, 9, 10, 11].includes(source.version as number) &&
+    'campaign' in source
+  )
     throw new Error(
       'This older save uses an unrecognized campaign format. Your existing save was not changed.',
     );
@@ -1042,6 +1042,16 @@ export function parseSave(raw: string): State {
       'This older save uses an unrecognized equipment or storage format. Your existing save was not changed.',
     );
   const candidate = s as State;
+  if (
+    sourceVersion < 11 &&
+    Array.isArray(candidate.buildings) &&
+    candidate.buildings.some(
+      (b) => b && typeof b === 'object' && Object.hasOwn(b, 'construction'),
+    )
+  )
+    throw new Error(
+      'Unrecognized older construction data. Your existing save was preserved.',
+    );
   if (sourceVersion < 10) {
     if (
       ['mastery', 'spellAssignments', 'combatEffects'].some(
@@ -1055,7 +1065,7 @@ export function parseSave(raw: string): State {
     candidate.spellAssignments = defaultSpellAssignments();
     candidate.combatEffects = defaultCombatEffects();
   }
-  if (![6, 7, 8, 9, 10].includes(source.version as number)) {
+  if (![6, 7, 8, 9, 10, 11].includes(source.version as number)) {
     if ('storage' in source)
       throw new Error(
         'This older save uses an unrecognized storage format. Your existing save was not changed.',
@@ -1112,9 +1122,9 @@ export function parseSave(raw: string): State {
     )
       candidate.monster.looted = candidate.monster.hp <= 0;
   }
-  if (![7, 8, 9, 10].includes(source.version as number))
+  if (![7, 8, 9, 10, 11].includes(source.version as number))
     candidate.campaign = newCampaign(candidate.era, legacyRunId(raw));
-  if (![8, 9, 10].includes(source.version as number)) {
+  if (![8, 9, 10, 11].includes(source.version as number)) {
     if ('journey' in source)
       throw new Error(
         'Unrecognized older journey data. Your save was preserved.',
@@ -1201,7 +1211,8 @@ export function parseSave(raw: string): State {
         ['field', 'cottage', 'forge'].includes(String(b.kind)) &&
         finite(b.x, 2, LAND_MAX_X) &&
         finite(b.y, 2, LAND_MAX_Y) &&
-        finite(b.condition, 0, 100),
+        finite(b.condition, 0, 100) &&
+        validConstruction(b as Building),
     ) ||
     !obj(candidate.resources) ||
     Object.keys(candidate.resources).length > 200 ||
@@ -1338,6 +1349,7 @@ export class GameStore {
   private readCheckpoint() {
     const key = [
       CHECKPOINT_KEY,
+      'ascension.checkpoint.v10',
       'ascension.checkpoint.v9',
       'ascension.checkpoint.v8',
       'ascension.checkpoint.v7',
@@ -1366,7 +1378,7 @@ export class GameStore {
         );
       loaded.combatEffects = defaultCombatEffects();
       if (key !== CHECKPOINT_KEY) {
-        const backupKey = key + '.backup.mechanics-v10';
+        const backupKey = key + SAVE_BACKUP_SUFFIX;
         const backup = localStorage.getItem(backupKey);
         if (backup !== null && backup !== raw)
           throw new Error(
@@ -1405,7 +1417,7 @@ export class GameStore {
         sourceKey !== SAVE_KEY ||
         (JSON.parse(raw) as { version: number }).version !== SAVE_VERSION
       ) {
-        const backupKey = sourceKey + '.backup.mechanics-v10';
+        const backupKey = sourceKey + SAVE_BACKUP_SUFFIX;
         const backup = localStorage.getItem(backupKey);
         if (backup !== null && backup !== raw)
           throw new Error(

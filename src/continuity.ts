@@ -50,7 +50,7 @@ export function preservationPlan(s: State): TransitionPlan | null {
       .map((b) => ({
         id: b.id,
         kind: 'building' as const,
-        label: b.kind,
+        label: b.kind + (b.construction ? ' (unfinished site)' : ''),
         need: Math.max(
           1,
           periods * (b.kind === 'field' ? 1 : 2) -

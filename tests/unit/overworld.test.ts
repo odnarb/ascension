@@ -6,6 +6,7 @@ import {
   MAP_SIZE,
   water,
   distance,
+  trader,
 } from '../../src/world';
 
 describe('expanded overworld', () => {
@@ -58,6 +59,7 @@ describe('expanded overworld', () => {
         }).ok,
       ).toBe(false);
       const loaded = parseSave(JSON.stringify(gathered.state));
+      Object.assign(loaded.player, trader);
       const sold = applyAction(loaded, { type: 'trade', offer: kind });
       expect(sold.ok).toBe(true);
       expect(sold.state.inventory[kind]).toBe(0);

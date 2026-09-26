@@ -1,3 +1,4 @@
+import { tradeQuantity } from './trade-helpers';
 import { test, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import {
@@ -193,8 +194,7 @@ for (const build of [
           }
           await walkTo(page, trader, 1.25);
           await page.keyboard.press('E');
-          for (let i = 0; i < 5; i++)
-            await page.locator('[data-offer="wood"]').click();
+          for (let i = 0; i < 5; i++) await tradeQuantity(page, 'wood');
           expect((await readState(page)).inventory.coin).toBe(20);
           if (build === 'melee') {
             await page.locator('#open-equipment-market').click();
@@ -211,7 +211,7 @@ for (const build of [
               axe.uid,
             );
           } else {
-            await page.locator('[data-offer="manaPotion"]').click();
+            await tradeQuantity(page, 'manaPotion');
             potionCoinSpent += 18;
           }
           expect((await readState(page)).inventory.coin).toBe(2);
@@ -239,7 +239,7 @@ for (const build of [
         async () => {
           await walkTo(page, trader, 1.25);
           await page.keyboard.press('E');
-          await page.locator('[data-offer="healingPotion"]').click();
+          await tradeQuantity(page, 'healingPotion');
           potionCoinSpent += 15;
           await page.keyboard.press('Escape');
           await sleepAtHearth();

@@ -8,7 +8,9 @@
 
 ## Current boundary
 
-src/world.ts/scene.ts implement a flat 30×30 2D isometric map; no shared height field or navigation module is present.
+src/world.ts/scene.ts implement the expanded flat 45×40 2D isometric map with
+shared placement/collision rules. No shared height field, stairs or cliff
+traversal system is present; the height-related scope below remains uncompleted.
 
 ## Implementation scope
 

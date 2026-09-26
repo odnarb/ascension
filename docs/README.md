@@ -13,6 +13,12 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 26 U012 alpha:** [scope, dated choices and delivery](alpha-readiness.md)
+track save assurance, active/resumable construction and quantity trading in the
+existing 45×40 campaign. Character design and animation production are deferred.
+The [independent review](reviews/u012-alpha-review.md) scores this bounded alpha
+**9.1/10** (map **8.8/10**), separate from U011's measurement score. Human feedback remains pending.
+
 **September 26 earned follow-ups:** [U011 evidence work](nonhuman-followups.md)
 extends the closed critique without changing game values. Its
 [magic timing measurement](magic-milestone-evidence.md) records 56 magic XP

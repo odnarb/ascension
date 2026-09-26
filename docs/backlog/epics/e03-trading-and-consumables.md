@@ -1,6 +1,6 @@
 # E03: Trading and consumables
 
-**Status:** POC delivery updated 2026-09-24; individual ticket rows distinguish complete mechanics from staged or deferred production content.
+**Status:** Alpha delivery updated 2026-09-26; individual rows distinguish delivered Toren mechanics from deferred specialist content.
 
 Complete the buy-or-craft preparation loop without changing catalog balance or inventing access rules.
 
@@ -8,12 +8,12 @@ Complete the buy-or-craft preparation loop without changing catalog balance or i
 
 ## Implementation tickets
 
-| Ticket                                                                                                                                  | Status                      | Dependencies     | Decision/evidence gates                    |
-| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------- | ------------------------------------------ |
-| [T011: Implement identity-safe equipment trade transactions](../tickets/t011-implement-identity-safe-equipment-trade-transactions.md)   | Blocked — decision/evidence | T001             | B02                                        |
-| [T012: Build quantity trade dialogs with stable focus](../tickets/t012-build-quantity-trade-dialogs-with-stable-focus.md)               | Blocked — decision/evidence | T011             | B05                                        |
-| [T013: Enable catalog potion consumption](../tickets/t013-enable-catalog-potion-consumption.md)                                         | Complete — 2026-09-24       | None             | POC choices; see ticket for deferred scope |
-| [T014: Populate specialist shops and approved opening access](../tickets/t014-populate-specialist-shops-and-approved-opening-access.md) | Blocked — decision/evidence | T011, T012, T013 | B03; B07; C01                              |
+| Ticket                                                                                                                                  | Status                                               | Dependencies     | Decision/evidence gates                    |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------- | ------------------------------------------ |
+| [T011: Implement identity-safe equipment trade transactions](../tickets/t011-implement-identity-safe-equipment-trade-transactions.md)   | Complete — fixed-one Toren scope                     | T001             | B02 resolved 2026-09-24                    |
+| [T012: Build quantity trade dialogs with stable focus](../tickets/t012-build-quantity-trade-dialogs-with-stable-focus.md)               | Complete — U012                                      | T011             | B05 resolved for alpha UI                  |
+| [T013: Enable catalog potion consumption](../tickets/t013-enable-catalog-potion-consumption.md)                                         | Complete — 2026-09-24                                | None             | POC choices; see ticket for deferred scope |
+| [T014: Populate specialist shops and approved opening access](../tickets/t014-populate-specialist-shops-and-approved-opening-access.md) | Partial — Toren delivered; wider specialists blocked | T011, T012, T013 | B03; B07; C01                              |
 
 ## Epic acceptance
 

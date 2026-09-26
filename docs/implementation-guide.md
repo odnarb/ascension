@@ -12,6 +12,12 @@ Do not revise the master as a side effect of equipment, terrain, animation, or s
 
 ## Current checkout status
 
+**September 26 U012 alpha:** [current scope and validation](alpha-readiness.md)
+deliver active field/cottage construction, Toren quantity confirmation and frozen
+local-save compatibility coverage. Current state is v11/world revision 2. Older
+v10/instant-building notes below describe previous delivery boundaries; broader
+regions, specialists and production assets remain deferred in the owning tickets.
+
 **September 24 U008 balance continuation:** [measured refinements](combat-balance.md)
 update mana recovery and Rime reach while retaining the spell costs, save
 version and story gates. XP rewards saturate at the existing save boundary.
@@ -20,7 +26,7 @@ review counts and unresolved first-pass findings below are historical.
 
 **September 24 U007 continuation:** [mastery](mastery-and-builds.md), tactical
 spell/weapon profiles and the approved Toren equipment market extend the playable
-POC. The current save schema is version 10/world revision 2. Approved directions,
+POC. That release used save version 10/world revision 2. Approved directions,
 provisional numbers and validation evidence are linked from
 [mechanics quality](mechanics-quality.md#u007-implementation-continuation).
 The older version-9 boundary below describes the map's original delivery.

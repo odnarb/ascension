@@ -10,10 +10,19 @@ import {
   type State,
   type Action,
 } from '../../src/model';
+import { trader } from '../../src/world';
 function act(s: State, a: Action) {
   const r = applyAction(s, a);
   expect(r.ok, r.message).toBe(true);
   return r.state;
+}
+function finish(s: State, id: string, seconds: number) {
+  const building = s.buildings.find((b) => b.id === id)!;
+  s.player.x = building.x;
+  s.player.y = building.y - 1;
+  for (let frame = 0; frame < seconds * 10; frame++)
+    s = act(s, { type: 'workConstruction', id, seconds: 0.1 });
+  return s;
 }
 function village() {
   let s = newGame();
@@ -23,11 +32,14 @@ function village() {
   for (let i = 0; i < 5; i++)
     s = act(s, { type: 'gather', kind: 'stone', id: 'rock-' + i });
   s = act(s, { type: 'craftRecipe', recipeId: 'wooden-club' });
+  Object.assign(s.player, trader);
   for (let i = 0; i < 6; i++) s = act(s, { type: 'trade', offer: 'wood' });
   s = act(s, { type: 'trade', offer: 'grain' });
   s = act(s, { type: 'trade', offer: 'grain' });
   s = act(s, { type: 'build', kind: 'field', x: 23, y: 33 });
   s = act(s, { type: 'build', kind: 'cottage', x: 23, y: 35 });
+  s = finish(s, 'field', 15);
+  s = finish(s, 'cottage', 90);
   s = act(s, { type: 'build', kind: 'forge', x: 20, y: 33 });
   s = act(s, { type: 'trade', offer: 'donate' });
   s.clock += 26;
@@ -59,6 +71,7 @@ describe('Ascension rules', () => {
     s.inventory.wood = 4;
     s.inventory.grain = 2;
     s = act(s, { type: 'build', kind: 'field', x: 23, y: 33 });
+    s = finish(s, 'field', 15);
     expect(applyAction(s, { type: 'harvest', id: 'field' }).ok).toBe(false);
     s.clock += 25;
     s = act(s, { type: 'harvest', id: 'field' });
@@ -66,6 +79,7 @@ describe('Ascension rules', () => {
   });
   it('does not charge or mutate the player when a purchase fails', () => {
     const s = newGame();
+    Object.assign(s.player, trader);
     const before = structuredClone(s);
     const result = applyAction(s, { type: 'trade', offer: 'grain' });
     expect(result.ok).toBe(false);
@@ -87,6 +101,7 @@ describe('Ascension rules', () => {
   });
   it('blocks trade after destructive behavior, but supports restitution', () => {
     let s = village();
+    Object.assign(s.player, trader);
     s.inventory.coin = 20;
     s = act(s, { type: 'harmNpc' });
     s = act(s, { type: 'harmNpc' });

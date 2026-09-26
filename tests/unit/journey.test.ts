@@ -162,6 +162,7 @@ describe('earned choices between refuge encounters', () => {
 describe('POC consumables and settlement boundaries', () => {
   it('buys catalog potions and restores only the missing vital without wasting full-stat stock', () => {
     let s = newGame();
+    Object.assign(s.player, trader);
     s.inventory.coin = 100;
     s = act(s, { type: 'trade', offer: 'healingPotion' });
     s = act(s, { type: 'trade', offer: 'manaPotion' });
@@ -502,7 +503,7 @@ describe('v8 migration and checkpoint progression', () => {
     });
     const store = new GameStore();
     expect(store.load()).toBe(true);
-    expect(store.state.version).toBe(10);
+    expect(store.state.version).toBe(11);
     for (const [key, value] of Object.entries(v7))
       if (
         !['version', 'history', 'monster', 'buildings', 'campaign'].includes(
@@ -528,7 +529,7 @@ describe('v8 migration and checkpoint progression', () => {
     ).toEqual(
       v7.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
     );
-    expect(data.get('ascension.save.v7.backup.mechanics-v10')).toBe(raw);
+    expect(data.get('ascension.save.v7.backup.construction-v11')).toBe(raw);
     expect(data.get('ascension.save.v7')).toBe(raw);
     expect(parseSave(data.get(SAVE_KEY)!)).toEqual(store.state);
     expect(store.state.journey.ai).toEqual([]);
@@ -544,7 +545,9 @@ describe('v8 migration and checkpoint progression', () => {
     store.state = parseSave(raw);
     expect(store.hasCheckpoint()).toBe(true);
     expect(store.loadCheckpoint()).toBe(true);
-    expect(data.get('ascension.checkpoint.v7.backup.mechanics-v10')).toBe(raw);
+    expect(data.get('ascension.checkpoint.v7.backup.construction-v11')).toBe(
+      raw,
+    );
     expect(data.has(CHECKPOINT_KEY)).toBe(true);
     store.state = ai();
     expect(store.save()).toBe(true);
@@ -561,7 +564,7 @@ describe('v8 migration and checkpoint progression', () => {
       /Unrecognized/,
     );
     expect(() =>
-      parseSave(JSON.stringify({ ...newGame(), version: 11 })),
+      parseSave(JSON.stringify({ ...newGame(), version: 12 })),
     ).toThrow(/Unsupported/);
   });
 });
