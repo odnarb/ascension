@@ -5,6 +5,7 @@ import { SpatialIndex } from './spatial-index';
 import { safeToSleep } from './rest-safety';
 import { canRespawnWildlife, currentWorldView } from './wildlife-respawn';
 import { selectConnectedHome } from './wildlife-home';
+import { BOAR_DEFINITIONS, boarById } from './wildlife';
 import {
   activeEquipment,
   carrySpeed,
@@ -43,7 +44,7 @@ import {
   trader,
   grower,
   villagers,
-  boarHome,
+  reservedCampaignSite,
   MAP_WIDTH,
   MAP_HEIGHT,
   SPAWN,
@@ -108,11 +109,26 @@ type ActiveGather = {
   startHp: number;
   toolUid?: string;
 };
+type BoarRuntime = {
+  id: string;
+  actor: Actor;
+  pos: Point;
+  rest: Point;
+  attack: number;
+  warn: number;
+  mood: 'idle' | 'chase' | 'return';
+  target: Point;
+  wanderTime: number;
+  hitFlashUntil: number;
+  homeCache?: { key: string; home?: Point };
+  health: Phaser.GameObjects.Graphics;
+  caption: Phaser.GameObjects.Text;
+};
 export class WorldScene extends Phaser.Scene {
   private hero!: Actor;
   private movementAnimation = new MovementAnimation();
   private combatAnimation = new CombatAnimation();
-  private boar!: Actor;
+  private boars = new Map<string, BoarRuntime>();
   private regionalBoss!: Actor;
   private bossMotion!: BossMotion;
   private bossEngaged = false;
@@ -164,15 +180,6 @@ export class WorldScene extends Phaser.Scene {
   private activeConstruction: { id: string; startHp: number } | null = null;
   private builtStages = new Map<string, string>();
   private activeAmends: string | null = null;
-  private boarPos = { ...boarHome };
-  private boarRest = { ...boarHome };
-  private boarHp = 50;
-  private boarAttack = 0;
-  private boarWarn = 0;
-  private boarMood: 'idle' | 'chase' | 'return' = 'idle';
-  private boarTarget = { ...boarHome };
-  private boarWanderTime = 0;
-  private boarHomeCache?: { key: string; home?: Point };
   private taps = new Set<string>();
   private consume(name: string) {
     const yes = this.taps.has(name);
@@ -409,7 +416,32 @@ export class WorldScene extends Phaser.Scene {
     );
     this.hero.image.setName('hero');
     this.setHeroFrame(3, false);
-    this.boar = this.actor(boarHome.x, boarHome.y, 5, 0.19);
+    for (const definition of BOAR_DEFINITIONS) {
+      const home = definition.home;
+      this.boars.set(definition.id, {
+        id: definition.id,
+        actor: this.actor(home.x, home.y, 5, 0.19),
+        pos: { ...home },
+        rest: { ...home },
+        target: { ...home },
+        attack: 0,
+        warn: 0,
+        mood: 'idle',
+        wanderTime: 0,
+        hitFlashUntil: 0,
+        health: this.add.graphics(),
+        caption: this.add
+          .text(0, 0, '', {
+            fontFamily: 'Georgia',
+            fontSize: '13px',
+            color: '#f4e5c6',
+            backgroundColor: '#152a24',
+            padding: { x: 5, y: 3 },
+          })
+          .setOrigin(0.5, 1)
+          .setResolution(2),
+      });
+    }
     this.regionalBoss = this.actor(
       FIRST_REGIONAL_BOSS.home.x,
       FIRST_REGIONAL_BOSS.home.y,
@@ -680,11 +712,6 @@ export class WorldScene extends Phaser.Scene {
     this.hero.image.setPosition(point.x, point.y);
     this.hero.shadow.setPosition(point.x, point.y);
     this.maskBehindTerrain(this.hero, p, this.store.state.journey.ascended);
-    this.boarPos = {
-      x: this.store.state.monster.x,
-      y: this.store.state.monster.y,
-    };
-    this.boarHp = this.store.state.monster.hp;
     const savedBoss = this.store.state.campaign.regionalBoss;
     this.bossMotion = newBossMotion(FIRST_REGIONAL_BOSS.home);
     // Resolve a safe home independently of the saved position on every reload.
@@ -715,19 +742,27 @@ export class WorldScene extends Phaser.Scene {
     Object.assign(savedBoss, { x: this.bossMotion.x, y: this.bossMotion.y });
     this.bossEngaged = false;
     this.drawRegionalBoss();
-    this.boarWarn = 0;
-    this.boarAttack = 0;
-    this.boarMood = 'idle';
-    this.boarRest = this.safeBoarHome() ?? { ...boarHome };
-    this.boarTarget = { ...this.boarRest };
-    this.boarWanderTime = 0;
-    // Older saves placed the living boar inside the village. Keep remains intact.
-    if (
-      this.boarHp > 0 &&
-      !this.boarCanOccupy(this.boarPos.x, this.boarPos.y)
-    ) {
-      this.boarPos = { ...this.boarRest };
-      Object.assign(this.store.state.monster, this.boarPos);
+    for (const runtime of this.boars.values()) {
+      const saved = boarById(this.store.state, runtime.id)!;
+      runtime.pos = { x: saved.x, y: saved.y };
+      runtime.warn = runtime.attack = runtime.wanderTime = 0;
+      runtime.hitFlashUntil = 0;
+      runtime.mood = 'idle';
+      const home = this.safeBoarHome(runtime);
+      runtime.rest = home ?? { ...saved.home };
+      runtime.target = { ...runtime.rest };
+      runtime.actor.image.clearTint();
+      // Retain the existing recovery for living animals obstructed by old parcels.
+      // Valid positions and unharvested remains are never relocated.
+      if (
+        saved.hp > 0 &&
+        home &&
+        !this.boarCanOccupy(runtime, saved.x, saved.y)
+      ) {
+        runtime.pos = { ...home };
+        Object.assign(saved, runtime.pos);
+      }
+      this.drawBoar(runtime, false);
     }
     for (const animal of this.wildlife) {
       const home = this.safeWildlifeHome(animal.home);
@@ -745,8 +780,7 @@ export class WorldScene extends Phaser.Scene {
     this.cooldown = 0;
     this.facing = { x: 1, y: 0 };
     this.setHeroFrame(3, false);
-    this.boar.image.setVisible(this.store.state.monster.hp > 0);
-    this.boar.shadow.setVisible(this.boar.image.visible);
+
     this.cameras.main.centerOn(point.x, point.y);
     this.building = null;
     this.cancelGathering();
@@ -1514,17 +1548,16 @@ export class WorldScene extends Phaser.Scene {
       { id: 'mountain-works', type: 'worksApproach', ...WORKS_SITE },
       { id: 'trader', kind: 'stall', type: 'trader', ...trader, scale: 1 },
       { id: 'grower', kind: 'cottage', type: 'grower', ...grower, scale: 1 },
-      ...(this.store.state.monster.hp <= 0 && !this.store.state.monster.looted
-        ? [
-            {
-              id: 'boar',
-              kind: 'boarRemains',
-              type: 'boarRemains',
-              ...this.boarPos,
-              scale: 1,
-            },
-          ]
-        : []),
+      ...this.store.state.boars
+        .filter((boar) => boar.hp <= 0 && !boar.looted)
+        .map((boar) => ({
+          id: boar.id,
+          kind: 'boarRemains',
+          type: 'boarRemains',
+          x: boar.x,
+          y: boar.y,
+          scale: 1,
+        })),
     ]
       .filter(
         (t) =>
@@ -1789,7 +1822,7 @@ export class WorldScene extends Phaser.Scene {
     } else if (target.type === 'field')
       this.store.act({ type: 'harvest', id: target.id });
     else if (target.type === 'boarRemains')
-      this.store.act({ type: 'harvestRemains', id: 'boar' });
+      this.store.act({ type: 'harvestRemains', id: target.id });
     else if (
       ['forge', 'smelter', 'tanningRack', 'workbench', 'grindstone'].includes(
         target.type,
@@ -1838,7 +1871,7 @@ export class WorldScene extends Phaser.Scene {
   }
   safe() {
     return safeToSleep(this.store.state.player, [
-      { ...this.boarPos, hp: this.boarHp },
+      ...this.store.state.boars,
       { ...this.bossMotion, hp: this.store.state.campaign.regionalBoss.hp },
     ]);
   }
@@ -1896,17 +1929,25 @@ export class WorldScene extends Phaser.Scene {
       bossInArena(s.player) &&
       distance(s.player, this.bossMotion) < range &&
       ahead(this.bossMotion);
-    const targetsBoar =
-      this.boar.image.visible &&
-      distance(s.player, this.boarPos) < range &&
-      ahead(this.boarPos);
+    const targetsBoar = [...this.boars.values()]
+      .filter(
+        (runtime) =>
+          boarById(s, runtime.id)!.hp > 0 &&
+          distance(s.player, runtime.pos) < range &&
+          ahead(runtime.pos),
+      )
+      .sort(
+        (a, b) =>
+          distance(s.player, a.pos) - distance(s.player, b.pos) ||
+          a.id.localeCompare(b.id),
+      )[0];
     const npcTarget = villagers
       .filter((npc) => distance(s.player, npc) < range && ahead(npc))
       .sort((a, b) => distance(s.player, a) - distance(s.player, b))[0];
     const target = targetsBoss
       ? this.bossMotion
       : targetsBoar
-        ? this.boarPos
+        ? targetsBoar.pos
         : npcTarget;
     const pathBlocked =
       target && !hasAttackLineOfSight(s.player, target, s.buildings);
@@ -1988,24 +2029,20 @@ export class WorldScene extends Phaser.Scene {
     } else if (targetsBoar) {
       const result = this.store.act({
         type: 'damageBoar',
+        id: targetsBoar.id,
         amount: damage,
         magic,
         spell: profile.spell,
       });
       if (!result.ok) return;
-      this.boarHp = result.state.monster.hp;
       this.floatText(
-        this.boarPos.x,
-        this.boarPos.y,
+        targetsBoar.pos.x,
+        targetsBoar.pos.y,
         String(damage),
         magic ? 0xffba5d : 0xf2e4c3,
       );
-      this.boar.image.setTint(0xffb198);
-      this.time.delayedCall(100, () => this.boar.image.clearTint());
-      if (this.boarHp <= 0) {
-        this.boar.image.setVisible(false);
-        this.boar.shadow.setVisible(false);
-      }
+      targetsBoar.hitFlashUntil = this.time.now + 100;
+      this.drawBoar(targetsBoar, false);
     } else {
       if (npcTarget) {
         const result = this.store.act({
@@ -2211,7 +2248,7 @@ export class WorldScene extends Phaser.Scene {
       }
       this.cooldown = Math.max(0, this.cooldown - dt);
       this.combatAnimation.advance(dt);
-      this.boarAttack = Math.max(0, this.boarAttack - dt);
+
       if (this.consume('build')) this.ui.build();
       if (this.consume('legacy')) this.ui.legacy();
       if (this.consume('inventory')) this.ui.inventory();
@@ -2348,7 +2385,10 @@ export class WorldScene extends Phaser.Scene {
         Phaser.Math.Linear(current.x, p.x, 0.07),
         Phaser.Math.Linear(current.y, p.y - 20, 0.07),
       );
-      this.updateBoar(dt, guard, shieldHand);
+      for (const runtime of this.boars.values()) {
+        if (this.store.state.dead) break;
+        this.updateBoar(runtime, dt, guard, shieldHand);
+      }
       if (!this.store.state.dead)
         this.updateRegionalBoss(dt, guard, shieldHand);
       this.updateGathering(dt);
@@ -2527,57 +2567,64 @@ export class WorldScene extends Phaser.Scene {
   private boarProtected(x: number, y: number) {
     return (
       protectedSettlement(x, y) ||
+      reservedCampaignSite(x, y) ||
       roadAt(x, y) ||
       this.store.state.buildings.some((b) => distance({ x, y }, b) < 2)
     );
   }
-  private boarCanOccupy(x: number, y: number) {
+  private boarCanOccupy(runtime: BoarRuntime, x: number, y: number) {
     return (
-      distance({ x, y }, boarHome) <= 5 &&
+      distance({ x, y }, boarById(this.store.state, runtime.id)!.home) <= 5 &&
       !this.boarProtected(x, y) &&
       !this.blockedAt(x, y)
     );
   }
-  private safeBoarHome() {
+  private safeBoarHome(runtime: BoarRuntime) {
+    const boarHome = boarById(this.store.state, runtime.id)!.home;
     const s = this.store.state;
     const key = JSON.stringify([
       s.buildings.map((b) => [b.id, b.kind, b.x, b.y]),
       s.campaign.defeatedBosses,
     ]);
-    if (this.boarHomeCache?.key === key) return this.boarHomeCache.home;
+    if (runtime.homeCache?.key === key) return runtime.homeCache.home;
     const candidates: { x: number; y: number }[] = [];
     for (let x = boarHome.x - 4; x <= boarHome.x + 4; x += 0.5)
       for (let y = boarHome.y - 4; y <= boarHome.y + 4; y += 0.5)
-        if (this.boarCanOccupy(x, y)) candidates.push({ x, y });
+        if (this.boarCanOccupy(runtime, x, y)) candidates.push({ x, y });
     const home = selectConnectedHome(candidates, boarHome, (from, to) =>
-      this.terrain.canTraverse(from, to, (p) => !this.boarCanOccupy(p.x, p.y)),
+      this.terrain.canTraverse(
+        from,
+        to,
+        (p) => !this.boarCanOccupy(runtime, p.x, p.y),
+      ),
     );
-    this.boarHomeCache = { key, home };
+    runtime.homeCache = { key, home };
     return home;
   }
-  private boarRespawnBounds(home: Point) {
+  private boarRespawnBounds(runtime: BoarRuntime, home: Point) {
     const projected = this.project(home.x, home.y);
-    const body = this.boar.image.getBounds();
-    const shadow = this.boar.shadow.getBounds();
+    const body = runtime.actor.image.getBounds();
+    const shadow = runtime.actor.shadow.getBounds();
     // Translate each object's actual footprint independently; hidden actors
     // may still be parked at their previous death or load position.
-    body.x += projected.x - this.boar.image.x;
-    body.y += projected.y - this.boar.image.y;
-    shadow.x += projected.x - this.boar.shadow.x;
-    shadow.y += projected.y - this.boar.shadow.y;
+    body.x += projected.x - runtime.actor.image.x;
+    body.y += projected.y - runtime.actor.image.y;
+    shadow.x += projected.x - runtime.actor.shadow.x;
+    shadow.y += projected.y - runtime.actor.shadow.y;
     return Phaser.Geom.Rectangle.Union(body, shadow);
   }
   private moveBoarToward(
+    runtime: BoarRuntime,
     target: { x: number; y: number },
     speed: number,
     dt: number,
   ) {
-    const d = distance(this.boarPos, target);
+    const d = distance(runtime.pos, target);
     if (d < 0.12) return false;
     const step = Math.min(d, speed * dt);
     const heading = Math.atan2(
-      target.y - this.boarPos.y,
-      target.x - this.boarPos.x,
+      target.y - runtime.pos.y,
+      target.x - runtime.pos.x,
     );
     // Try a small detour around trees and rocks without crossing their collision.
     for (const turn of [
@@ -2587,51 +2634,52 @@ export class WorldScene extends Phaser.Scene {
       Math.PI / 2,
       -Math.PI / 2,
     ]) {
-      const x = this.boarPos.x + Math.cos(heading + turn) * step;
-      const y = this.boarPos.y + Math.sin(heading + turn) * step;
+      const x = runtime.pos.x + Math.cos(heading + turn) * step;
+      const y = runtime.pos.y + Math.sin(heading + turn) * step;
       if (
-        !this.boarCanOccupy(x, y) ||
-        !this.canTraverse(this.boarPos, { x, y })
+        !this.boarCanOccupy(runtime, x, y) ||
+        !this.canTraverse(runtime.pos, { x, y })
       )
         continue;
-      const before = this.project(this.boarPos.x, this.boarPos.y);
-      this.boarPos = { x, y };
+      const before = this.project(runtime.pos.x, runtime.pos.y);
+      runtime.pos = { x, y };
       const after = this.project(x, y);
       if (Math.abs(after.x - before.x) > 0.01)
-        this.boar.image.setFlipX(after.x > before.x);
+        runtime.actor.image.setFlipX(after.x > before.x);
       return true;
     }
     return false;
   }
   private updateBoar(
+    runtime: BoarRuntime,
     dt: number,
     guard: boolean,
     shieldHand?: 'leftHand' | 'rightHand',
   ) {
     const s = this.store.state;
-    if (!this.boar.image.visible) {
+    const saved = boarById(s, runtime.id)!;
+    runtime.attack = Math.max(0, runtime.attack - dt);
+    if (saved.hp <= 0) {
       // Expiring a timer does not consume remains or guarantee a safe spawn.
-      if (
-        s.monster.hp > 0 ||
-        !s.monster.looted ||
-        s.clock - s.monsterDefeatedAt < 35
-      )
+      if (!saved.looted || s.clock - saved.defeatedAt < 35) {
+        this.drawBoar(runtime, false);
         return;
-      const home = this.safeBoarHome();
+      }
+      const home = this.safeBoarHome(runtime);
       const camera = this.cameras.main;
       if (
         home &&
         canRespawnWildlife({
           now: s.clock,
-          defeatedAt: s.monsterDefeatedAt,
+          defeatedAt: saved.defeatedAt,
           delay: 35,
-          hp: s.monster.hp,
-          looted: s.monster.looted,
+          hp: saved.hp,
+          looted: saved.looted,
           home,
           player: s.player,
           minPlayerDistance: 5,
-          homeValid: this.boarCanOccupy(home.x, home.y),
-          spawnBounds: this.boarRespawnBounds(home),
+          homeValid: this.boarCanOccupy(runtime, home.x, home.y),
+          spawnBounds: this.boarRespawnBounds(runtime, home),
           view: currentWorldView({
             scrollX: camera.scrollX,
             scrollY: camera.scrollY,
@@ -2641,91 +2689,117 @@ export class WorldScene extends Phaser.Scene {
           }),
         })
       ) {
-        this.boarHp = 50;
-        this.boarRest = home;
-        this.boarPos = { ...home };
-        this.boar.image.setVisible(true);
-        this.boar.shadow.setVisible(true);
-        this.boarMood = 'idle';
-        this.boarWarn = 0;
-        this.boarAttack = 0;
-        this.boarWanderTime = 0;
-        s.monster.looted = false;
-      } else return;
+        saved.hp = 50;
+        saved.slow = 0;
+        runtime.rest = home;
+        runtime.pos = { ...home };
+        runtime.actor.image.setVisible(true);
+        runtime.actor.shadow.setVisible(true);
+        runtime.mood = 'idle';
+        runtime.warn = 0;
+        runtime.attack = 0;
+        runtime.wanderTime = 0;
+        saved.looted = false;
+      } else {
+        this.drawBoar(runtime, false);
+        return;
+      }
     }
-    if (!this.boarCanOccupy(this.boarRest.x, this.boarRest.y)) {
-      const home = this.safeBoarHome();
-      if (home) this.boarRest = home;
+    if (!this.boarCanOccupy(runtime, runtime.rest.x, runtime.rest.y)) {
+      const home = this.safeBoarHome(runtime);
+      if (home) runtime.rest = home;
     }
-    if (!this.boarCanOccupy(this.boarPos.x, this.boarPos.y))
-      this.boarPos = { ...this.boarRest };
+
+    // Retain the existing property-conflict recovery until T027 supplies a
+    // walking recovery route. A dead animal never enters this branch.
+    if (!this.boarCanOccupy(runtime, runtime.pos.x, runtime.pos.y)) {
+      const home = this.safeBoarHome(runtime);
+      runtime.warn = 0;
+      runtime.mood = 'return';
+      if (!home) {
+        this.drawBoar(runtime, false);
+        return;
+      }
+      runtime.pos = { ...home };
+      runtime.rest = home;
+      runtime.target = { ...home };
+    }
+
     const playerInTerritory =
-      distance(s.player, boarHome) < 5 &&
+      distance(s.player, saved.home) < 5 &&
       !this.boarProtected(s.player.x, s.player.y);
-    let d = distance(s.player, this.boarPos);
-    if (this.boarMood === 'chase' && (!playerInTerritory || d > 4.5)) {
-      this.boarMood = 'return';
-      this.boarWarn = 0;
-      this.boar.image.clearTint();
+    let d = distance(s.player, runtime.pos);
+    if (runtime.mood === 'chase' && (!playerInTerritory || d > 4.5)) {
+      runtime.mood = 'return';
+      runtime.warn = 0;
+      runtime.actor.image.clearTint();
     }
     if (
-      this.boarMood === 'return' &&
-      distance(this.boarPos, this.boarRest) < 0.2
+      runtime.mood === 'return' &&
+      distance(runtime.pos, runtime.rest) < 0.2
     ) {
-      this.boarMood = 'idle';
-      this.boarWanderTime = 2;
-      this.boarTarget = { ...this.boarRest };
+      runtime.mood = 'idle';
+      runtime.wanderTime = 2;
+      runtime.target = { ...runtime.rest };
     }
-    if (this.boarMood === 'idle' && playerInTerritory && d < 3) {
-      this.boarMood = 'chase';
-      this.floatText(this.boarPos.x, this.boarPos.y, '!', 0xf9bd60);
+    if (runtime.mood === 'idle' && playerInTerritory && d < 3) {
+      runtime.mood = 'chase';
+      this.floatText(runtime.pos.x, runtime.pos.y, '!', 0xf9bd60);
     }
     let moved = false;
-    if (this.boarMood === 'return') {
+    if (runtime.mood === 'return') {
       moved = this.moveBoarToward(
-        this.boarRest,
-        1.25 * (s.combatEffects.boarSlow > 0 ? 0.5 : 1),
+        runtime,
+        runtime.rest,
+        1.25 * (saved.slow > 0 ? 0.5 : 1),
         dt,
       );
-    } else if (this.boarMood === 'chase') {
+    } else if (runtime.mood === 'chase') {
       if (
-        this.boarWarn <= 0 &&
-        (d > 1 || !hasAttackLineOfSight(this.boarPos, s.player, s.buildings))
+        runtime.warn <= 0 &&
+        (d > 1 || !hasAttackLineOfSight(runtime.pos, s.player, s.buildings))
       )
         moved = this.moveBoarToward(
+          runtime,
           s.player,
-          1.35 * (s.combatEffects.boarSlow > 0 ? 0.5 : 1),
+          1.35 * (saved.slow > 0 ? 0.5 : 1),
           dt,
         );
     } else {
-      this.boarWanderTime -= dt;
-      if (this.boarWanderTime <= 0) {
-        const angle = randomAt(Math.floor(s.clock), 73) * Math.PI * 2;
-        this.boarTarget = {
-          x: this.boarRest.x + Math.cos(angle) * 1.2,
-          y: this.boarRest.y + Math.sin(angle) * 1.2,
+      runtime.wanderTime -= dt;
+      if (runtime.wanderTime <= 0) {
+        const angle =
+          randomAt(
+            Math.floor(s.clock),
+            73 + BOAR_DEFINITIONS.findIndex((d) => d.id === runtime.id) * 31,
+          ) *
+          Math.PI *
+          2;
+        runtime.target = {
+          x: runtime.rest.x + Math.cos(angle) * 1.2,
+          y: runtime.rest.y + Math.sin(angle) * 1.2,
         };
-        this.boarWanderTime = 5;
+        runtime.wanderTime = 5;
       }
-      moved = this.moveBoarToward(this.boarTarget, 0.35, dt);
+      moved = this.moveBoarToward(runtime, runtime.target, 0.35, dt);
     }
-    d = distance(s.player, this.boarPos);
-    if (this.boarWarn > 0) {
-      this.boarWarn -= dt;
-      this.boar.image.setTint(0xe39468);
-      if (this.boarWarn <= 0) {
-        this.boar.image.clearTint();
-        this.boarAttack = 1.6;
+    d = distance(s.player, runtime.pos);
+    if (runtime.warn > 0) {
+      runtime.warn -= dt;
+      runtime.actor.image.setTint(0xe39468);
+      if (runtime.warn <= 0) {
+        runtime.actor.image.clearTint();
+        runtime.attack = 1.6;
         if (
           d < 1.35 &&
           !jumpEvades(this.jumpTime) &&
-          hasAttackLineOfSight(this.boarPos, s.player, s.buildings)
+          hasAttackLineOfSight(runtime.pos, s.player, s.buildings)
         ) {
           const hpBefore = this.store.state.player.hp;
           const blocked =
             guard &&
             this.cooldown <= 0 &&
-            guardFacesAttacker(s.player, this.facing, this.boarPos, (p) =>
+            guardFacesAttacker(s.player, this.facing, runtime.pos, (p) =>
               this.project(p.x, p.y),
             );
           const absorbed =
@@ -2736,7 +2810,7 @@ export class WorldScene extends Phaser.Scene {
             hostile: true,
             blocked,
             shieldHand,
-            physicalOrigin: { ...this.boarPos },
+            physicalOrigin: { ...runtime.pos },
           });
           const damage = Math.ceil(hpBefore - this.store.state.player.hp);
           this.floatText(
@@ -2749,31 +2823,76 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     } else if (
-      this.boarMood === 'chase' &&
+      runtime.mood === 'chase' &&
       d < 1.15 &&
-      this.boarAttack <= 0 &&
-      hasAttackLineOfSight(this.boarPos, s.player, s.buildings)
+      runtime.attack <= 0 &&
+      hasAttackLineOfSight(runtime.pos, s.player, s.buildings)
     ) {
-      this.boarWarn = 0.65;
-      this.floatText(this.boarPos.x, this.boarPos.y, '!', 0xf9bd60);
+      runtime.warn = 0.65;
+      this.floatText(runtime.pos.x, runtime.pos.y, '!', 0xf9bd60);
     }
-    const p = this.project(this.boarPos.x, this.boarPos.y);
-    this.boar.image
+    Object.assign(boarById(this.store.state, runtime.id)!, runtime.pos);
+    this.drawBoar(runtime, moved);
+  }
+  private drawBoar(runtime: BoarRuntime, moved: boolean) {
+    const s = this.store.state;
+    const saved = boarById(s, runtime.id)!;
+    const alive = saved.hp > 0;
+    const visible = alive || !saved.looted;
+    const p = this.project(runtime.pos.x, runtime.pos.y);
+    runtime.actor.image
+      .setVisible(visible)
+      .setAlpha(alive ? 1 : 0.6)
       .setPosition(
         p.x,
-        p.y + Math.sin(s.clock * (moved ? 14 : 4)) * (moved ? 2 : 0.5),
+        p.y +
+          (alive
+            ? Math.sin(s.clock * (moved ? 14 : 4)) * (moved ? 2 : 0.5)
+            : 0),
       )
       .setDepth(p.depth);
-    if (this.boarMood === 'chase')
-      this.boar.image.setFlipX(this.project(s.player.x, s.player.y).x > p.x);
-    this.boar.shadow.setPosition(p.x, p.y).setDepth(p.depth - 0.5);
-    this.maskBehindTerrain(this.boar, this.boarPos);
-    this.store.state.monster = {
-      x: this.boarPos.x,
-      y: this.boarPos.y,
-      hp: Math.max(0, this.boarHp),
-      looted: s.monster.looted,
-    };
+    if (!alive) runtime.actor.image.setTint(0x8b8271);
+    else if (this.time.now < runtime.hitFlashUntil)
+      runtime.actor.image.setTint(0xffb198);
+    else if (runtime.warn > 0) runtime.actor.image.setTint(0xe39468);
+    else runtime.actor.image.clearTint();
+    if (alive && runtime.mood === 'chase')
+      runtime.actor.image.setFlipX(
+        this.project(s.player.x, s.player.y).x > p.x,
+      );
+    runtime.actor.shadow
+      .setVisible(visible)
+      .setPosition(p.x, p.y)
+      .setDepth(p.depth - 0.5);
+    this.maskBehindTerrain(runtime.actor, runtime.pos);
+    const near = visible && distance(s.player, runtime.pos) <= 5;
+    const labelScale = 1 / this.cameras.main.zoom;
+    const top = runtime.actor.image.getBounds().top - 7 * labelScale;
+    runtime.health
+      .clear()
+      .setPosition(p.x, top)
+      .setScale(labelScale)
+      .setVisible(near && alive)
+      .setDepth(p.depth + 30);
+    runtime.caption
+      .setVisible(near)
+      .setPosition(p.x, top - 7 * labelScale)
+      .setScale(labelScale)
+      .setDepth(p.depth + 30);
+    if (near) {
+      const label = BOAR_DEFINITIONS.find((d) => d.id === runtime.id)!.label;
+      runtime.caption.setText(
+        label + (alive ? ' · ' + Math.ceil(saved.hp) + '/50' : ' · Remains'),
+      );
+      if (alive) {
+        runtime.health
+          .fillStyle(0x132820, 0.95)
+          .fillRoundedRect(-27, -5, 54, 6, 2);
+        runtime.health
+          .fillStyle(0xd59e6d, 1)
+          .fillRoundedRect(-26, -4, (52 * saved.hp) / 50, 4, 1);
+      }
+    }
   }
   private wildlifeCanOccupy(
     home: { x: number; y: number },
@@ -2881,7 +3000,13 @@ export class WorldScene extends Phaser.Scene {
         this.store.state,
         this.ui.trackedDestination,
         false,
-        { ordinary: this.boarPos, regional: this.bossMotion },
+        {
+          ordinary: [...this.boars.values()].map((b) => ({
+            id: b.id,
+            ...b.pos,
+          })),
+          regional: this.bossMotion,
+        },
       );
   }
 }

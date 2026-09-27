@@ -157,7 +157,7 @@ describe('Ascension rules', () => {
   });
   it('preserves world resources, monster state, family and buildings through saving', () => {
     const s = village();
-    s.monster = { x: 16, y: 12, hp: 12, looted: false };
+    s.boars[0] = { ...s.boars[0], x: 16, y: 12, hp: 12, looted: false };
     expect(parseSave(JSON.stringify(s))).toEqual(s);
   });
   it('rejects malformed, unsupported and prototype-named race saves', () => {

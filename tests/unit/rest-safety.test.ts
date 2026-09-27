@@ -15,14 +15,14 @@ describe('safe one-day rest', () => {
         const state = newGame();
         state.started = true;
         const threat =
-          kind === 'ordinary' ? state.monster : state.campaign.regionalBoss;
+          kind === 'ordinary' ? state.boars[0] : state.campaign.regionalBoss;
         Object.assign(threat, {
           x: state.player.x + offset,
           y: state.player.y,
         });
         const before = structuredClone(state);
         const safe = safeToSleep(state.player, [
-          state.monster,
+          state.boars[0],
           state.campaign.regionalBoss,
         ]);
         const result = applyAction(state, { type: 'sleep' });
@@ -40,13 +40,13 @@ describe('safe one-day rest', () => {
   it('ignores a defeated nearby threat, preserves remains and supplies no work', () => {
     const state = newGame();
     state.started = true;
-    Object.assign(state.monster, {
+    Object.assign(state.boars[0], {
       x: state.player.x,
       y: state.player.y,
       hp: 0,
       looted: false,
     });
-    state.monsterDefeatedAt = state.clock;
+    state.boars[0].defeatedAt = state.clock;
     state.buildings.push({
       id: 'in-progress',
       kind: 'field',
@@ -69,8 +69,8 @@ describe('safe one-day rest', () => {
       mana: maxMana(state),
       stamina: maxStamina(state),
     });
-    expect(result.state.monster).toEqual(state.monster);
-    expect(result.state.monsterDefeatedAt).toBe(state.monsterDefeatedAt);
+    expect(result.state.boars[0]).toEqual(state.boars[0]);
+    expect(result.state.boars[0].defeatedAt).toBe(state.boars[0].defeatedAt);
     expect(result.state.buildings).toEqual(state.buildings);
     expect(result.state.resources).toEqual(state.resources);
     expect(result.state.resources['tree-0']).toBeLessThan(result.state.clock);

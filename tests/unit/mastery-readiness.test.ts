@@ -131,7 +131,7 @@ describe('derived mastery readiness (unit; no network)', () => {
     expect(applyAction(s, { type: 'choosePerk', id: 'steadfast' }).ok).toBe(
       false,
     );
-    s.monster.hp = 0;
+    s.boars[0].hp = 0;
     expect(masteryReadiness(s)).toMatchObject({ earned: 2, ready: 1 });
     expect(applyAction(s, { type: 'choosePerk', id: 'steadfast' }).ok).toBe(
       true,

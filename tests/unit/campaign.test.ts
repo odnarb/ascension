@@ -60,7 +60,7 @@ describe('regional campaign rules', () => {
     expect(s.campaign.finalThreshold).toBe(false);
     expect(s.generation).toBe(initial.generation);
     expect(s.inventory).toMatchObject({ coin: 27, wood: 4, iron: 2 });
-    expect(s.monster).toEqual(initial.monster);
+    expect(s.boars[0]).toEqual(initial.boars[0]);
     expect(s.kills).toBe(0);
     expect(s.skills.combat).toBe(initial.skills.combat + 12);
     expect(maxStamina(s)).toBe(110);
@@ -77,8 +77,8 @@ describe('regional campaign rules', () => {
   it('does not classify ordinary wildlife kills as regional victories', () => {
     const initial = newGame();
     Object.assign(initial.player, {
-      x: initial.monster.x,
-      y: initial.monster.y,
+      x: initial.boars[0].x,
+      y: initial.boars[0].y,
     });
     const s = applyAction(initial, { type: 'damageBoar', amount: 50 }).state;
     expect(s.kills).toBe(1);
@@ -128,8 +128,8 @@ describe('regional campaign rules', () => {
   it('rejects sleeping near either living threat and cannot skip into succession', () => {
     const boss = inArena();
     const ordinary = newGame();
-    ordinary.player.x = ordinary.monster.x;
-    ordinary.player.y = ordinary.monster.y;
+    ordinary.player.x = ordinary.boars[0].x;
+    ordinary.player.y = ordinary.boars[0].y;
     for (const s of [boss, ordinary])
       expect(applyAction(s, { type: 'sleep' }).state).toBe(s);
     for (const s of [newGame(), { ...newGame(), dead: true }]) {
@@ -213,9 +213,24 @@ describe('campaign version 7 persistence', () => {
     const raw = JSON.stringify(v6, null, 2);
     const s = parseSave(raw);
     for (const [key, value] of Object.entries(v6))
-      if (!['version', 'buildings', 'monster', 'history'].includes(key))
+      if (
+        ![
+          'version',
+          'buildings',
+          'monster',
+          'monsterDefeatedAt',
+          'history',
+        ].includes(key)
+      )
         expect(s[key as keyof State]).toEqual(value);
-    expect(s.monster).toEqual({ ...v6.monster, ...boarHome });
+    expect(s.boars[0]).toEqual({
+      ...v6.monster,
+      ...boarHome,
+      id: 'boar',
+      home: boarHome,
+      defeatedAt: v6.monsterDefeatedAt,
+      slow: 0,
+    });
     expect(s.history.slice(0, v6.history.length)).toEqual(v6.history);
     expect(
       s.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
@@ -228,7 +243,7 @@ describe('campaign version 7 persistence', () => {
         staticPlacementBlocked(b.x, b.y, s.buildings.slice(0, i), true),
       ).toBe(false);
     }
-    expect(s.version).toBe(11);
+    expect(s.version).toBe(12);
     expect(s.campaign.age).toBe('foundations');
     expect(s.campaign.legacyEra).toBe('bronze');
     expect(s.campaign.defeatedBosses).toEqual([]);
@@ -244,7 +259,7 @@ describe('campaign version 7 persistence', () => {
     const store = new GameStore();
     expect(store.load()).toBe(true);
     expect(data.get('ascension.save.v6')).toBe(raw);
-    expect(data.get('ascension.save.v6.backup.construction-v11')).toBe(raw);
+    expect(data.get('ascension.save.v6.backup.wildlife-v12')).toBe(raw);
     expect(data.get('ascension.save.v5.backup.storage-v6')).toBe(
       'older original',
     );
@@ -303,7 +318,7 @@ describe('campaign version 7 persistence', () => {
     const cases: Record<string, string>[] = [
       {
         'ascension.save.v6': JSON.stringify(v6),
-        'ascension.save.v6.backup.construction-v11': 'different',
+        'ascension.save.v6.backup.wildlife-v12': 'different',
       },
       { 'ascension.save.v6': JSON.stringify(v6), [SAVE_KEY]: '{' },
     ];

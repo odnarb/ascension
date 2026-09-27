@@ -54,8 +54,8 @@ test('fresh trader buys earned gear, learns Ward through hostile hits and carrie
   while (Date.now() < huntUntil) {
     const s = await readState(page);
     expect(s.dead).toBe(false);
-    if (s.monster.hp <= 0) break;
-    await aimAt(page, s.monster);
+    if (s.boars[0].hp <= 0) break;
+    await aimAt(page, s.boars[0]);
     await page.mouse.down({ button: 'right' });
     await page.waitForTimeout(160);
     await page.mouse.up({ button: 'right' });

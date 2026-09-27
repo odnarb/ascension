@@ -33,7 +33,12 @@ const damaged = () => {
  * The caller validates every other state field before activating this candidate.
  * This function never reads or writes storage; GameStore backs up the exact input.
  */
-export function migrateLegacyWorld(s: State, sourceVersion: number) {
+export function migrateLegacyWorld(
+  s: Omit<State, 'version' | 'boars'> & {
+    monster: { x: number; y: number; hp: number; looted: boolean };
+  },
+  sourceVersion: number,
+) {
   if (
     !point(s.player) ||
     !point(s.monster) ||

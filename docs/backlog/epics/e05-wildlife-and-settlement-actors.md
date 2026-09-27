@@ -1,19 +1,19 @@
 # E05: Wildlife and settlement actors
 
-**Status:** Planned; child tickets control readiness. Sequence is a delivery recommendation, not a new design approval.
+**Status:** Three-boar implementation added September 26; wider habitats and other species remain open. Child tickets control readiness.
 
-Extend the working single-boar loop into persistent habitats, safe respawning and protected residents.
+Extend the independently saved boars into wider habitats, safe respawning and protected residents.
 
 **Authority:** [world-and-regions.md](../../world-and-regions.md). The [master](../../story-and-progression.md) and explicit later user decisions remain authoritative.
 
 ## Implementation tickets
 
-| Ticket                                                                                                                             | Status                      | Needs first | Waiting on                                    |
-| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------- | --------------------------------------------- |
-| [T026: Save each boar and its unharvested remains](../tickets/t026-persist-independent-wildlife-territories-and-remains.md)        | Queued — dependencies       | T001        | None                                          |
-| [T027: Keep wildlife and respawns in safe places](../tickets/t027-enforce-habitat-paths-and-safe-respawns.md)                      | Blocked — decision/evidence | T026, T015  | W03: production corridor widths and distances |
-| [T028: Make rabbits, foxes, and deer huntable](../tickets/t028-add-huntable-rabbit-fox-and-deer-lifecycles.md)                     | Queued — dependencies       | T026, T027  | None                                          |
-| [T029: Let villagers and stable horses wander safely](../tickets/t029-complete-protected-local-residents-and-decorative-horses.md) | Blocked — decision/evidence | T015, T017  | Evidence: resident/horse animation assets     |
+| Ticket                                                                                                                             | Status                       | Needs first | Waiting on                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------- | --------------------------------------------- |
+| [T026: Save each boar and its unharvested remains](../tickets/t026-persist-independent-wildlife-territories-and-remains.md)        | Complete — three saved boars | T001        | None                                          |
+| [T027: Keep wildlife and respawns in safe places](../tickets/t027-enforce-habitat-paths-and-safe-respawns.md)                      | Blocked — decision/evidence  | T026, T015  | W03: production corridor widths and distances |
+| [T028: Make rabbits, foxes, and deer huntable](../tickets/t028-add-huntable-rabbit-fox-and-deer-lifecycles.md)                     | Queued — dependencies        | T026, T027  | None                                          |
+| [T029: Let villagers and stable horses wander safely](../tickets/t029-complete-protected-local-residents-and-decorative-horses.md) | Blocked — decision/evidence  | T015, T017  | Evidence: resident/horse animation assets     |
 
 ## Epic acceptance
 

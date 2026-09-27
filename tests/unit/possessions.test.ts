@@ -182,7 +182,15 @@ describe('version 5 to storage migration', () => {
     const store = new GameStore();
     expect(store.load()).toBe(true);
     for (const [k, v] of Object.entries(old))
-      if (!['version', 'history', 'monster', 'buildings'].includes(k))
+      if (
+        ![
+          'version',
+          'history',
+          'monster',
+          'monsterDefeatedAt',
+          'buildings',
+        ].includes(k)
+      )
         expect(store.state[k as keyof State]).toEqual(v);
     expect(
       store.state.buildings.map(({ id, kind, condition }) => ({
@@ -196,9 +204,17 @@ describe('version 5 to storage migration', () => {
     expect(store.state.history.slice(0, old.history.length)).toEqual(
       old.history,
     );
-    expect(store.state.monster).toEqual({ ...old.monster, x: 35, y: 27 });
+    expect(store.state.boars[0]).toEqual({
+      ...old.monster,
+      x: 35,
+      y: 27,
+      id: 'boar',
+      home: { x: 35, y: 27 },
+      defeatedAt: old.monsterDefeatedAt,
+      slow: 0,
+    });
     expect(data.get('ascension.save.v5')).toBe(raw);
-    expect(data.get('ascension.save.v5.backup.construction-v11')).toBe(raw);
+    expect(data.get('ascension.save.v5.backup.wildlife-v12')).toBe(raw);
     expect(store.state.storage.equipment).toEqual([]);
     expect(
       Object.values(store.state.storage.inventory).every((n) => n === 0),

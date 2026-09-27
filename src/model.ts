@@ -5,12 +5,13 @@ import {
   MAP_HEIGHT,
   WORLD_REVISION,
   SPAWN,
-  boarHome,
   distance,
   staticPlacementBlocked,
 } from './world';
 import { migrateLegacyWorld } from './world-migration';
 import { safeToSleep } from './rest-safety';
+import { boarById, newBoars, validBoars, type BoarState } from './wildlife';
+import { terrainReach } from './home-terrain';
 import {
   validConstruction,
   workConstruction,
@@ -26,6 +27,7 @@ import {
   spellUnlocked,
   defaultSpellAssignments,
   defaultCombatEffects,
+  clearCombatEffects,
   validSpellAssignments,
   validCombatEffects,
   type SpellId,
@@ -87,12 +89,13 @@ import {
   type PossessionAction,
 } from './possessions';
 export { RESOURCES, type Resource } from './items';
-export const SAVE_VERSION = 11;
-export const SAVE_KEY = 'ascension.save.v11';
-export const CHECKPOINT_KEY = 'ascension.checkpoint.v11';
-export const SAVE_BACKUP_SUFFIX = '.backup.construction-v11';
+export const SAVE_VERSION = 12;
+export const SAVE_KEY = 'ascension.save.v12';
+export const CHECKPOINT_KEY = 'ascension.checkpoint.v12';
+export const SAVE_BACKUP_SUFFIX = '.backup.wildlife-v12';
 export const SAVE_KEYS = [
   SAVE_KEY,
+  'ascension.save.v11',
   'ascension.save.v10',
   'ascension.save.v9',
   'ascension.save.v8',
@@ -185,7 +188,7 @@ export type Building = {
   construction?: Construction;
 };
 export type State = {
-  version: 11;
+  version: 12;
   worldRevision: 2;
   campaign: CampaignState;
   journey: Journey;
@@ -234,8 +237,7 @@ export type State = {
   resources: Record<string, number>;
   kills: number;
   trades: number;
-  monsterDefeatedAt: number;
-  monster: { x: number; y: number; hp: number; looted: boolean };
+  boars: BoarState[];
   log: string[];
 };
 export type Action =
@@ -258,13 +260,19 @@ export type Action =
   | { type: 'build'; kind: BuildingKind; x: number; y: number }
   | { type: 'workConstruction'; id: string; seconds: number }
   | { type: 'harvest'; id: string }
-  | { type: 'harvestRemains'; id: 'boar' }
+  | { type: 'harvestRemains'; id: string }
   | {
       type: 'process';
       recipe: 'hideSheet' | 'hideStrips' | 'sheetStrips' | 'smeltCopper';
     }
   | { type: 'kill' }
-  | { type: 'damageBoar'; amount: number; magic?: boolean; spell?: SpellId }
+  | {
+      type: 'damageBoar';
+      id?: string;
+      amount: number;
+      magic?: boolean;
+      spell?: SpellId;
+    }
   | {
       type: 'damageRegionalBoss';
       amount: number;
@@ -354,8 +362,7 @@ export function newGame(race: Race = 'human', name = 'Alden'): State {
     resources: {},
     kills: 0,
     trades: 0,
-    monsterDefeatedAt: -9999,
-    monster: { ...boarHome, hp: 50, looted: false },
+    boars: newBoars(),
     log: ['You arrive at Ember Glen with a few stones and a name to make.'],
   };
 }
@@ -413,7 +420,7 @@ export function note(s: State, message: string) {
 export function masterySafetyFailure(s: State) {
   if (s.journey.location !== 'home') return '';
   return (s.campaign.regionalBoss.hp > 0 && bossInArena(s.player)) ||
-    (s.monster.hp > 0 && distance(s.player, s.monster) < 4)
+    s.boars.some((boar) => boar.hp > 0 && distance(s.player, boar) < 4)
     ? 'Move away from nearby threats to change mastery.'
     : '';
 }
@@ -568,7 +575,7 @@ export function applyAction(original: State, action: Action): Outcome {
         ].includes(action.type) ||
         (action.type === 'damageEncounter' && !s.journey.encounter)
       )
-        s.combatEffects = defaultCombatEffects();
+        clearCombatEffects(s);
       if (result.refill) {
         s.player.hp = maxHp(s);
         s.player.mana = maxMana(s);
@@ -777,14 +784,21 @@ export function applyAction(original: State, action: Action): Outcome {
       awardPractice(s, 'building', 1, false);
       return done(`Harvested ${amount} grain. The village stores 2 food.`);
     }
-    case 'harvestRemains':
-      if (s.monster.hp > 0 || s.monster.looted)
+    case 'harvestRemains': {
+      const boar = boarById(s, action.id);
+      if (!boar || boar.hp > 0 || boar.looted)
         return fail('There are no usable remains here.');
-      s.monster.looted = true;
+      if (
+        distance(s.player, boar) > 1.7 ||
+        !terrainReach(s.player, boar, s.buildings)
+      )
+        return fail('Move closer to the remains on reachable ground.');
+      boar.looted = true;
       s.inventory.meat += 3;
       s.inventory.hide += 2;
       earn(s, 'gathering', 2, 0);
       return done('Harvested 3 meat and 2 hides from the boar.');
+    }
     case 'process': {
       const result = equipmentAction(s, {
         type: 'craftRecipe',
@@ -810,6 +824,7 @@ export function applyAction(original: State, action: Action): Outcome {
     case 'kill':
       return fail('Ordinary wildlife rewards require a successful final hit.');
     case 'damageBoar': {
+      const boar = boarById(s, action.id);
       if (!Number.isFinite(action.amount) || action.amount <= 0)
         return fail('Invalid damage.');
       if (
@@ -821,24 +836,24 @@ export function applyAction(original: State, action: Action): Outcome {
         return fail('That offensive spell is not available.');
       if (
         s.journey.location !== 'home' ||
-        s.monster.hp <= 0 ||
-        distance(s.player, s.monster) >
+        !boar ||
+        boar.hp <= 0 ||
+        distance(s.player, boar) >
           (action.spell ? SPELLS[action.spell].range : 3.6)
       )
         return fail('There is no living boar within reach.');
-      if (!hasAttackLineOfSight(s.player, s.monster, s.buildings))
+      if (!hasAttackLineOfSight(s.player, boar, s.buildings))
         return fail('Path blocked. Find a clear line to your target.');
-      const beforeHp = s.monster.hp;
-      s.monster.hp = Math.max(0, beforeHp - action.amount);
-      if (action.magic || action.spell)
-        awardMagicHit(s, beforeHp, s.monster.hp);
-      if (action.spell === 'rime' && s.monster.hp > 0)
-        s.combatEffects.boarSlow =
-          SPELLS.rime.duration + perkBonus(s, 'rimeDuration');
-      if (s.monster.hp > 0) return { state: s, ok: true, message: '' };
-      s.combatEffects.boarSlow = 0;
+      const beforeHp = boar.hp;
+      boar.hp = Math.max(0, beforeHp - action.amount);
+      if (action.magic || action.spell) awardMagicHit(s, beforeHp, boar.hp);
+      if (action.spell === 'rime' && boar.hp > 0)
+        boar.slow = SPELLS.rime.duration + perkBonus(s, 'rimeDuration');
+      if (boar.hp > 0) return { state: s, ok: true, message: '' };
+      boar.slow = 0;
+      boar.looted = false;
       s.kills++;
-      s.monsterDefeatedAt = s.clock;
+      boar.defeatedAt = s.clock;
       s.inventory.coin += 3;
       s.civ.safety = clamp(s.civ.safety + 10);
       earn(s, 'combat', 12, 5);
@@ -916,14 +931,14 @@ export function applyAction(original: State, action: Action): Outcome {
           ' recoils. Word spreads. Trust and village organization suffer.',
       );
     case 'sleep': {
-      if (!safeToSleep(s.player, [s.monster, s.campaign.regionalBoss]))
+      if (!safeToSleep(s.player, [...s.boars, s.campaign.regionalBoss]))
         return fail('Find safety away from nearby threats before sleeping.');
       advanceCalendar(s, 4320);
       s.clock += 4320;
       s.player.hp = maxHp(s);
       s.player.mana = maxMana(s);
       s.player.stamina = maxStamina(s);
-      s.combatEffects = defaultCombatEffects();
+      clearCombatEffects(s);
       return done('One peaceful day passes. You return rested.');
     }
     case 'rest':
@@ -1007,7 +1022,7 @@ export function parseSave(raw: string): State {
   if (!s || typeof s !== 'object')
     throw new Error('This save is not a game state.');
   const source = s as Record<string, unknown>;
-  if (![1, 2, 5, 6, 7, 8, 9, 10, 11].includes(source.version as number))
+  if (![1, 2, 5, 6, 7, 8, 9, 10, 11, 12].includes(source.version as number))
     throw new Error(
       'Unsupported save version. Your existing save was not changed.',
     );
@@ -1022,7 +1037,7 @@ export function parseSave(raw: string): State {
     );
   const legacy = source.version === 1 || source.version === 2;
   if (
-    ![7, 8, 9, 10, 11].includes(source.version as number) &&
+    ![7, 8, 9, 10, 11, 12].includes(source.version as number) &&
     'campaign' in source
   )
     throw new Error(
@@ -1038,7 +1053,20 @@ export function parseSave(raw: string): State {
     throw new Error(
       'This older save uses an unrecognized equipment or storage format. Your existing save was not changed.',
     );
-  const candidate = s as State;
+  // Legacy fields exist only during conversion, never in an active v12 state.
+  const candidate = s as State & {
+    monster: { x: number; y: number; hp: number; looted: boolean };
+    monsterDefeatedAt: number;
+    combatEffects: CombatEffects & { boarSlow?: number };
+  };
+  if (
+    sourceVersion < 12
+      ? 'boars' in source
+      : 'monster' in source || 'monsterDefeatedAt' in source
+  )
+    throw new Error(
+      'Unrecognized wildlife data. Your existing save was not changed.',
+    );
   if (
     sourceVersion < 11 &&
     Array.isArray(candidate.buildings) &&
@@ -1060,9 +1088,9 @@ export function parseSave(raw: string): State {
       );
     candidate.mastery = emptyMastery();
     candidate.spellAssignments = defaultSpellAssignments();
-    candidate.combatEffects = defaultCombatEffects();
+    candidate.combatEffects = { ...defaultCombatEffects(), boarSlow: 0 };
   }
-  if (![6, 7, 8, 9, 10, 11].includes(source.version as number)) {
+  if (![6, 7, 8, 9, 10, 11, 12].includes(source.version as number)) {
     if ('storage' in source)
       throw new Error(
         'This older save uses an unrecognized storage format. Your existing save was not changed.',
@@ -1119,9 +1147,9 @@ export function parseSave(raw: string): State {
     )
       candidate.monster.looted = candidate.monster.hp <= 0;
   }
-  if (![7, 8, 9, 10, 11].includes(source.version as number))
+  if (![7, 8, 9, 10, 11, 12].includes(source.version as number))
     candidate.campaign = newCampaign(candidate.era, legacyRunId(raw));
-  if (![8, 9, 10, 11].includes(source.version as number)) {
+  if (![8, 9, 10, 11, 12].includes(source.version as number)) {
     if ('journey' in source)
       throw new Error(
         'Unrecognized older journey data. Your save was preserved.',
@@ -1129,6 +1157,39 @@ export function parseSave(raw: string): State {
     candidate.journey = newJourney(candidate.relations?.trust ?? 15);
   }
   if (sourceVersion < 9) migrateLegacyWorld(candidate, sourceVersion);
+  if (sourceVersion < 12) {
+    const effects = candidate.combatEffects;
+    if (
+      !nums(candidate.monster, ['x'], 0, MAP_WIDTH) ||
+      !nums(candidate.monster, ['y'], 0, MAP_HEIGHT) ||
+      !nums(candidate.monster, ['hp'], 0, 50) ||
+      typeof candidate.monster.looted !== 'boolean' ||
+      !finite(candidate.monsterDefeatedAt, -10000) ||
+      !obj(effects) ||
+      Object.keys(effects).length !== 4 ||
+      !finite(effects.boarSlow, 0, 6)
+    )
+      throw new Error(
+        'This save is damaged or from an unsupported version. Your existing save was not changed.',
+      );
+    const { boarSlow, ...sharedEffects } = effects;
+    if (!validCombatEffects(sharedEffects))
+      throw new Error(
+        'This save is damaged or from an unsupported version. Your existing save was not changed.',
+      );
+    candidate.boars = newBoars();
+    Object.assign(candidate.boars[0], {
+      x: candidate.monster.x,
+      y: candidate.monster.y,
+      hp: candidate.monster.hp,
+      looted: candidate.monster.looted,
+      defeatedAt: candidate.monsterDefeatedAt,
+      slow: boarSlow,
+    });
+    candidate.combatEffects = sharedEffects;
+    delete source.monster;
+    delete source.monsterDefeatedAt;
+  }
   candidate.version = SAVE_VERSION;
   candidate.worldRevision = WORLD_REVISION;
   if (
@@ -1154,14 +1215,10 @@ export function parseSave(raw: string): State {
     !finite(candidate.blessing, 0, 4) ||
     !finite(candidate.kills) ||
     !finite(candidate.trades) ||
-    !finite(candidate.monsterDefeatedAt, -10000) ||
+    !validBoars(candidate.boars) ||
     !nums(candidate.player, ['x'], 0, MAP_WIDTH) ||
     !nums(candidate.player, ['y'], 0, MAP_HEIGHT) ||
     !nums(candidate.player, ['hp', 'mana', 'stamina'], 0, 1000) ||
-    !nums(candidate.monster, ['x'], 0, MAP_WIDTH) ||
-    !nums(candidate.monster, ['y'], 0, MAP_HEIGHT) ||
-    !nums(candidate.monster, ['hp'], 0, 50) ||
-    typeof candidate.monster.looted !== 'boolean' ||
     !nums(candidate.inventory, [...RESOURCES]) ||
     !nums(candidate.skills, [
       'gathering',
@@ -1346,6 +1403,7 @@ export class GameStore {
   private readCheckpoint() {
     const key = [
       CHECKPOINT_KEY,
+      'ascension.checkpoint.v11',
       'ascension.checkpoint.v10',
       'ascension.checkpoint.v9',
       'ascension.checkpoint.v8',
@@ -1373,7 +1431,7 @@ export class GameStore {
         throw new Error(
           'This checkpoint predates a completed victory and was preserved. Use Load a previous save only if you intend to restore an earlier story.',
         );
-      loaded.combatEffects = defaultCombatEffects();
+      clearCombatEffects(loaded);
       if (key !== CHECKPOINT_KEY) {
         const backupKey = key + SAVE_BACKUP_SUFFIX;
         const backup = localStorage.getItem(backupKey);
@@ -1409,7 +1467,7 @@ export class GameStore {
         throw new Error(
           'The current save has an unsupported schema. Your existing save was not changed.',
         );
-      loaded.combatEffects = defaultCombatEffects();
+      clearCombatEffects(loaded);
       if (
         sourceKey !== SAVE_KEY ||
         (JSON.parse(raw) as { version: number }).version !== SAVE_VERSION

@@ -151,7 +151,6 @@ describe('shared combat resources', () => {
     expect(
       validCombatEffects({
         ward: 5,
-        boarSlow: 6,
         regionalSlow: 6,
         encounterSlow: 6,
       }),
@@ -174,28 +173,28 @@ describe('shared combat resources', () => {
     s.journey.location = 'refuge';
     s.combatEffects = {
       ward: 3,
-      boarSlow: 3,
       regionalSlow: 3,
       encounterSlow: 6,
     };
+    s.boars[0].slow = 3;
     const clock = s.clock;
     for (const dt of [0, -1, NaN, Infinity]) tickCombatEffects(s, dt);
     expect(s.combatEffects.ward).toBe(3);
     tickCombatEffects(s, 2);
     expect(s.combatEffects).toEqual({
       ward: 1,
-      boarSlow: 1,
       regionalSlow: 1,
       encounterSlow: 4,
     });
     expect(s.clock).toBe(clock);
+    expect(s.boars[0].slow).toBe(1);
     tickCombatEffects(s, 3);
     expect(s.combatEffects).toEqual({
       ward: 0,
-      boarSlow: 0,
       regionalSlow: 0,
       encounterSlow: 1,
     });
+    expect(s.boars[0].slow).toBe(0);
     s.dead = true;
     tickCombatEffects(s, 1);
     expect(s.combatEffects.encounterSlow).toBe(1);
@@ -252,7 +251,7 @@ describe('shared combat resources', () => {
   it('rejects melee through cover and incoming boar damage before spending guard stamina or wearing gear', () => {
     const s = newGame();
     Object.assign(s.player, { x: 31.5, y: 26 });
-    Object.assign(s.monster, { x: 32.5, y: 26 });
+    Object.assign(s.boars[0], { x: 32.5, y: 26 });
     const before = structuredClone(s);
     const outgoing = applyAction(s, { type: 'damageBoar', amount: 10 });
     expect(outgoing.ok).toBe(false);
@@ -341,7 +340,7 @@ describe('shared combat resources', () => {
   it('rejects obstructed hostile casts without applying damage or practice', () => {
     const s = newGame();
     Object.assign(s.player, { x: 31, y: 26 });
-    Object.assign(s.monster, { x: 33, y: 26 });
+    Object.assign(s.boars[0], { x: 33, y: 26 });
     const before = structuredClone(s);
     const result = applyAction(s, {
       type: 'damageBoar',
@@ -357,8 +356,8 @@ describe('shared combat resources', () => {
   it('awards ordinary defeat and hit practice atomically once, including across reload', () => {
     const initial = newGame();
     Object.assign(initial.player, {
-      x: initial.monster.x - 1,
-      y: initial.monster.y,
+      x: initial.boars[0].x - 1,
+      y: initial.boars[0].y,
     });
     const first = applyAction(initial, {
       type: 'damageBoar',
@@ -366,18 +365,18 @@ describe('shared combat resources', () => {
       magic: true,
     });
     expect(first.ok).toBe(true);
-    expect(first.state.monster.hp).toBe(30);
+    expect(first.state.boars[0].hp).toBe(30);
     expect(first.state.skills.magic).toBe(1);
     expect(first.state.xp).toBe(0);
     expect(first.state.kills).toBe(0);
-    expect(initial.monster.hp).toBe(50);
+    expect(initial.boars[0].hp).toBe(50);
     const won = applyAction(first.state, {
       type: 'damageBoar',
       amount: 30,
       magic: true,
     }).state;
-    expect(won.monster.hp).toBe(0);
-    expect(won.monster.looted).toBe(false);
+    expect(won.boars[0].hp).toBe(0);
+    expect(won.boars[0].looted).toBe(false);
     expect(won.kills).toBe(1);
     expect(won.inventory.coin).toBe(initial.inventory.coin + 3);
     expect(won.skills.combat).toBe(12);
@@ -400,7 +399,7 @@ describe('shared combat resources', () => {
     const s = newGame();
     expect(applyAction(s, { type: 'kill' }).ok).toBe(false);
     expect(applyAction(s, { type: 'damageBoar', amount: 50 }).state).toBe(s);
-    Object.assign(s.player, { x: s.monster.x, y: s.monster.y });
+    Object.assign(s.player, { x: s.boars[0].x, y: s.boars[0].y });
     for (const amount of [0, -1, NaN, Infinity]) {
       const result = applyAction(s, {
         type: 'damageBoar',
@@ -459,7 +458,7 @@ describe('shared combat resources', () => {
       const outcomes = [1, 2, 10].map((hits) => {
         let s = newGame(race);
         s.xp = 119;
-        Object.assign(s.player, { x: s.monster.x, y: s.monster.y });
+        Object.assign(s.player, { x: s.boars[0].x, y: s.boars[0].y });
         for (let i = 0; i < hits; i++) {
           const result = applyAction(s, {
             type: 'damageBoar',

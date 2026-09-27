@@ -14,13 +14,37 @@ import { localMapDestinations, journeyMapDestination } from './world-guide';
 
 const cssColor = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
+export type LiveMapActors = {
+  ordinary?: readonly (Point & { id: string })[];
+  regional: Point;
+};
+
+/** Match live motion to stable IDs; absent live entries keep their saved positions. */
+export function localMapThreats(s: State, live?: LiveMapActors) {
+  const positions = new Map(live?.ordinary?.map((boar) => [boar.id, boar]));
+  return [
+    ...s.boars.map((boar) => ({
+      id: boar.id,
+      visible: boar.hp > 0,
+      position: positions.get(boar.id) ?? boar,
+      color: '#e49b7f',
+    })),
+    {
+      id: 'regional-boss',
+      visible: s.campaign.regionalBoss.hp > 0,
+      position: live?.regional ?? s.campaign.regionalBoss,
+      color: '#d7a5e6',
+    },
+  ].filter((danger) => danger.visible);
+}
+
 /** Same isometric orientation and world coordinates in the overview and HUD. */
 export function drawLocalMap(
   canvas: HTMLCanvasElement,
   s: State,
   selectedId?: string | null,
   overview = false,
-  live?: { ordinary: Point; regional: Point },
+  live?: LiveMapActors,
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -108,25 +132,13 @@ export function drawLocalMap(
     ctx.fillStyle = '#ead098';
     ctx.fillRect(p.x - size / 2, p.y - size / 2, size, size);
   }
-  for (const danger of [
-    {
-      visible: s.monster.hp > 0,
-      position: live?.ordinary ?? s.monster,
-      color: '#e49b7f',
-    },
-    {
-      visible: s.campaign.regionalBoss.hp > 0,
-      position: live?.regional ?? s.campaign.regionalBoss,
-      color: '#d7a5e6',
-    },
-  ])
-    if (danger.visible) {
-      const p = point(danger.position.x, danger.position.y);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, overview ? 4 : 2, 0, Math.PI * 2);
-      ctx.fillStyle = danger.color;
-      ctx.fill();
-    }
+  for (const danger of localMapThreats(s, live)) {
+    const p = point(danger.position.x, danger.position.y);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, overview ? 4 : 2, 0, Math.PI * 2);
+    ctx.fillStyle = danger.color;
+    ctx.fill();
+  }
   const destinations = localMapDestinations(s);
   const selected =
     destinations.find((d) => d.id === selectedId) ?? journeyMapDestination(s);

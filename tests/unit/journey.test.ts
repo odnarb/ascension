@@ -116,7 +116,7 @@ describe('earned choices between refuge encounters', () => {
     s.player.mana = 19;
     s.player.stamina = 13;
     // The same coordinates as an overworld threat are not a threat here.
-    Object.assign(s.player, { x: s.monster.x, y: s.monster.y });
+    Object.assign(s.player, { x: s.boars[0].x, y: s.boars[0].y });
     expect(masteryReadiness(s).skills.magic.ready).toBe(1);
     const vitals = { ...s.player };
     s = act(s, { type: 'choosePerk', id: 'deep-well' });
@@ -503,16 +503,29 @@ describe('v8 migration and checkpoint progression', () => {
     });
     const store = new GameStore();
     expect(store.load()).toBe(true);
-    expect(store.state.version).toBe(11);
+    expect(store.state.version).toBe(12);
     for (const [key, value] of Object.entries(v7))
       if (
-        !['version', 'history', 'monster', 'buildings', 'campaign'].includes(
-          key,
-        )
+        ![
+          'version',
+          'history',
+          'monster',
+          'monsterDefeatedAt',
+          'buildings',
+          'campaign',
+        ].includes(key)
       )
         expect(store.state[key as keyof State]).toEqual(value);
     expect(store.state.history.slice(0, v7.history.length)).toEqual(v7.history);
-    expect(store.state.monster).toEqual({ ...v7.monster, x: 35, y: 27 });
+    expect(store.state.boars[0]).toEqual({
+      ...v7.monster,
+      x: 35,
+      y: 27,
+      id: 'boar',
+      home: { x: 35, y: 27 },
+      defeatedAt: v7.monsterDefeatedAt,
+      slow: 0,
+    });
     expect(store.state.campaign).toEqual({
       ...v7.campaign,
       regionalBoss: {
@@ -529,7 +542,7 @@ describe('v8 migration and checkpoint progression', () => {
     ).toEqual(
       v7.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
     );
-    expect(data.get('ascension.save.v7.backup.construction-v11')).toBe(raw);
+    expect(data.get('ascension.save.v7.backup.wildlife-v12')).toBe(raw);
     expect(data.get('ascension.save.v7')).toBe(raw);
     expect(parseSave(data.get(SAVE_KEY)!)).toEqual(store.state);
     expect(store.state.journey.ai).toEqual([]);
@@ -545,9 +558,7 @@ describe('v8 migration and checkpoint progression', () => {
     store.state = parseSave(raw);
     expect(store.hasCheckpoint()).toBe(true);
     expect(store.loadCheckpoint()).toBe(true);
-    expect(data.get('ascension.checkpoint.v7.backup.construction-v11')).toBe(
-      raw,
-    );
+    expect(data.get('ascension.checkpoint.v7.backup.wildlife-v12')).toBe(raw);
     expect(data.has(CHECKPOINT_KEY)).toBe(true);
     store.state = ai();
     expect(store.save()).toBe(true);
@@ -564,7 +575,7 @@ describe('v8 migration and checkpoint progression', () => {
       /Unrecognized/,
     );
     expect(() =>
-      parseSave(JSON.stringify({ ...newGame(), version: 12 })),
+      parseSave(JSON.stringify({ ...newGame(), version: 13 })),
     ).toThrow(/Unsupported/);
   });
 });

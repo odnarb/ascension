@@ -42,15 +42,17 @@ test('frozen local v5 migrates once, then menu crafting and equipment persist th
   await page.reload();
   await expect(page.locator('#character-name')).toHaveText(source.name);
   await page.keyboard.press('I'); // Pause world time while examining the migration.
+  await expect(page.locator('#item-grid')).toBeVisible();
   const migrated = await state(page);
   expect(migrated.equipment).toEqual(source.equipment);
   expect(migrated.equipmentSlots).toEqual(source.equipmentSlots);
   expect(migrated.inventory).toEqual(source.inventory);
   expect(migrated.children).toEqual(source.children);
   expect(migrated.resources).toEqual(source.resources);
-  expect(migrated.monster).toMatchObject({ hp: 0, looted: false });
+  expect(migrated.boars[0]).toMatchObject({ hp: 0, looted: false });
   expect(migrated.storage.equipment).toEqual([]);
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
   await page.keyboard.press('B');
   await page.locator('#handcraft').click();
   await page.locator('[data-recipe="wooden-club"]').click();
@@ -74,6 +76,7 @@ test('frozen local v5 migrates once, then menu crafting and equipment persist th
     await page.reload();
     await expect(page.locator('#character-name')).toHaveText(source.name);
     await page.keyboard.press('I');
+    await expect(page.locator('#item-grid')).toBeVisible();
     const restored = await state(page);
     expect(restored.equipment).toEqual(saved.equipment);
     expect(restored.equipmentSlots).toEqual(saved.equipmentSlots);
@@ -83,7 +86,7 @@ test('frozen local v5 migrates once, then menu crafting and equipment persist th
     expect(restored.xp).toBe(saved.xp);
     expect(restored.children).toEqual(saved.children);
     expect(restored.resources).toEqual(saved.resources);
-    expect(restored.monster).toMatchObject({ hp: 0, looted: false });
+    expect(restored.boars[0]).toMatchObject({ hp: 0, looted: false });
     expect(
       await page.evaluate((key) => localStorage.getItem(key), oldKey),
     ).toBe(raw);

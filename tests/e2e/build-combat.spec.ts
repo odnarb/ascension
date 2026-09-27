@@ -151,28 +151,26 @@ test('Rime applies a timed slow through an actual mouse hit and the menu pauses 
   initial.spellAssignments.leftHand = 'rime';
   Object.assign(initial.player, { x: 36.8, y: 27 });
   await seed(page, initial);
-  await aimAt(page, initial.monster);
+  await aimAt(page, initial.boars[0]);
   await clickHand(page, 'left');
-  await expect.poll(async () => (await readState(page)).monster.hp).toBe(40);
-  await expect(page.locator('#effect-boarSlow')).toContainText(
-    'Rime · wild boar',
+  await expect.poll(async () => (await readState(page)).boars[0].hp).toBe(40);
+  await expect(page.locator('#effect-boarSlow-boar')).toContainText(
+    'Rime · Wild boar',
   );
   await page.keyboard.press('I');
   const paused = await readState(page);
   expect(paused.skills.magic).toBe(61);
-  expect(paused.combatEffects.boarSlow).toBeGreaterThan(2);
+  expect(paused.boars[0].slow).toBeGreaterThan(2);
   expect(paused.player.mana).toBeCloseTo(initial.player.mana - 18, 0);
   await page.waitForTimeout(800);
-  expect((await readState(page)).combatEffects.boarSlow).toBe(
-    paused.combatEffects.boarSlow,
-  );
+  expect((await readState(page)).boars[0].slow).toBe(paused.boars[0].slow);
   await page.keyboard.press('Escape');
   await expect
-    .poll(async () => (await readState(page)).combatEffects.boarSlow, {
+    .poll(async () => (await readState(page)).boars[0].slow, {
       timeout: 4500,
     })
     .toBe(0);
-  await expect(page.locator('#effect-boarSlow')).toHaveCount(0);
+  await expect(page.locator('#effect-boarSlow-boar')).toHaveCount(0);
 });
 
 test('a heavy weapon commits shared recovery across hands and a paused inventory', async ({

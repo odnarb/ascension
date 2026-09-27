@@ -43,7 +43,7 @@ test('Ember practice requires a hostile hit and survives saving', async ({
   Object.assign(s.player, { x: 36.8, y: 27 });
   s.leftHand = 'ember';
   await seed(page, s);
-  const target = (await readState(page)).monster;
+  const target = (await readState(page)).boars[0];
   await aimAt(page, target);
   await page.mouse.down({ button: 'left' });
   await expect
@@ -52,8 +52,8 @@ test('Ember practice requires a hostile hit and survives saving', async ({
   await page.mouse.up({ button: 'left' });
   await page.keyboard.press('I');
   const earned = await readState(page);
-  expect(earned.monster.hp).toBeLessThan(50);
-  expect(earned.monster.hp).toBeGreaterThan(0);
+  expect(earned.boars[0].hp).toBeLessThan(50);
+  expect(earned.boars[0].hp).toBeGreaterThan(0);
   expect(earned.xp).toBe(0);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -95,10 +95,10 @@ test('solid cover blocks Ember damage and practice while the committed cast spen
   const s = newGame();
   // The existing tree at (32,26) stands between the player and ordinary boar.
   Object.assign(s.player, { x: 31, y: 26 });
-  Object.assign(s.monster, { x: 33, y: 26 });
+  Object.assign(s.boars[0], { x: 33, y: 26 });
   s.leftHand = 'ember';
   await seed(page, s);
-  await aimAt(page, s.monster);
+  await aimAt(page, s.boars[0]);
   await page.mouse.down({ button: 'left' });
   await expect
     .poll(async () => (await readState(page)).player.mana)
@@ -106,7 +106,7 @@ test('solid cover blocks Ember damage and practice while the committed cast spen
   await page.mouse.up({ button: 'left' });
   await page.keyboard.press('I');
   const blocked = await readState(page);
-  expect(blocked.monster.hp).toBe(50);
+  expect(blocked.boars[0].hp).toBe(50);
   expect(blocked.skills.magic).toBe(0);
   expect(blocked.xp).toBe(0);
   await expect(page.locator('#toast')).toContainText(/blocked/i);
@@ -119,9 +119,9 @@ test('solid cover blocks a committed melee swing without granting a hit', async 
   // Club reach includes the far side of the cover; rough stone is now shorter.
   activeEquipment(s, 'rightHand')!.itemId = 'wooden-club';
   Object.assign(s.player, { x: 31.5, y: 26 });
-  Object.assign(s.monster, { x: 32.5, y: 26 });
+  Object.assign(s.boars[0], { x: 32.5, y: 26 });
   await seed(page, s);
-  await aimAt(page, s.monster);
+  await aimAt(page, s.boars[0]);
   await page.mouse.down({ button: 'right' });
   await expect
     .poll(async () => (await readState(page)).player.stamina)
@@ -129,7 +129,7 @@ test('solid cover blocks a committed melee swing without granting a hit', async 
   await page.mouse.up({ button: 'right' });
   await page.keyboard.press('I');
   const blocked = await readState(page);
-  expect(blocked.monster.hp).toBe(50);
+  expect(blocked.boars[0].hp).toBe(50);
   expect(blocked.kills).toBe(0);
   expect(blocked.xp).toBe(0);
   await expect(page.locator('#toast')).toContainText(/blocked/i);

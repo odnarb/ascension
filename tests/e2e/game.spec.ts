@@ -298,7 +298,7 @@ test('guarding mitigates damage, magic uses mana, and weapon attacks defeat mons
   s.equipment[0].itemId = 'stone-axe';
   s.player.x = 33.9;
   s.player.y = 27;
-  s.monster = { x: 35, y: 27, hp: 50, looted: false };
+  s.boars[0] = { ...s.boars[0], x: 35, y: 27, hp: 50, looted: false };
   await seed(page, s);
   await handDown(page, 'left');
   await expect(page.locator('#health-value')).not.toHaveText('100 / 100', {
@@ -314,7 +314,7 @@ test('guarding mitigates damage, magic uses mana, and weapon attacks defeat mons
   const magic = await save(page);
   expect(magic.player.mana).toBeLessThan(60);
   expect(magic.skills.magic).toBeGreaterThan(0);
-  expect(magic.monster.hp).toBeLessThan(50);
+  expect(magic.boars[0].hp).toBeLessThan(50);
   await page.locator('[data-command="right"]').click();
   await handDown(page, 'right');
   await expect

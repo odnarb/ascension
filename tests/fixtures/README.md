@@ -13,11 +13,12 @@ rebuild older fixtures from the current `newGame()` when its fields change.
 | `save-v8.json`  | Existing pre-expansion 30×30 fixture with POC journey state.                                                                                                                                                                                                                                                                                                                                                                                        |
 | `save-v9.json`  | Generated from committed v9 code before mechanics v10; includes coordinates beyond the old 30×30 bounds.                                                                                                                                                                                                                                                                                                                                            |
 | `save-v10.json` | Frozen on 2026-09-26 by loading the unchanged committed v10 `parseSave` through Vite SSR and converting `save-v9.json`. The generator asserted `SAVE_VERSION === 10` before writing. This is a representative code-generated mechanics save, not an earned playthrough or recovered user save.                                                                                                                                                      |
+| `save-v11.json` | Frozen on 2026-09-26 before wildlife changes by loading the unchanged v11 `parseSave` from HEAD `2099317` through Vite SSR and converting the frozen `save-v10.json`. The generator asserted `SAVE_VERSION === 11` before writing. This is a representative compatibility input, not an earned playthrough or recovered user save.                                                                                                                  |
 
 The reconstruction is evidence about a **recognized local input shape**, not a
 claim that an authentic version-5 player save was recovered. Version-key names
 alone never establish compatibility. Unknown recovered schemas, negative-world
-coordinate formats, and additional boar territories remain separate targets in
+coordinate formats, and unrecognized multi-territory save layouts remain separate targets in
 [save compatibility](../../docs/save-compatibility.md).
 
 The local v5 format has no storage, unfinished projects, campaign, journey,

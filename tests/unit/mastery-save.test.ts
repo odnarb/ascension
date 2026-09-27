@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import v8 from '../fixtures/save-v8.json';
 import v9 from '../fixtures/save-v9.json';
+import v10 from '../fixtures/save-v10.json';
 import {
   CHECKPOINT_KEY,
   GameStore,
   SAVE_KEY,
+  SAVE_VERSION,
   newGame,
   parseSave,
   type State,
@@ -34,10 +36,10 @@ function practiced(): State {
   s.spellAssignments = { leftHand: 'ward', rightHand: 'rime' };
   s.combatEffects = {
     ward: 4.5,
-    boarSlow: 5.5,
     regionalSlow: 6,
     encounterSlow: 0.1,
   };
+  s.boars[0].slow = 5.5;
   return s;
 }
 
@@ -47,9 +49,10 @@ describe('mechanics save compatibility (unit; no network)', () => {
   it('adds unselected mastery and default spells to frozen v9 without relocating the expanded world or rewriting history', () => {
     const source = JSON.stringify(v9);
     const s = parseSave(source);
-    expect(s.version).toBe(11);
+    expect(s.version).toBe(SAVE_VERSION);
     for (const [key, value] of Object.entries(v9))
-      if (key !== 'version') expect(s[key as keyof State]).toEqual(value);
+      if (!['version', 'monster', 'monsterDefeatedAt'].includes(key))
+        expect(s[key as keyof State]).toEqual(value);
     expect(s.player).toMatchObject({ x: 37, y: 32 });
     expect(s.worldRevision).toBe(2);
     expect(s.mastery).toEqual(emptyMastery());
@@ -67,7 +70,10 @@ describe('mechanics save compatibility (unit; no network)', () => {
   it('requires each mechanics field in both v10 and current saves rather than silently initializing damaged data', () => {
     for (const key of ['mastery', 'spellAssignments', 'combatEffects']) {
       for (const version of [10, newGame().version]) {
-        const s = { ...practiced(), version } as Record<string, unknown>;
+        const s = structuredClone(version === 10 ? v10 : practiced()) as Record<
+          string,
+          unknown
+        >;
         delete s[key];
         expect(
           () => parseSave(JSON.stringify(s)),
@@ -190,11 +196,11 @@ describe('mechanics save compatibility (unit; no network)', () => {
     const store = new GameStore();
     expect(store.load()).toBe(true);
     expect(setItem.mock.calls.map(([key]) => key)).toEqual([
-      'ascension.save.v9.backup.construction-v11',
+      'ascension.save.v9.backup.wildlife-v12',
       SAVE_KEY,
     ]);
     expect(data.get('ascension.save.v9')).toBe(raw);
-    expect(data.get('ascension.save.v9.backup.construction-v11')).toBe(raw);
+    expect(data.get('ascension.save.v9.backup.wildlife-v12')).toBe(raw);
     expect(data.get('ascension.save.v8.backup.world-v9')).toBe(previousBackup);
     expect(data.get('ascension.save.v9.backup.mechanics-v10')).toBe(
       'earlier mechanics source',
@@ -208,7 +214,7 @@ describe('mechanics save compatibility (unit; no network)', () => {
 
   it('preserves source bytes and live state when either conversion write fails or an original backup conflicts', () => {
     const raw = JSON.stringify(v9);
-    const backupKey = 'ascension.save.v9.backup.construction-v11';
+    const backupKey = 'ascension.save.v9.backup.wildlife-v12';
     for (const failure of [backupKey, SAVE_KEY, 'conflict']) {
       const { data, setItem } = storage({
         'ascension.save.v9': raw,
@@ -238,6 +244,7 @@ describe('mechanics save compatibility (unit; no network)', () => {
     expect(store.load()).toBe(true);
     expect(store.state).toEqual({
       ...original,
+      boars: original.boars.map((boar) => ({ ...boar, slow: 0 })),
       combatEffects: defaultCombatEffects(),
     });
     expect(data.get(SAVE_KEY)).toBe(raw);
@@ -257,6 +264,7 @@ describe('mechanics save compatibility (unit; no network)', () => {
     expect(store.loadCheckpoint()).toBe(true);
     expect(store.state).toEqual({
       ...expected,
+      boars: expected.boars.map((boar) => ({ ...boar, slow: 0 })),
       combatEffects: defaultCombatEffects(),
     });
     expect(data.get(CHECKPOINT_KEY)).toBe(raw);
@@ -272,13 +280,11 @@ describe('mechanics save compatibility (unit; no network)', () => {
     expect(setItem).not.toHaveBeenCalled();
     expect(store.loadCheckpoint()).toBe(true);
     expect(setItem.mock.calls.map(([key]) => key)).toEqual([
-      'ascension.checkpoint.v9.backup.construction-v11',
+      'ascension.checkpoint.v9.backup.wildlife-v12',
       CHECKPOINT_KEY,
     ]);
     expect(data.get('ascension.checkpoint.v9')).toBe(raw);
-    expect(data.get('ascension.checkpoint.v9.backup.construction-v11')).toBe(
-      raw,
-    );
+    expect(data.get('ascension.checkpoint.v9.backup.wildlife-v12')).toBe(raw);
     expect(store.state.player).toMatchObject({ x: 37, y: 32 });
     expect(parseSave(data.get(CHECKPOINT_KEY)!)).toEqual(store.state);
   });
@@ -308,7 +314,7 @@ describe('mechanics save compatibility (unit; no network)', () => {
 
   it('preserves the live state and original checkpoint if backup or converted checkpoint writing fails', () => {
     const raw = JSON.stringify(v9);
-    const backupKey = 'ascension.checkpoint.v9.backup.construction-v11';
+    const backupKey = 'ascension.checkpoint.v9.backup.wildlife-v12';
     for (const failure of [backupKey, CHECKPOINT_KEY, 'conflict']) {
       const { data, setItem } = storage({
         'ascension.checkpoint.v9': raw,

@@ -18,7 +18,6 @@ export { SPELLS, type SpellId } from './spells';
 export type SpellAssignments = Record<CombatHand, SpellId>;
 export type CombatEffects = {
   ward: number;
-  boarSlow: number;
   regionalSlow: number;
   encounterSlow: number;
 };
@@ -28,7 +27,6 @@ export const defaultSpellAssignments = (): SpellAssignments => ({
 });
 export const defaultCombatEffects = (): CombatEffects => ({
   ward: 0,
-  boarSlow: 0,
   regionalSlow: 0,
   encounterSlow: 0,
 });
@@ -49,7 +47,7 @@ export function validCombatEffects(value: unknown): value is CombatEffects {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const v = value as CombatEffects;
   return (
-    Object.keys(v).length === 4 &&
+    Object.keys(v).length === 3 &&
     Object.entries(defaultCombatEffects()).every(([key]) => {
       const n = v[key as keyof CombatEffects];
       return (
@@ -69,6 +67,12 @@ export function tickCombatEffects(s: State, dt: number) {
   if (!Number.isFinite(dt) || dt <= 0 || s.dead) return;
   for (const key of Object.keys(s.combatEffects) as (keyof CombatEffects)[])
     s.combatEffects[key] = Math.max(0, s.combatEffects[key] - dt);
+  for (const boar of s.boars) boar.slow = Math.max(0, boar.slow - dt);
+}
+
+export function clearCombatEffects(s: State) {
+  s.combatEffects = defaultCombatEffects();
+  for (const boar of s.boars) boar.slow = 0;
 }
 export const WEAPON_PROFILES = {
   unarmed: { cost: 6, cooldown: 0.35, range: 0.8, aimHalfAngle: 85 },

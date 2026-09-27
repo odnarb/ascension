@@ -80,6 +80,14 @@ describe('expanded overworld', () => {
   it('loads existing saves with empty new resource entries and rejects corrupt new values', () => {
     const old = JSON.parse(JSON.stringify(newGame()));
     old.version = 1;
+    old.monster = {
+      x: 22,
+      y: 18,
+      hp: old.boars[0].hp,
+      looted: old.boars[0].looted,
+    };
+    old.monsterDefeatedAt = old.boars[0].defeatedAt;
+    delete old.boars;
     old.monster.x = 22;
     old.monster.y = 18;
     delete old.worldRevision;

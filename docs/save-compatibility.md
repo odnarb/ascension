@@ -4,7 +4,34 @@
 
 ## Current checkout boundary
 
-**September 26 construction alpha:** current state is **version 11**, with
+**September 26 independent wildlife:** current state is **version 12**, with
+**world revision 2**, under `ascension.save.v12`; checkpoints use
+`ascension.checkpoint.v12`. [Independent boars](independent-wildlife.md#saves)
+own the canonical three-record collection and fixed territory IDs. Existing
+positions, damage, loot and defeat times convert after any required older-world
+relocation. The two added territories wait for a safe first arrival and give
+no retroactive rewards.
+
+Discovery checks v12 through v1 in descending order, retaining the recognized
+local schemas and rejecting an invalid newest or unknown future format.
+Conversion preserves exact source bytes at the original key and
+`<source-key>.backup.wildlife-v12`; older backups stay intact. Failed backup or
+converted-save writes prevent activation. The new frozen v11 fixture was
+captured through the committed v11 loader before the change. Current v12
+reloads need no conversion and do not relocate possessions or boar remains.
+
+The delivered v12 collection supersedes the recovered first-monster plus
+`loot:<id>` representation described later in this document. Those recovered
+formats remain unsupported; their representation is not a second active
+source of truth. Explicit load/checkpoint restoration clears transient slow
+effects for each boar without altering the saved source text.
+
+## Previous local version 11
+
+The following construction boundary is historical; v12 above now owns the
+active keys, conversion backup suffix and wildlife representation.
+
+**September 26 construction alpha:** state was **version 11**, with
 **world revision 2**, under `ascension.save.v11`; encounter checkpoints use
 `ascension.checkpoint.v11`. [Mastery](mastery-and-builds.md) owns the additive
 selections, per-hand spell assignments and remaining combat-effect timers.
@@ -185,7 +212,7 @@ Do not reinterpret a saved raw simulation clock as a 4,320-second calendar day. 
 
 Living wildlife is placed once at valid habitat homes when the world revision requires it. A parcel obstructed by a stream or cliff moves deterministically to nearby safe ground while keeping ID, ownership, condition, contents, and construction progress. Report necessary occupied-position relocation in the game log. Decorative scenery yields to player parcels. Dead-wildlife loot remains recoverable.
 
-The first boar's documented compatibility representation uses the existing monster fields for its health and defeat deadline. Additional boar territories have independent saved state. Unharvested remains use `loot:<boar-id>` resource flags. Harvest clears the flag; respawn clears outstanding remains before a new life can reward them. Input that already credited materials for a dead boar must not generate a second harvest.
+Version 12 stores all three boars in the canonical `boars` collection. Each record owns its health, fixed home, position, `looted` flag, `defeatedAt` deadline and temporary slow timer. Dead animals with `looted: false` remain available to harvest; they cannot respawn until harvested. Input that already credited materials for a dead boar must not generate a second harvest. This supersedes the earlier proposal to retain `monster` fields and use `loot:<boar-id>` resource flags; neither is an active v12 representation.
 
 Animation phase, atlas extraction, and pose selection are presentation state and do not by themselves require persistent conversion.
 

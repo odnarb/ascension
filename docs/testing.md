@@ -11,6 +11,15 @@ scope and dependencies, not its assertion count or duration.
 
 ## Applying the sizes
 
+[T026 independent boars](independent-wildlife.md#verification) uses local unit
+checks for ID-targeted damage/loot, per-animal effects, all-boar safety, fixed
+home validation, save migration and failed writes. Large browser checks use
+isolated saves, actual combat/harvest inputs and reloads; paired remains and
+old saves beside new territories are explicit fixtures. Map pixels and nearby
+health labels verify each animal's representation. This does not establish
+fresh-character balance or human difficulty. The existing tracker medium
+suite covers the documentation integration; no game network service is added.
+
 [T006 safe sleep](safe-sleep.md#verification) uses local unit checks for clock
 and threat boundaries, complete sprite visibility, and connected home selection
 against the current map. Large checks use isolated prepared saves and real

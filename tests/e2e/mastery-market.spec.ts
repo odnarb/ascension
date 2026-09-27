@@ -266,7 +266,7 @@ test('migrates an actual version-9 expanded-world save without relocating it or 
   await page.reload();
   await expect(page.locator('#hud')).toBeVisible();
   const restored = await readState(page);
-  expect(restored.version).toBe(11);
+  expect(restored.version).toBe(12);
   expect(restored.worldRevision).toBe(2);
   expect(restored.player.x).toBe(prior.player.x);
   expect(restored.player.y).toBe(prior.player.y);
@@ -281,7 +281,7 @@ test('migrates an actual version-9 expanded-world save without relocating it or 
   ).toBe(raw);
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('ascension.save.v9.backup.construction-v11'),
+      localStorage.getItem('ascension.save.v9.backup.wildlife-v12'),
     ),
   ).toBe(raw);
   await page.keyboard.press('J');

@@ -13,10 +13,17 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 26 T026 wildlife:** [independent boars and remains](independent-wildlife.md)
+extend the existing hunt to three separately saved territories. Health, Rime,
+loot, recovery and map markers belong to each animal. Version 12 preserves old
+saves and gates the two new territories' first appearance. Final habitat and
+walking-recovery rules remain separate work.
+
 **September 26 T006 sleep:** [safe rest and boar recovery](safe-sleep.md) keep
 failed rests from resetting encounters and prevent respawns at camera edges or
 isolated home sites. Unharvested remains survive a night's sleep and reload.
-T006 stays staged for the separate expanded-wildlife and habitat work.
+T026 extends these checks to three boars. T006 stays staged for later species
+and T027's broader habitat work.
 
 **September 26 T015 terrain:** [shared height and preservation](terrain-height.md)
 add a raised iron shelf, stairs and blocked cliffs within the existing map.

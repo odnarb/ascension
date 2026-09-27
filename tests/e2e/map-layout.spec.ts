@@ -236,17 +236,17 @@ test('boar home yields to an owned cottage and unlooted remains survive the resp
     .toBe(true);
   await expect
     .poll(async () => {
-      const m = (await state(page)).monster;
+      const m = (await state(page)).boars[0];
       return Math.hypot(m.x - boarHome.x, m.y - boarHome.y);
     })
     .toBeGreaterThanOrEqual(2);
-  s.monster = { ...boarHome, hp: 0, looted: false };
+  s.boars[0] = { ...s.boars[0], ...boarHome, hp: 0, looted: false };
   s.clock = 50;
-  s.monsterDefeatedAt = 0;
+  s.boars[0].defeatedAt = 0;
   s.buildings = [];
   await seed(page, s);
   await page.waitForTimeout(700);
-  expect((await state(page)).monster).toEqual(s.monster);
+  expect((await state(page)).boars[0]).toEqual(s.boars[0]);
 });
 
 test('v8 migration retains occupied parcels, yields scenery and exposes its relocation record', async ({
@@ -274,10 +274,14 @@ test('v8 migration retains occupied parcels, yields scenery and exposes its relo
   expect(migrated.storage).toEqual(old.storage);
   expect(migrated.resources).toEqual(old.resources);
   expect(migrated.campaign.regionalBoss.hp).toBe(71);
-  expect(migrated.monster).toEqual({ ...boarHome, hp: 0, looted: false });
+  expect(migrated.boars[0]).toMatchObject({
+    ...boarHome,
+    hp: 0,
+    looted: false,
+  });
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('ascension.save.v8.backup.construction-v11'),
+      localStorage.getItem('ascension.save.v8.backup.wildlife-v12'),
     ),
   ).toBe(raw);
   expect(

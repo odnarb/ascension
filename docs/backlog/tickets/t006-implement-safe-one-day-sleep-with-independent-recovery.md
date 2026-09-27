@@ -1,14 +1,14 @@
 # T006: Make a night's sleep safe and predictable
 
 - **Epic:** [E02: Calendar and active local work](../epics/e02-calendar-and-active-local-work.md)
-- **Status:** Staged — current boar sleep/respawn hardened 2026-09-26; expanded wildlife remains
+- **Status:** Staged — safe sleep covers three boars; broader habitat rules remain
 - **Design notes:** [time-and-calendar.md](../../time-and-calendar.md#sleep-and-deliberate-skips)
 - **Needs first:** [T005](t005-separate-the-20-1-calendar-from-simulation-seconds.md)
-- **Waiting on:** No new sleep decision. Wider wildlife needs T026 and T027's habitat decision W03.
+- **Waiting on:** No new sleep decision. Wider wildlife needs T027's habitat decision W03.
 
 ## What works today
 
-Safe sleep advances one day, keeps the same time of day, restores health, mana and stamina, and refuses rest near threats. Resource and crop timers advance. V11 construction receives no work during sleep.
+Safe sleep advances one day, keeps the same time of day, restores health, mana and stamina, and refuses rest near threats. Resource and crop timers advance. Construction receives no work during sleep.
 
 The current boar now waits for its whole body and shadow to leave the camera
 before respawning. Its replacement home must have a walkable connection and
@@ -16,8 +16,9 @@ respect the existing roads, village and property buffers. Unharvested remains
 survive sleep and reload. A rejected rest keeps the menu open with a reason
 and leaves the encounter alone. See the [September 26 changes](../../safe-sleep.md).
 
-Three independently saved boars and the wider habitat rules remain T026/T027
-work. This ticket stays open for those populations.
+[T026](../../independent-wildlife.md) extends these checks to all three saved
+boars. This ticket stays open for T027's wider habitat rules and future huntable
+animal populations.
 
 ## What to do
 
@@ -26,10 +27,11 @@ Apply the agreed one-day sleep rules through both clocks and the threat checks. 
 ## Done when
 
 - [x] Sleep advances one calendar day and 4320 action-timer seconds, keeps the time of day, and restores HP, mana and stamina to their maxima.
-- [x] Resources and crops may recover during sleep, but construction gains no work. V11 unit tests cover this.
+- [x] Resources and crops may recover during sleep, but construction gains no work. Unit tests cover this.
 - [x] Unsafe rest is rejected consistently by the menu and game rules, including the four-tile boundary. A failed attempt does not reset an encounter.
 - [x] The current boar cannot respawn over unharvested remains, on camera, within five tiles of the player, or at an invalid/isolated home. Sleep, reload and resize preserve these checks.
-- [ ] Apply those checks to the independent wildlife populations from T026 and the agreed wider habitat rules from T027.
+- [x] Apply the existing checks to each independent boar from T026.
+- [ ] Cover the agreed wider habitat rules from T027 and later huntable species.
 
 ## How to check it
 

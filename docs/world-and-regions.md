@@ -16,7 +16,7 @@ the working village. The southwestern route reaches the regional boss and
 mountain works; the legacy stone remains southeast of the village. Encounter
 and refuge spaces retain their own local coordinates.
 
-World revision 2 and the current save version 11 preserve existing progress through the
+World revision 2 and the current save version 12 preserve existing progress through the
 [world migration contract](save-compatibility.md#current-checkout-boundary).
 This local expansion does not deliver the recovered Stonepass canyon, additional
 settlements, height/chunk rendering or the 10× proposal below.
@@ -64,6 +64,11 @@ The broader dwarven direction is a modest surface presence and a main city insid
 ## Wildlife and safe areas
 
 Wildlife lives outside the protected village and farm area. Three boar territories occupy forest hollows, with bounded pursuit and habitat containment. Each boar participates in combat, saving, safe-rest checks, health bars, and the minimap.
+
+The [current three-boar implementation](independent-wildlife.md) keeps the
+original (35, 27) home and adds provisional homes at (20, 5) and (5, 25).
+These do not define final regional habitat widths. New animals wait for a
+safe, off-camera first appearance; old damage and remains survive conversion.
 
 Retained habitat requirements: no wild-animal or hostile spawning in villages, paddocks, active farms, or protected approaches. Validate connected movement paths as well as spawn positions. Forest animals wander and flee within connected habitat or designated meadow edges. Boars return to their territory after limited pursuit and cannot be led into town.
 

@@ -145,8 +145,8 @@ describe('home height integration and saved property', () => {
     const state = newGame();
     Object.assign(state.player, { x: 39.1, y: 11 });
     Object.assign(state.journey.home, { x: 39.2, y: 17 });
-    Object.assign(state.monster, { x: 35.2, y: 26.8, hp: 0, looted: false });
-    state.monsterDefeatedAt = 12;
+    Object.assign(state.boars[0], { x: 35.2, y: 26.8, hp: 0, looted: false });
+    state.boars[0].defeatedAt = 12;
     state.clock = 72;
     state.buildings.push(
       { id: 'upland-home', kind: 'cottage', x: 40, y: 9, condition: 57 },
@@ -171,10 +171,10 @@ describe('home height integration and saved property', () => {
         ),
       ).toBe(true);
     }
-    route(SPAWN, restored.monster, 0.9);
+    route(SPAWN, restored.boars[0], 0.9);
     route(SPAWN, { x: 40, y: 10 });
-    expect(restored.monster).toEqual(state.monster);
-    expect(restored.monsterDefeatedAt).toBe(12);
+    expect(restored.boars[0]).toEqual(state.boars[0]);
+    expect(restored.boars[0].defeatedAt).toBe(12);
     expect(restored.storage).toEqual(state.storage);
     expect(restored.buildings).toEqual(state.buildings);
   });
@@ -185,7 +185,7 @@ describe('home height integration and saved property', () => {
     expect(terrain.heightAt(40, 11)).toBe(32);
     route(restored.player, SPAWN);
     route(restored.journey.home, SPAWN);
-    route(SPAWN, restored.monster, 0.9);
+    route(SPAWN, restored.boars[0], 0.9);
     for (const building of restored.buildings) route(SPAWN, building, 1.2);
     const ore = fixtures.find((fixture) => fixture.id === 'copper-7')!;
     expect(
@@ -193,8 +193,8 @@ describe('home height integration and saved property', () => {
         (point) => terrain.cellAt(point.x, point.y)?.stair,
       ),
     ).toBe(true);
-    expect(restored.monster.hp).toBe(0);
-    expect(restored.monster.looted).toBe(false);
+    expect(restored.boars[0].hp).toBe(0);
+    expect(restored.boars[0].looted).toBe(false);
     expect(restored.storage).toEqual(v8.storage);
     expect(parseSave(JSON.stringify(restored))).toEqual(restored);
   });

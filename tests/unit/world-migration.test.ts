@@ -39,7 +39,7 @@ describe('expanded world migration (unit; no network)', () => {
     const legacy = structuredClone(v8);
     legacy.campaign.regionalBoss.hp = 71;
     const s = parseSave(JSON.stringify(legacy));
-    expect(s.version).toBe(11);
+    expect(s.version).toBe(12);
     expect(s.worldRevision).toBe(2);
     for (const key of [
       'inventory',
@@ -53,14 +53,22 @@ describe('expanded world migration (unit; no network)', () => {
       'generation',
       'clock',
       'day',
-      'monsterDefeatedAt',
     ] as const)
       expect(s[key]).toEqual(legacy[key]);
+    expect(s.boars[0].defeatedAt).toBe(legacy.monsterDefeatedAt);
     expect(s.campaign).toEqual({
       ...legacy.campaign,
       regionalBoss: { ...FIRST_REGIONAL_BOSS.home, hp: 71 },
     });
-    expect(s.monster).toEqual({ ...boarHome, hp: 0, looted: false });
+    expect(s.boars[0]).toEqual({
+      ...boarHome,
+      hp: 0,
+      looted: false,
+      id: 'boar',
+      home: boarHome,
+      defeatedAt: legacy.monsterDefeatedAt,
+      slow: 0,
+    });
     expect(
       s.buildings.map(({ id, kind, condition }) => ({ id, kind, condition })),
     ).toEqual(
@@ -236,10 +244,10 @@ describe('expanded world migration (unit; no network)', () => {
     const store = new GameStore();
     expect(store.load()).toBe(true);
     expect(setItem.mock.calls.map(([key]) => key)).toEqual([
-      'ascension.save.v8.backup.construction-v11',
+      'ascension.save.v8.backup.wildlife-v12',
       SAVE_KEY,
     ]);
-    expect(data.get('ascension.save.v8.backup.construction-v11')).toBe(raw);
+    expect(data.get('ascension.save.v8.backup.wildlife-v12')).toBe(raw);
     expect(data.get('ascension.save.v8')).toBe(raw);
     setItem.mockClear();
     expect(store.load()).toBe(true);
@@ -252,7 +260,7 @@ describe('expanded world migration (unit; no network)', () => {
       const { data, setItem } = storage({
         'ascension.save.v8': raw,
         ...(conflict
-          ? { 'ascension.save.v8.backup.construction-v11': 'another original' }
+          ? { 'ascension.save.v8.backup.wildlife-v12': 'another original' }
           : {}),
       });
       if (!conflict)
@@ -274,9 +282,7 @@ describe('expanded world migration (unit; no network)', () => {
     const store = new GameStore();
     store.state = parseSave(raw);
     expect(store.loadCheckpoint()).toBe(true);
-    expect(data.get('ascension.checkpoint.v8.backup.construction-v11')).toBe(
-      raw,
-    );
+    expect(data.get('ascension.checkpoint.v8.backup.wildlife-v12')).toBe(raw);
     expect(data.get('ascension.checkpoint.v8')).toBe(raw);
     expect(JSON.parse(data.get(CHECKPOINT_KEY)!).worldRevision).toBe(2);
   });

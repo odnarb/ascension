@@ -29,9 +29,9 @@ async function seed(page: Page, state: State) {
 function recovered(looted: boolean) {
   const state = newGame();
   state.clock = 100;
-  state.monsterDefeatedAt = 0;
-  state.monster.hp = 0;
-  state.monster.looted = looted;
+  state.boars[0].defeatedAt = 0;
+  state.boars[0].hp = 0;
+  state.boars[0].looted = looted;
   return state;
 }
 
@@ -43,10 +43,11 @@ async function sceneState(page: Page) {
     const { game } = await import(/* @vite-ignore */ entry);
     const scene = game.scene.getScene('world');
     const camera = scene.cameras.main;
-    const home = scene.safeBoarHome();
-    const bounds = home && scene.boarRespawnBounds(home);
+    const home = scene.safeBoarHome(scene.boars.get('boar'));
+    const bounds =
+      home && scene.boarRespawnBounds(scene.boars.get('boar'), home);
     return {
-      visible: scene.boar.image.visible,
+      visible: scene.boars.get('boar').actor.image.visible,
       home,
       bounds: bounds && {
         x: bounds.x,
@@ -61,9 +62,9 @@ async function sceneState(page: Page) {
         height: camera.height,
         zoom: camera.zoom,
       },
-      boarMood: scene.boarMood,
-      boarWarn: scene.boarWarn,
-      boarAttack: scene.boarAttack,
+      boarMood: scene.boars.get('boar').mood,
+      boarWarn: scene.boars.get('boar').warn,
+      boarAttack: scene.boars.get('boar').attack,
       bossEngaged: scene.bossEngaged,
       bossMotion: structuredClone(scene.bossMotion),
     };
@@ -102,16 +103,17 @@ test('a safe hearth day restores capped vitals without working construction or c
   expect(after.player.mana).toBe(maxMana(after));
   expect(after.player.stamina).toBe(maxStamina(after));
   expect(after.buildings).toEqual(before.buildings);
-  expect(after.monster).toEqual(before.monster);
-  expect(after.monsterDefeatedAt).toBe(before.monsterDefeatedAt);
+  expect(after.boars[0]).toEqual(before.boars[0]);
+  expect(after.boars[0].defeatedAt).toBe(before.boars[0].defeatedAt);
   expect(after.inventory).toEqual(before.inventory);
   expect(after.kills).toBe(before.kills);
-  expect((await sceneState(page)).visible).toBe(false);
+  // Unharvested remains now retain a visible, still body until E collects them.
+  expect((await sceneState(page)).visible).toBe(true);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.reload();
   await expect(page.locator('#hud')).toBeVisible();
-  expect((await readState(page)).monster).toEqual(before.monster);
+  expect((await readState(page)).boars[0]).toEqual(before.boars[0]);
   expect((await readState(page)).buildings).toEqual(before.buildings);
   await page.screenshot({ path: 'test-results/safe-sleep-rested.png' });
 });
@@ -134,12 +136,14 @@ test('a rejected sleep keeps the hearth menu, world state and encounter motion u
     const scene = game.scene.getScene('world');
     const player = scene.store.state.player;
     const threat = { x: player.x + 2, y: player.y };
-    Object.assign(scene.store.state.monster, threat, { hp: 41, looted: false });
-    scene.boarPos = threat;
-    scene.boarHp = 41;
-    scene.boarMood = 'chase';
-    scene.boarWarn = 0.4;
-    scene.boarAttack = 0.7;
+    Object.assign(scene.store.state.boars[0], threat, {
+      hp: 41,
+      looted: false,
+    });
+    scene.boars.get('boar').pos = threat;
+    scene.boars.get('boar').mood = 'chase';
+    scene.boars.get('boar').warn = 0.4;
+    scene.boars.get('boar').attack = 0.7;
     scene.bossEngaged = true;
     scene.bossMotion.phase = 'recover';
   });
@@ -173,7 +177,7 @@ test('expired harvested wildlife stays absent near the player through movement, 
   await page.waitForTimeout(250);
   await page.keyboard.up('a');
   expect((await readState(page)).player.x).not.toBe(before.player.x);
-  expect((await readState(page)).monster).toMatchObject({
+  expect((await readState(page)).boars[0]).toMatchObject({
     hp: 0,
     looted: true,
   });
@@ -182,7 +186,7 @@ test('expired harvested wildlife stays absent near the player through movement, 
     .poll(async () => (await sceneState(page)).camera.width)
     .toBe(900);
   await page.waitForTimeout(300);
-  expect((await readState(page)).monster).toMatchObject({
+  expect((await readState(page)).boars[0]).toMatchObject({
     hp: 0,
     looted: true,
   });
@@ -190,7 +194,7 @@ test('expired harvested wildlife stays absent near the player through movement, 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.reload();
   await expect(page.locator('#hud')).toBeVisible();
-  expect((await readState(page)).monster).toMatchObject({
+  expect((await readState(page)).boars[0]).toMatchObject({
     hp: 0,
     looted: true,
   });
@@ -217,10 +221,10 @@ async function cameraGate(
     );
     const scene = game.scene.getScene('world');
     const camera = scene.cameras.main;
-    const home = scene.safeBoarHome();
+    const home = scene.safeBoarHome(scene.boars.get('boar'));
     if (!home) throw Error('Prepared habitat must have a connected home.');
     const point = scene.project(home.x, home.y);
-    const bounds = scene.boarRespawnBounds(home);
+    const bounds = scene.boarRespawnBounds(scene.boars.get('boar'), home);
     const bodyEdge = (point.x + bounds.right) / 2;
     camera.setZoom(mode === 'zoom-out' ? 0.65 : 1);
     camera.setScroll(
@@ -239,8 +243,8 @@ async function cameraGate(
       point.x <= view.x + view.width &&
       point.y >= view.y &&
       point.y <= view.y + view.height;
-    const before = structuredClone(scene.store.state.monster);
-    scene.updateBoar(0, false);
+    const before = structuredClone(scene.store.state.boars[0]);
+    scene.updateBoar(scene.boars.get('boar'), 0, false);
     return {
       view,
       overlaps,
@@ -250,8 +254,8 @@ async function cameraGate(
         scene.store.state.player.y - home.y,
       ),
       before,
-      after: structuredClone(scene.store.state.monster),
-      visible: scene.boar.image.visible,
+      after: structuredClone(scene.store.state.boars[0]),
+      visible: scene.boars.get('boar').actor.image.visible,
       home,
     };
   }, mode);
@@ -267,7 +271,7 @@ test('full body bounds and current camera inputs gate respawn, then the returned
   await seed(page, state);
   await page.keyboard.press('i');
   await expect(page.getByRole('dialog')).toBeVisible();
-  expect((await readState(page)).monster.hp).toBe(0);
+  expect((await readState(page)).boars[0].hp).toBe(0);
   const partial = await cameraGate(page, 'body-overlap');
   expect(partial.playerDistance).toBeGreaterThan(5);
   expect(partial.footInside).toBe(false);
@@ -299,22 +303,22 @@ test('full body bounds and current camera inputs gate respawn, then the returned
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1440, height: 900 });
   await walkTo(page, { x: returned.home.x - 1, y: returned.home.y - 1 }, 0.6);
-  for (let hit = 0; hit < 8 && (await readState(page)).monster.hp > 0; hit++) {
-    await aimAt(page, (await readState(page)).monster);
+  for (let hit = 0; hit < 8 && (await readState(page)).boars[0].hp > 0; hit++) {
+    await aimAt(page, (await readState(page)).boars[0]);
     await page.mouse.down({ button: 'left' });
     await page.waitForTimeout(100);
     await page.mouse.up({ button: 'left' });
     await page.waitForTimeout(650);
   }
   const defeated = await readState(page);
-  expect(defeated.monster.hp).toBe(0);
+  expect(defeated.boars[0].hp).toBe(0);
   expect(defeated.kills).toBe(state.kills + 1);
   expect(defeated.inventory.coin).toBe(state.inventory.coin + 3);
-  await walkTo(page, defeated.monster, 1.1);
+  await walkTo(page, defeated.boars[0], 1.1);
   await expect(page.locator('#context')).toContainText('Harvest boar remains');
   await page.keyboard.press('e');
   await expect
-    .poll(async () => (await readState(page)).monster.looted)
+    .poll(async () => (await readState(page)).boars[0].looted)
     .toBe(true);
   const harvested = await readState(page);
   expect(harvested.inventory.meat).toBe(state.inventory.meat + 3);
@@ -324,7 +328,7 @@ test('full body bounds and current camera inputs gate respawn, then the returned
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.reload();
   await expect(page.locator('#hud')).toBeVisible();
-  expect((await readState(page)).monster).toMatchObject({
+  expect((await readState(page)).boars[0]).toMatchObject({
     hp: 0,
     looted: true,
   });

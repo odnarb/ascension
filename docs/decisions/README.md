@@ -78,6 +78,11 @@ saved-property treatment.
 
 ## Safe sleep and recovery
 
+[T026 independent wildlife](../independent-wildlife.md#decisions-and-origin)
+records the next-ticket request, v12 compatibility choices and provisional
+forest homes. The placement is an assistant implementation choice, not a
+resolution of the broader W03 corridor-distance decision.
+
 [T006 safe sleep](../safe-sleep.md#decisions-and-origin) records the September 26
 request to make another ticket push. It separates the assistant's selection and
 camera/home-validation changes from existing clock and wildlife balance rules.

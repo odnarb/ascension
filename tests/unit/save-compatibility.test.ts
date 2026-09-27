@@ -10,7 +10,7 @@ import {
   type State,
 } from '../../src/model';
 
-const cases = [1, 2, 5, 6, 7, 8, 9, 10].map((version) => ({
+const cases = [1, 2, 5, 6, 7, 8, 9, 10, 11].map((version) => ({
   version,
   // The locally supported v2 payload was historically written under v3.
   key: `ascension.save.v${version === 2 ? 3 : version}`,
@@ -38,7 +38,10 @@ describe.each(cases)(
     const backupKey = `${key}${SAVE_BACKUP_SUFFIX}`;
 
     it('preserves possessions, identity, deadlines, household and progress through three no-op reloads', () => {
-      const original = JSON.parse(raw) as State;
+      const original = JSON.parse(raw) as State & {
+        monster: { x: number; y: number; hp: number; looted: boolean };
+        monsterDefeatedAt: number;
+      };
       const { data, setItem } = storage({ [key]: raw });
       const store = new GameStore();
       expect(store.load(), store.message).toBe(true);
@@ -65,7 +68,6 @@ describe.each(cases)(
         'resources',
         'kills',
         'trades',
-        'monsterDefeatedAt',
         'axe',
         'leftHand',
         'rightHand',
@@ -94,8 +96,9 @@ describe.each(cases)(
       expect(migrated.history.slice(0, original.history.length)).toEqual(
         original.history,
       );
-      expect(migrated.monster.hp).toBe(original.monster.hp);
-      expect(migrated.monster.looted).toBe(
+      expect(migrated.boars[0].defeatedAt).toBe(original.monsterDefeatedAt);
+      expect(migrated.boars[0].hp).toBe(original.monster.hp);
+      expect(migrated.boars[0].looted).toBe(
         version === 1 || original.monster.looted,
       );
       if (version >= 5) {
@@ -168,9 +171,13 @@ describe.each(cases)(
       storage({ [key]: raw });
       const store = new GameStore();
       expect(store.load()).toBe(true);
+      Object.assign(store.state.player, {
+        x: store.state.boars[0].x,
+        y: store.state.boars[0].y,
+      });
       const before = structuredClone(store.state);
       const harvest = store.act({ type: 'harvestRemains', id: 'boar' });
-      const canHarvest = before.monster.hp <= 0 && !before.monster.looted;
+      const canHarvest = before.boars[0].hp <= 0 && !before.boars[0].looted;
       expect(harvest.ok).toBe(canHarvest);
       expect(store.state.inventory.meat).toBe(
         before.inventory.meat + (canHarvest ? 3 : 0),
@@ -190,7 +197,7 @@ describe.each(cases)(
           expect(result.ok).toBe(false);
           expect(result.state).toBe(store.state);
         }
-        if (before.monster.hp <= 0) {
+        if (before.boars[0].hp <= 0) {
           const repeatHit = applyAction(store.state, {
             type: 'damageBoar',
             amount: 100,

@@ -581,7 +581,7 @@ test('frozen local v7 save upgrades in the browser with the exact original and e
   await page.reload();
   await expect(page.locator('#hud')).toBeVisible();
   const s = (await view(page)).state;
-  expect(s.version).toBe(11);
+  expect(s.version).toBe(12);
   expect(s.equipment).toEqual(v7.equipment);
   expect(s.storage).toEqual(v7.storage);
   expect(s.campaign).toEqual({
@@ -594,7 +594,7 @@ test('frozen local v7 save upgrades in the browser with the exact original and e
   });
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('ascension.save.v7.backup.construction-v11'),
+      localStorage.getItem('ascension.save.v7.backup.wildlife-v12'),
     ),
   ).toBe(raw);
   expect(

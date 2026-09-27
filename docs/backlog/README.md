@@ -12,6 +12,12 @@ Ticket IDs, saved priorities, requirements and completion states stay the same.
 
 ## Recent work
 
+**T026 independent wildlife · September 26, 2026:** three boars now retain their
+own damage, remains and recovery timers. Combat, Rime, rest checks, health bars
+and map markers use stable animal IDs. [The implementation record](../independent-wildlife.md)
+owns the provisional forest homes, v12 conversion and verification. T027 stays
+blocked on W03's production habitat choices and retains walking recovery work.
+
 **T006 safe sleep · September 26, 2026:** rejected rest keeps its explanation
 and encounter state. The current boar waits for a connected home, an expired
 timer, player clearance and its whole body/shadow to be off camera before it

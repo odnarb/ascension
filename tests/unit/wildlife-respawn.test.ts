@@ -283,17 +283,17 @@ describe('wildlife respawn policy (unit; no clock, scene or network)', () => {
     (defeatedAt) => {
       const state = newGame();
       state.clock = 100;
-      state.monster.hp = 0;
-      state.monster.looted = true;
-      state.monsterDefeatedAt = defeatedAt;
+      state.boars[0].hp = 0;
+      state.boars[0].looted = true;
+      state.boars[0].defeatedAt = defeatedAt;
       const loaded = parseSave(JSON.stringify(state));
       expect(loaded).toEqual(state);
       const check = {
         ...ready(),
         now: loaded!.clock,
-        defeatedAt: loaded!.monsterDefeatedAt,
-        hp: loaded!.monster.hp,
-        looted: loaded!.monster.looted,
+        defeatedAt: loaded!.boars[0].defeatedAt,
+        hp: loaded!.boars[0].hp,
+        looted: loaded!.boars[0].looted,
       };
       expect(canRespawnWildlife(check)).toBe(true);
       expect(canRespawnWildlife({ ...check, looted: false })).toBe(false);

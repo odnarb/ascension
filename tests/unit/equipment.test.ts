@@ -325,7 +325,7 @@ describe('equipment save compatibility', () => {
     (old) => {
       const raw = JSON.stringify(old),
         s = parseSave(raw);
-      expect(s.version).toBe(11);
+      expect(s.version).toBe(12);
       expect(s.equipment).toHaveLength(2);
       expect(equipmentInSlot(s, 'rightHand')!.itemId).toBe('stone-axe');
       for (const [key, value] of Object.entries(old.inventory))
@@ -355,13 +355,13 @@ describe('equipment save compatibility', () => {
       );
       for (const b of s.buildings)
         expect(staticPlacementBlocked(b.x, b.y, [], true)).toBe(false);
-      expect(s.monster.hp).toBe(old.monster.hp);
-      expect(distance(s.monster, boarHome)).toBeLessThanOrEqual(5);
-      expect(water(s.monster.x, s.monster.y)).toBe(false);
+      expect(s.boars[0].hp).toBe(old.monster.hp);
+      expect(distance(s.boars[0], boarHome)).toBeLessThanOrEqual(5);
+      expect(water(s.boars[0].x, s.boars[0].y)).toBe(false);
       expect(s.history.slice(0, old.history.length)).toEqual(old.history);
       expect(s.skills.building).toBe(27);
       expect(s.skills.crafting).toBe(0);
-      expect(s.monster.looted).toBe(old.version === 1);
+      expect(s.boars[0].looted).toBe(old.version === 1);
       expect(parseSave(JSON.stringify(s))).toEqual(s);
       expect(JSON.stringify(old)).toBe(raw);
     },
@@ -400,7 +400,7 @@ describe('equipment save compatibility', () => {
       edit(s);
       expect(() => parseSave(JSON.stringify(s))).toThrow();
     }
-    for (const version of [3, 4, 12, 999])
+    for (const version of [3, 4, 13, 999])
       expect(() =>
         parseSave(JSON.stringify({ ...newGame(), version })),
       ).toThrow();
@@ -411,7 +411,7 @@ describe('equipment save compatibility', () => {
       store = new GameStore();
     expect(store.load()).toBe(true);
     expect(map.get('ascension.save.v3')).toBe(raw);
-    expect(map.get('ascension.save.v3.backup.construction-v11')).toBe(raw);
+    expect(map.get('ascension.save.v3.backup.wildlife-v12')).toBe(raw);
     const current = map.get(SAVE_KEY);
     mock.setItem.mockClear();
     expect(store.load()).toBe(true);
@@ -419,10 +419,7 @@ describe('equipment save compatibility', () => {
     expect(map.get(SAVE_KEY)).toBe(current);
   });
   it('preserves the source and live state if backup or converted-save writing fails', () => {
-    for (const failKey of [
-      'ascension.save.v3.backup.construction-v11',
-      SAVE_KEY,
-    ]) {
+    for (const failKey of ['ascension.save.v3.backup.wildlife-v12', SAVE_KEY]) {
       const raw = JSON.stringify(v2),
         { map, mock } = storage({ 'ascension.save.v3': raw }),
         store = new GameStore(),

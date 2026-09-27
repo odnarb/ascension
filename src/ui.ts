@@ -67,6 +67,7 @@ import {
 } from './trading';
 import { distance, trader } from './world';
 import { encounterDefinition } from './encounters';
+import { BOAR_DEFINITIONS } from './wildlife';
 import { masteryReadiness } from './mastery-readiness';
 import { resourceOffer, type TradeOffer } from './resource-trading';
 import { constructionDuration } from './construction';
@@ -386,11 +387,11 @@ export class GameUI {
     const encounter = s.journey.encounter;
     const effects = [
       { key: 'ward', name: 'Ward', seconds: s.combatEffects.ward },
-      {
-        key: 'boarSlow',
-        name: 'Rime · wild boar',
-        seconds: s.monster.hp > 0 ? s.combatEffects.boarSlow : 0,
-      },
+      ...s.boars.map((boar) => ({
+        key: `boarSlow-${boar.id}`,
+        name: `Rime · ${BOAR_DEFINITIONS.find(({ id }) => id === boar.id)?.label ?? 'wild boar'}`,
+        seconds: boar.hp > 0 ? boar.slow : 0,
+      })),
       {
         key: 'regionalSlow',
         name: 'Rime · Veyr-bound boar',

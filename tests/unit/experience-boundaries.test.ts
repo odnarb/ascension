@@ -64,10 +64,10 @@ describe('experience boundaries (unit; no network)', () => {
     expect(parseSave(JSON.stringify(s))).toEqual(s);
     const original = structuredClone(s);
     s = act(s, { type: 'damageBoar', amount: 1, spell: 'ember' });
-    expect(s.monster.hp).toBe(49);
+    expect(s.boars[0].hp).toBe(49);
     expect(s.xp).toBe(limit);
     expect(s.skills.magic).toBe(limit);
-    expect(original.monster.hp).toBe(50);
+    expect(original.boars[0].hp).toBe(50);
     s = act(s, { type: 'damageBoar', amount: 49, spell: 'rime' });
     expect(s.kills).toBe(1);
     expect(s.skills.combat).toBe(limit);

@@ -245,9 +245,9 @@ describe('reserved active construction', () => {
         parseSave(JSON.stringify({ ...s, buildings: [malformed] })),
       ).toThrow();
     }
-    expect(() => parseSave(JSON.stringify({ ...s, version: 10 }))).toThrow(
-      /construction/i,
-    );
+    expect(() =>
+      parseSave(JSON.stringify({ ...v10, buildings: s.buildings })),
+    ).toThrow(/construction/i);
     expect(() =>
       parseSave(
         JSON.stringify({

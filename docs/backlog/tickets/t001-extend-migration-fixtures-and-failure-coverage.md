@@ -10,7 +10,14 @@
 
 The September 26 alpha work adds fixed examples of local v5 and v10 saves and checks every recognized older local format—v1, v2 and v5–v10—against v11. Existing v6–v9 examples and preservation checks remain. The working loader was kept; [T007](t007-persist-reserved-construction-sites-and-active-progress.md) owns the v11 construction change.
 
-Later recovered save formats, worlds with negative coordinates and additional boar territories still need their own verified examples. This ticket does not claim support for them.
+The [T026 continuation](../../independent-wildlife.md) adds a frozen v11 example
+and a 63-case matrix covering those older formats plus v11 against v12. A
+separate 31-case wildlife-save suite checks independent records, original-boar
+preservation, checkpoints and failed writes. The earlier results below remain
+the historical alpha record.
+
+Recovered formats and worlds with negative coordinates still need verified
+examples. This ticket does not claim support for them.
 
 ## What to do
 

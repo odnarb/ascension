@@ -26,7 +26,7 @@ describe('home actions respect terrain reach', () => {
   it('blocks attacks through a cliff in both directions before any reward or damage', () => {
     const state = newGame();
     Object.assign(state.player, low);
-    Object.assign(state.monster, high);
+    Object.assign(state.boars[0], high);
     expect(hasAttackLineOfSight(low, high, [])).toBe(false);
     expect(hasAttackLineOfSight(high, low, [])).toBe(false);
     const outgoing = applyAction(state, { type: 'damageBoar', amount: 100 });

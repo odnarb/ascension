@@ -1,8 +1,9 @@
 # Safe sleep and boar recovery
 
 This is a bounded continuation of [T006](backlog/tickets/t006-implement-safe-one-day-sleep-with-independent-recovery.md).
-It hardens the current home-map boar. Three independently saved boars and wider
-habitat distances remain T026/T027 work; T006 stays staged for that wider scope.
+It records the original single-boar hardening. The later
+[T026 continuation](independent-wildlife.md) applies that foundation to three
+independently saved boars. T006 stays staged for broader habitat/species scope.
 
 ## Decisions and origin
 
@@ -67,6 +68,7 @@ pass afterward; unharvested or visible remains still prevent spawning. The
 **9.3/10** (exact 9.32), with no required fix left. That score does not close
 the wider wildlife ticket or rate the whole game.
 
-Three independently saved boars, ordinary-animal lifecycles, full production
+Three independently saved boars were subsequently added in
+[T026](independent-wildlife.md). Ordinary-animal lifecycles, full production
 habitat/corridor rules and human playtesting remain separate work. T006 stays
-staged until its checks cover those expanded populations.
+staged for that wider scope.

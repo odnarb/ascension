@@ -54,15 +54,15 @@ test('fresh character earns Fine gear and defeats the regional boss and first gu
     while (Date.now() < deadline) {
       const s = await readState(page);
       expect(s.dead).toBe(false);
-      if (s.monster.hp <= 0) break;
-      await aimAt(page, s.monster);
+      if (s.boars[0].hp <= 0) break;
+      await aimAt(page, s.boars[0]);
       await page.mouse.down({ button: 'right' });
       await page.waitForTimeout(160);
       await page.mouse.up({ button: 'right' });
     }
-    expect((await readState(page)).monster.hp).toBe(0);
+    expect((await readState(page)).boars[0].hp).toBe(0);
     expect((await readState(page)).kills).toBe(1);
-    const remains = (await readState(page)).monster;
+    const remains = (await readState(page)).boars[0];
     await walkTo(page, remains, 1.25);
     await page.keyboard.press('E');
     await expect

@@ -22,10 +22,13 @@ async function snapshot(page: Page) {
     const { game } = await import(/* @vite-ignore */ entry);
     const scene = game.scene.getScene('world');
     return {
-      monster: { ...scene.store.state.monster },
+      boars: [{ ...scene.store.state.boars[0] }],
       player: { ...scene.store.state.player },
-      mood: scene.boarMood as string,
-      blocked: scene.blockedAt(scene.boarPos.x, scene.boarPos.y) as boolean,
+      mood: scene.boars.get('boar').mood as string,
+      blocked: scene.blockedAt(
+        scene.boars.get('boar').pos.x,
+        scene.boars.get('boar').pos.y,
+      ) as boolean,
     };
   });
 }
@@ -33,16 +36,16 @@ async function snapshot(page: Page) {
 test('boar wanders near home and pauses with the menu', async ({ page }) => {
   await start(page, { x: 10, y: 12 });
   await expect
-    .poll(async () => distance((await snapshot(page)).monster, boarHome))
+    .poll(async () => distance((await snapshot(page)).boars[0], boarHome))
     .toBeGreaterThan(0.25);
   const wandering = await snapshot(page);
   expect(wandering.mood).toBe('idle');
   expect(wandering.blocked).toBe(false);
-  expect(distance(wandering.monster, boarHome)).toBeLessThan(1.5);
+  expect(distance(wandering.boars[0], boarHome)).toBeLessThan(1.5);
   await page.keyboard.press('Escape');
   const paused = await snapshot(page);
   await page.waitForTimeout(700);
-  expect((await snapshot(page)).monster).toEqual(paused.monster);
+  expect((await snapshot(page)).boars[0]).toEqual(paused.boars[0]);
 });
 
 test('boar approaches, warns, attacks and returns when the player leaves', async ({
@@ -53,7 +56,7 @@ test('boar approaches, warns, attacks and returns when the player leaves', async
   await expect
     .poll(async () => {
       const state = await snapshot(page);
-      return distance(state.monster, state.player);
+      return distance(state.boars[0], state.player);
     })
     .toBeLessThan(1.2);
   await expect
@@ -72,7 +75,7 @@ test('boar approaches, warns, attacks and returns when the player leaves', async
   });
   // Keep following beyond the old 3.5-tile home limit.
   await expect
-    .poll(async () => distance((await snapshot(page)).monster, boarHome), {
+    .poll(async () => distance((await snapshot(page)).boars[0], boarHome), {
       timeout: 8000,
     })
     .toBeGreaterThan(3.5);
@@ -91,7 +94,7 @@ test('boar approaches, warns, attacks and returns when the player leaves', async
   const hp = (await snapshot(page)).player.hp;
   await expect.poll(async () => (await snapshot(page)).mood).toBe('return');
   await expect
-    .poll(async () => distance((await snapshot(page)).monster, boarHome))
+    .poll(async () => distance((await snapshot(page)).boars[0], boarHome))
     .toBeLessThan(0.25);
   expect((await snapshot(page)).player.hp).toBe(hp);
 });
@@ -102,12 +105,12 @@ test('boar detours around trees and respects a player cottage', async ({
   await start(page, { x: 35, y: 24.5 });
   // Follow the quarry-side edge of the new habitat without crossing scenery.
   await expect
-    .poll(async () => distance((await snapshot(page)).monster, boarHome))
+    .poll(async () => distance((await snapshot(page)).boars[0], boarHome))
     .toBeGreaterThan(0.8);
   for (let i = 0; i < 8; i++) {
     const state = await snapshot(page);
     expect(state.blocked).toBe(false);
-    expect(distance(state.monster, boarHome)).toBeLessThanOrEqual(5);
+    expect(distance(state.boars[0], boarHome)).toBeLessThanOrEqual(5);
     await page.waitForTimeout(100);
   }
   await page.evaluate(async () => {
@@ -129,7 +132,7 @@ test('boar detours around trees and respects a player cottage', async ({
   const hp = (await snapshot(page)).player.hp;
   await page.waitForTimeout(1000);
   const sheltered = await snapshot(page);
-  expect(distance(sheltered.monster, sheltered.player)).toBeGreaterThanOrEqual(
+  expect(distance(sheltered.boars[0], sheltered.player)).toBeGreaterThanOrEqual(
     2,
   );
   expect(sheltered.player.hp).toBe(hp);

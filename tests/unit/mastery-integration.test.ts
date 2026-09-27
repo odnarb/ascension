@@ -161,7 +161,7 @@ describe('mastery consumers (unit; no network)', () => {
 
   it('blocks mastery changes amid nearby wildlife or the living regional arena', () => {
     const s = practiced();
-    Object.assign(s.player, s.monster);
+    Object.assign(s.player, s.boars[0]);
     expect(applyAction(s, { type: 'choosePerk', id: 'steadfast' }).state).toBe(
       s,
     );
@@ -227,13 +227,13 @@ describe('spell resolution and continuity (unit; no network)', () => {
     Object.assign(s.player, { x: 36.8, y: 27 });
     s.mastery.selected = ['deep-well', 'winter-grip'];
     s = act(s, { type: 'damageBoar', amount: 10, spell: 'rime' });
-    expect(s.combatEffects.boarSlow).toBe(6);
+    expect(s.boars[0].slow).toBe(6);
     expect(s.skills.magic).toBe(61);
     expect(
       applyAction(s, { type: 'damageBoar', amount: 10, spell: 'ward' }).state,
     ).toBe(s);
     s = act(s, { type: 'damageBoar', amount: 100, spell: 'rime' });
-    expect(s.combatEffects.boarSlow).toBe(0);
+    expect(s.boars[0].slow).toBe(0);
     expect(
       applyAction(s, { type: 'damageBoar', amount: 10, spell: 'rime' }).state,
     ).toBe(s);
@@ -266,10 +266,10 @@ describe('spell resolution and continuity (unit; no network)', () => {
     expect(s.player.mana).toBe(maxMana(s));
     expect(s.combatEffects).toEqual({
       ward: 0,
-      boarSlow: 0,
       regionalSlow: 0,
       encounterSlow: 0,
     });
+    expect(s.boars.every((b) => b.slow === 0)).toBe(true);
     expect(attackProfile(s, 'leftHand').cost).toBe(16);
   });
 });

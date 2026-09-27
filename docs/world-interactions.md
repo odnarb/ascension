@@ -91,9 +91,21 @@ refund or business rule.
 
 ## Hunting and remains
 
-**Current 45×40-map boar behavior:** the single live boar wanders slowly within roughly 1.2 tiles of its home at (35, 27). It notices a player within 3 tiles, approaches at 1.35 tiles per second, and retains the existing 0.65-second attack warning, 14 base damage, and 1.6-second recovery. Pursuit is limited to 5 tiles from home; leaving that territory or entering protected space cancels the attack and sends it walking home. Movement avoids water, fixture collisions, the village craft/residential area, and a 2-tile buffer around player buildings. Menus pause the behavior. During world-revision migration, the boar and its remains follow the documented habitat translation while retaining HP and loot. Current-format remains retain their saved location. See [save compatibility](save-compatibility.md#current-checkout-boundary). The larger territory/respawn requirements below remain broader design scope.
+**Current 45×40-map boar behavior:** three independently saved boars use the
+[documented current homes](independent-wildlife.md#provisional-map-placement).
+Each wanders slowly within roughly 1.2 tiles of its resting spot, notices a
+player within 3 tiles, approaches at 1.35 tiles per second, and retains the
+0.65-second attack warning, 14 base damage and 1.6-second recovery. Pursuit stays
+within 5 tiles of the fixed territory anchor. Leaving that territory or entering
+protected space cancels the attack and sends the boar home. Water, fixtures,
+roads, village and reserved campaign sites are excluded, with a 2-tile buffer
+around player buildings. Menus pause the behavior. Current-format remains keep
+their saved location; old formats use the documented world conversion first.
+See [save compatibility](save-compatibility.md#current-checkout-boundary).
+Property placed over a living animal still uses the prior immediate safe-home
+recovery; replacing it with a walking route remains T027 work.
 
-**Retained wildlife requirements:** wildlife has visible nearby health bars and levels, fleeing behavior, remains collection, and respawn. Current rabbits, foxes and deer are ambient wildlife with safe movement, not independently saved huntable populations; those lifecycles remain [T026–T028](backlog/epics/e05-wildlife-and-settlement-actors.md). Each territory's state is separate. Animals must respect the habitat and protected-area rules in [world and regions](world-and-regions.md).
+**Retained wildlife requirements:** wildlife has visible nearby health bars and levels, fleeing behavior, remains collection, and respawn. Current rabbits, foxes and deer are ambient wildlife with safe movement, not independently saved huntable populations; those lifecycles remain [T027–T028](backlog/epics/e05-wildlife-and-settlement-actors.md). Each territory's state is separate. Animals must respect the habitat and protected-area rules in [world and regions](world-and-regions.md).
 
 | Animal | Documented material yield                             |
 | ------ | ----------------------------------------------------- |
@@ -104,17 +116,24 @@ refund or business rule.
 
 Boars leave visible remains. The kill awards combat experience, coin, and road-safety effects; E harvests the meat/hides afterward. The supplied coin default is 3 per boar kill. The exact experience amount and road-safety calculation are not specified here.
 
-**Retained future requirement:** three boar territories have independent saved remains. The current checkout implements one ordinary boar, separately from the regional boss. Unharvested materials survive reload. Harvest cannot reward twice, and respawn clears an outstanding loot flag before a new life can reward it. A save whose kill already awarded materials must not receive those materials again.
+**Delivered T026 behavior:** three ordinary boars have independent saved remains,
+separately from the regional boss. Unharvested materials survive reload. E
+harvests the selected reachable animal once; another territory's loot is
+unchanged. A new life gets a fresh loot state only after the safe respawn gate.
+A save whose kill already awarded materials cannot receive those materials
+again. The two new territories initially wait for a safe arrival without
+crediting any historical kill or reward.
 
 Documented respawn delays are 120 simulation seconds for ordinary wildlife and 35 for boars. A timer expiring is not sufficient to spawn: home must be valid, outside protected areas, out of view, and away from the player. Every boar participates in combat, safe-rest checks, saving, health bars, and the minimap.
 
-**September 26 current-boar delivery:** the existing boar waits for its full
+**September 26 safe recovery:** every ordinary boar waits for its full
 body and shadow to be outside the current camera, more than five tiles from
 the player, and a valid home with a traversable neighboring connection. Roads,
 village and two-tile building exclusions remain unchanged. If property leaves
 no connected home, respawn waits. Unharvested remains are never replaced by an
-expired timer. [Safe sleep](safe-sleep.md) owns the implementation and evidence;
-three saved populations and broader habitat/corridor rules remain T026/T027.
+expired timer. [Safe sleep](safe-sleep.md) records the original gate;
+[independent wildlife](independent-wildlife.md) extends it to all three boars.
+Broader habitat/corridor rules remain T027 work.
 
 ## Residents, visitors, and horses
 

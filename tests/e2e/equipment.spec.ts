@@ -161,7 +161,7 @@ test('old browser save is backed up and converted once without inventory loss', 
   expect(migrated.inventory.coin).toBe(91);
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('ascension.save.v3.backup.construction-v11'),
+      localStorage.getItem('ascension.save.v3.backup.wildlife-v12'),
     ),
   ).toBe(raw);
   expect(
@@ -184,7 +184,7 @@ test('broken weapons use unarmed reach, cost and damage through actual hand inpu
   s.axe = true;
   await seed(page, s);
   await handClick(page, 'right');
-  await expect.poll(async () => 50 - (await state(page)).monster.hp).toBe(4);
+  await expect.poll(async () => 50 - (await state(page)).boars[0].hp).toBe(4);
   expect((await state(page)).equipment[0].condition).toBe(0);
   await expect(page.locator('[data-command="right"]')).toContainText(
     '6 stamina',
