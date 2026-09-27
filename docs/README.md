@@ -13,6 +13,11 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 26 T006 sleep:** [safe rest and boar recovery](safe-sleep.md) keep
+failed rests from resetting encounters and prevent respawns at camera edges or
+isolated home sites. Unharvested remains survive a night's sleep and reload.
+T006 stays staged for the separate expanded-wildlife and habitat work.
+
 **September 26 T015 terrain:** [shared height and preservation](terrain-height.md)
 add a raised iron shelf, stairs and blocked cliffs within the existing map.
 Feet, shadows, picking and interaction reach now agree with the ground.

@@ -8,14 +8,14 @@ Separate calendar and simulation time, then finish resumable construction and wo
 
 ## Implementation tickets
 
-| Ticket                                                                                                                              | Status                                         | Needs first | Waiting on                                    |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------- | --------------------------------------------- |
-| [T005: Keep calendar time separate from action time](../tickets/t005-separate-the-20-1-calendar-from-simulation-seconds.md)         | Complete — POC 2026-09-24                      | T001        | POC choices; see ticket for deferred scope    |
-| [T006: Make a night's sleep safe and predictable](../tickets/t006-implement-safe-one-day-sleep-with-independent-recovery.md)        | Staged — safe sleep and zero construction work | T005        | Expanded wildlife rules remain deferred       |
-| [T007: Save and resume building work](../tickets/t007-persist-reserved-construction-sites-and-active-progress.md)                   | Complete — bounded active construction alpha   | T001        | None                                          |
-| [T008: Show buildings and crops taking shape](../tickets/t008-show-construction-and-crop-stages.md)                                 | Staged — functional geometry                   | T007        | Final authored stage artwork remains deferred |
-| [T009: Make gathering and used-up resources clearer](../tickets/t009-finish-gathering-and-depleted-resource-feedback.md)            | Complete — first-pass gathering feedback       | None        | None                                          |
-| [T010: Keep death and time skips from bypassing bosses](../tickets/t010-integrate-lifespan-and-long-skips-with-campaign-failure.md) | Complete — POC 2026-09-24                      | T005, T020  | See delivered/deferred scope in ticket        |
+| Ticket                                                                                                                              | Status                                        | Needs first | Waiting on                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------- | --------------------------------------------- |
+| [T005: Keep calendar time separate from action time](../tickets/t005-separate-the-20-1-calendar-from-simulation-seconds.md)         | Complete — POC 2026-09-24                     | T001        | POC choices; see ticket for deferred scope    |
+| [T006: Make a night's sleep safe and predictable](../tickets/t006-implement-safe-one-day-sleep-with-independent-recovery.md)        | Staged — safe sleep and current boar recovery | T005        | T026 populations and T027/W03 habitat rules   |
+| [T007: Save and resume building work](../tickets/t007-persist-reserved-construction-sites-and-active-progress.md)                   | Complete — bounded active construction alpha  | T001        | None                                          |
+| [T008: Show buildings and crops taking shape](../tickets/t008-show-construction-and-crop-stages.md)                                 | Staged — functional geometry                  | T007        | Final authored stage artwork remains deferred |
+| [T009: Make gathering and used-up resources clearer](../tickets/t009-finish-gathering-and-depleted-resource-feedback.md)            | Complete — first-pass gathering feedback      | None        | None                                          |
+| [T010: Keep death and time skips from bypassing bosses](../tickets/t010-integrate-lifespan-and-long-skips-with-campaign-failure.md) | Complete — POC 2026-09-24                     | T005, T020  | See delivered/deferred scope in ticket        |
 
 ## Epic acceptance
 

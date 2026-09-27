@@ -2011,7 +2011,16 @@ export class GameUI {
     );
     document.querySelectorAll<HTMLButtonElement>('[data-rest]').forEach((b) =>
       b.addEventListener('click', () => {
-        this.store.act({ type: 'sleep' });
+        const result = this.store.act({ type: 'sleep' });
+        if (!result.ok) {
+          document.querySelector('[data-rest-feedback]')?.remove();
+          const feedback = document.createElement('p');
+          feedback.dataset.restFeedback = '';
+          feedback.setAttribute('role', 'status');
+          feedback.textContent = result.message;
+          document.querySelector('.rest-options')?.append(feedback);
+          return;
+        }
         if (!this.store.state.dead) {
           this.close();
           this.syncGame();

@@ -12,6 +12,13 @@ Ticket IDs, saved priorities, requirements and completion states stay the same.
 
 ## Recent work
 
+**T006 safe sleep · September 26, 2026:** rejected rest keeps its explanation
+and encounter state. The current boar waits for a connected home, an expired
+timer, player clearance and its whole body/shadow to be off camera before it
+returns. [The delivery record](../safe-sleep.md) separates these improvements
+from T026's independent populations and T027's pending habitat rules. T006
+remains staged for that wider work.
+
 **T015 terrain height · September 26, 2026:** the iron upland now has a raised
 shelf and stairs. Drawing, feet, shadows, picking, movement and interaction reach
 share its height data. Saved property takes priority over the new terrain, and

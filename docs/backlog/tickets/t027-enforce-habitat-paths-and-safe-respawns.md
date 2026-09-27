@@ -10,6 +10,11 @@
 
 The boar already returns toward home and avoids protected village/building areas. Its respawn starts from a timer in src/scene.ts.
 
+[T006's September 26 work](../../safe-sleep.md) adds full body/shadow camera
+checks and connected replacement homes for that one boar, retaining its current
+distances. This gives the broader population work a tested starting point; it
+does not resolve W03 or finish the requirements below.
+
 ## What to do
 
 Keep animals within connected habitats and out of protected routes. A finished respawn timer must not be enough on its own to bring an animal back.
@@ -22,4 +27,4 @@ Keep animals within connected habitats and out of protected routes. A finished r
 
 ## How to check it
 
-Test elapsed timers with blocked homes, nearby players, visible spawn points, sleep, and reload. Walk the habitat routes in the browser to check protected areas. Follow the [shared completion checklist](../README.md#completion-contract). These checks are still to be done.
+Test elapsed timers with blocked homes, nearby players, visible spawn points, sleep, and reload. Walk the habitat routes in the browser to check protected areas. Follow the [shared completion checklist](../README.md#completion-contract). The current-boar checks are recorded in [safe sleep](../../safe-sleep.md#verification); the expanded population and production-habitat checks are still to be done.

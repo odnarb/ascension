@@ -76,6 +76,13 @@ September 26 request to take the next queued item. Its table separates the
 existing terrain rules from the assistant's raised-shelf layout and conservative
 saved-property treatment.
 
+## Safe sleep and recovery
+
+[T006 safe sleep](../safe-sleep.md#decisions-and-origin) records the September 26
+request to make another ticket push. It separates the assistant's selection and
+camera/home-validation changes from existing clock and wildlife balance rules.
+It does not settle W03's broader habitat distances.
+
 ## Perk readiness feedback
 
 [U009 and PR001](../perk-readiness.md#decision-and-origin) record the

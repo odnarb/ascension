@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { ATLAS_GROUNDING, WORLD_SPRITES } from './world-sprites';
 import { homeTerrain } from './home-terrain';
 import { SpatialIndex } from './spatial-index';
+import { safeToSleep } from './rest-safety';
+import { canRespawnWildlife, currentWorldView } from './wildlife-respawn';
+import { selectConnectedHome } from './wildlife-home';
 import {
   activeEquipment,
   carrySpeed,
@@ -169,6 +172,7 @@ export class WorldScene extends Phaser.Scene {
   private boarMood: 'idle' | 'chase' | 'return' = 'idle';
   private boarTarget = { ...boarHome };
   private boarWanderTime = 0;
+  private boarHomeCache?: { key: string; home?: Point };
   private taps = new Set<string>();
   private consume(name: string) {
     const yes = this.taps.has(name);
@@ -1833,12 +1837,10 @@ export class WorldScene extends Phaser.Scene {
     });
   }
   safe() {
-    return (
-      (!this.boar.image.visible ||
-        distance(this.store.state.player, this.boarPos) > 4) &&
-      (this.store.state.campaign.regionalBoss.hp <= 0 ||
-        distance(this.store.state.player, this.bossMotion) > 4)
-    );
+    return safeToSleep(this.store.state.player, [
+      { ...this.boarPos, hp: this.boarHp },
+      { ...this.bossMotion, hp: this.store.state.campaign.regionalBoss.hp },
+    ]);
   }
   beginAmends(id: string) {
     this.activeAmends = id;
@@ -2537,13 +2539,33 @@ export class WorldScene extends Phaser.Scene {
     );
   }
   private safeBoarHome() {
+    const s = this.store.state;
+    const key = JSON.stringify([
+      s.buildings.map((b) => [b.id, b.kind, b.x, b.y]),
+      s.campaign.defeatedBosses,
+    ]);
+    if (this.boarHomeCache?.key === key) return this.boarHomeCache.home;
     const candidates: { x: number; y: number }[] = [];
     for (let x = boarHome.x - 4; x <= boarHome.x + 4; x += 0.5)
       for (let y = boarHome.y - 4; y <= boarHome.y + 4; y += 0.5)
         if (this.boarCanOccupy(x, y)) candidates.push({ x, y });
-    return candidates.sort(
-      (a, b) => distance(a, boarHome) - distance(b, boarHome),
-    )[0];
+    const home = selectConnectedHome(candidates, boarHome, (from, to) =>
+      this.terrain.canTraverse(from, to, (p) => !this.boarCanOccupy(p.x, p.y)),
+    );
+    this.boarHomeCache = { key, home };
+    return home;
+  }
+  private boarRespawnBounds(home: Point) {
+    const projected = this.project(home.x, home.y);
+    const body = this.boar.image.getBounds();
+    const shadow = this.boar.shadow.getBounds();
+    // Translate each object's actual footprint independently; hidden actors
+    // may still be parked at their previous death or load position.
+    body.x += projected.x - this.boar.image.x;
+    body.y += projected.y - this.boar.image.y;
+    shadow.x += projected.x - this.boar.shadow.x;
+    shadow.y += projected.y - this.boar.shadow.y;
+    return Phaser.Geom.Rectangle.Union(body, shadow);
   }
   private moveBoarToward(
     target: { x: number; y: number },
@@ -2588,15 +2610,36 @@ export class WorldScene extends Phaser.Scene {
   ) {
     const s = this.store.state;
     if (!this.boar.image.visible) {
-      const home = this.safeBoarHome();
-      const projected = home && this.project(home.x, home.y);
+      // Expiring a timer does not consume remains or guarantee a safe spawn.
       if (
-        s.monster.looted &&
-        s.clock - s.monsterDefeatedAt >= 35 &&
+        s.monster.hp > 0 ||
+        !s.monster.looted ||
+        s.clock - s.monsterDefeatedAt < 35
+      )
+        return;
+      const home = this.safeBoarHome();
+      const camera = this.cameras.main;
+      if (
         home &&
-        distance(s.player, home) > 5 &&
-        projected &&
-        !this.cameras.main.worldView.contains(projected.x, projected.y)
+        canRespawnWildlife({
+          now: s.clock,
+          defeatedAt: s.monsterDefeatedAt,
+          delay: 35,
+          hp: s.monster.hp,
+          looted: s.monster.looted,
+          home,
+          player: s.player,
+          minPlayerDistance: 5,
+          homeValid: this.boarCanOccupy(home.x, home.y),
+          spawnBounds: this.boarRespawnBounds(home),
+          view: currentWorldView({
+            scrollX: camera.scrollX,
+            scrollY: camera.scrollY,
+            width: camera.width,
+            height: camera.height,
+            zoom: camera.zoom,
+          }),
+        })
       ) {
         this.boarHp = 50;
         this.boarRest = home;

@@ -11,6 +11,14 @@ scope and dependencies, not its assertion count or duration.
 
 ## Applying the sizes
 
+[T006 safe sleep](safe-sleep.md#verification) uses local unit checks for clock
+and threat boundaries, complete sprite visibility, and connected home selection
+against the current map. Large checks use isolated prepared saves and real
+rest, movement, combat, harvest and save controls. Explicit paused fixtures
+inject a nearby threat and probe the first update after camera changes; these
+are boundary checks, not naturally occurring village encounters or earned
+progression. The existing tracker medium suite covers the Markdown integration.
+
 [T015 terrain height](terrain-height.md#verification) uses unit checks for the
 height field, collision edges, picking, paths, spatial queries, interaction
 reach and saved-property connectivity. Large checks use prepared isolated saves

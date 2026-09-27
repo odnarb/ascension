@@ -108,6 +108,14 @@ Boars leave visible remains. The kill awards combat experience, coin, and road-s
 
 Documented respawn delays are 120 simulation seconds for ordinary wildlife and 35 for boars. A timer expiring is not sufficient to spawn: home must be valid, outside protected areas, out of view, and away from the player. Every boar participates in combat, safe-rest checks, saving, health bars, and the minimap.
 
+**September 26 current-boar delivery:** the existing boar waits for its full
+body and shadow to be outside the current camera, more than five tiles from
+the player, and a valid home with a traversable neighboring connection. Roads,
+village and two-tile building exclusions remain unchanged. If property leaves
+no connected home, respawn waits. Unharvested remains are never replaced by an
+expired timer. [Safe sleep](safe-sleep.md) owns the implementation and evidence;
+three saved populations and broader habitat/corridor rules remain T026/T027.
+
 ## Residents, visitors, and horses
 
 NPCs wander locally, roughly 1.3 tiles around their workplace, with pauses near the player. Documented travel speed is 0.55 world tiles per second. Stationary actors retain facing, and gait follows actual distance traveled rather than time alone.

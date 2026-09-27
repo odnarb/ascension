@@ -10,6 +10,7 @@ import {
   staticPlacementBlocked,
 } from './world';
 import { migrateLegacyWorld } from './world-migration';
+import { safeToSleep } from './rest-safety';
 import {
   validConstruction,
   workConstruction,
@@ -915,11 +916,7 @@ export function applyAction(original: State, action: Action): Outcome {
           ' recoils. Word spreads. Trust and village organization suffer.',
       );
     case 'sleep': {
-      if (
-        (s.monster.hp > 0 && distance(s.player, s.monster) < 4) ||
-        (s.campaign.regionalBoss.hp > 0 &&
-          distance(s.player, s.campaign.regionalBoss) < 4)
-      )
+      if (!safeToSleep(s.player, [s.monster, s.campaign.regionalBoss]))
         return fail('Find safety away from nearby threats before sleeping.');
       advanceCalendar(s, 4320);
       s.clock += 4320;

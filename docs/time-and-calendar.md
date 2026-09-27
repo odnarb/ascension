@@ -40,6 +40,12 @@ Plants, resource recovery, and wildlife respawn use simulation-second deadlines.
 
 A safe one-day sleep advances one calendar day and 4,320 simulation seconds, preserves time of day, and restores HP, mana, and stamina. Recovery deadlines can expire during the skip. Wildlife respawns still wait until their homes are out of view and away from the player. Sleep does not complete active construction.
 
+Living threats closer than four tiles prevent sleep; exactly four tiles is
+allowed by both the scene and game rules. A rejected attempt leaves the rest
+menu open with its reason and does not reset combat. The current boar's
+[recovery checks](safe-sleep.md) preserve unharvested remains and require its
+whole body and shadow to be off camera before a new life can appear.
+
 The documented prototype exposed explicit one-year and ten-year skips. The [September 24 decision](decisions/campaign-progression.md#d004-reliable-succession) defers those controls from the revised campaign. Their historical conversion is 365 calendar days and equivalent simulation seconds per skipped year; this is not approval to expose them or use them to create descendants or unlock ages.
 
 ## Aging and campaign continuity
