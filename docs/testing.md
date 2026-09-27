@@ -11,6 +11,13 @@ scope and dependencies, not its assertion count or duration.
 
 ## Applying the sizes
 
+The [tracker work queue](project-tracker/work-queue.md#verification) uses unit
+checks for priority grouping, completion, requirements and dependency edges.
+Existing medium checks exercise the Markdown API. Its large tests use an
+isolated temporary copy of the docs for priority writes, filtering, reload,
+source navigation and desktop/mobile layout. They never seed test priorities
+in the user's actual action ledger.
+
 [T026 independent boars](independent-wildlife.md#verification) uses local unit
 checks for ID-targeted damage/loot, per-animal effects, all-boar safety, fixed
 home validation, save migration and failed writes. Large browser checks use

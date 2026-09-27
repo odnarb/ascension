@@ -245,6 +245,16 @@ Navigation uses sans-serif labels, a dark green current/hover fill, and a brass 
 
 Ticket rows group the identifier, readable title, textual delivery badge, and disclosure arrow within a thin outlined list. A subtle paper tint signals hover. On mobile, the identifier sits above the wrapped title while the badge and arrow stay alongside. Badges are status text, not action buttons. Complete, staged, and partial states use their corresponding semantic treatments; planning priority appears separately in text.
 
+The consolidated **Work queue** uses a full-width reading surface and ruled
+rows instead of category tiles. Its three desktop columns group the title and
+area, source state and requirements, then planning actions. Section headings
+identify priority groups; identifiers are not numbered rankings. Narrow screens
+stack the same facts and actions in reading order. The parchment frame uses
+nine-slice borders around a flat warm paper center, so long lists retain the
+frame's proportions without stretching texture. Existing Alice
+headings, sans-serif controls, small corners, palette and 44px targets remain.
+The navigation wraps when its five destinations need another line.
+
 ### Tracker fields and decisions
 
 Search, text areas, and selects use a translucent warm field surface, dark text, thin brass-brown border, and visible focus. Fields have explicit labels; text areas resize vertically. Radio choices are bordered rows with native inputs and descriptions. A selected choice changes border and fill while retaining the checked radio indicator. Selecting a choice does not save it: recording is an explicit primary action.

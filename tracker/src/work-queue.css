@@ -1,0 +1,272 @@
+/* The cross-project list uses the existing paper and type without the area grid. */
+.masthead {
+  height: auto;
+  min-height: 90px;
+}
+.primary-nav {
+  flex-wrap: wrap;
+}
+.primary-nav a {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+.queue-mode .workspace {
+  display: block;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 24px;
+}
+.queue-mode .category-index {
+  display: none;
+}
+.queue-mode .reading-pane {
+  min-height: 640px;
+  padding: 32px;
+  background: var(--paper);
+  border: 18px solid transparent;
+  border-image: url('/assets/parchment-panel.png') 48 / 18px / 0 stretch;
+}
+.queue-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--queue-gap);
+}
+.queue-heading h1 {
+  font-size: 50px;
+}
+.queue-heading p {
+  margin-top: 12px;
+  max-width: 65ch;
+}
+.queue-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  flex-shrink: 0;
+  font-size: 15px;
+}
+.queue-guide a,
+.queue-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #314e38;
+}
+.queue-totals {
+  margin-top: 20px;
+  color: #5b523d;
+  font-variant-numeric: tabular-nums;
+}
+.queue-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+  margin-top: var(--queue-gap);
+  padding-block: var(--queue-gap);
+  border-block: 1px solid #a68a525e;
+}
+.queue-filters label {
+  min-width: 0;
+  margin: 0;
+}
+.queue-filters input,
+.queue-filters select {
+  font-weight: 400;
+}
+.queue-order {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #5b523d;
+}
+.queue-empty-next {
+  margin-top: 24px;
+  max-width: 75ch;
+}
+.queue-group {
+  margin-top: 40px;
+}
+.queue-group-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #9f844c;
+}
+.queue-group-heading span {
+  font-size: 15px;
+  color: #5b523d;
+}
+.queue-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 156px;
+  gap: 24px;
+  padding-block: 24px;
+  border-bottom: 1px solid #a68a525e;
+  overflow-wrap: anywhere;
+}
+.queue-row:focus-within {
+  background: #d5c59640;
+}
+.queue-work h3 {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.queue-work h3 a {
+  display: block;
+  min-height: 44px;
+  text-decoration: none;
+}
+.queue-work h3 a:hover {
+  text-decoration: underline;
+}
+.queue-work .ticket-id {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: #5b523d;
+  margin-bottom: 4px;
+}
+.queue-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: #5b523d;
+}
+.queue-condition .badge {
+  white-space: normal;
+  font-size: 14px;
+}
+.queue-condition > p {
+  font-size: 15px;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+.queue-requirements {
+  font-size: 14px;
+  color: #5b523d;
+}
+.queue-requirements summary {
+  padding-block: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.queue-requirements p {
+  margin-bottom: 8px;
+}
+.queue-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  font-size: 15px;
+}
+.queue-actions button {
+  padding: 10px 12px;
+}
+.queue-actions button:first-child:not(:disabled) {
+  color: #f5e9d4;
+  background: #163027;
+}
+.queue-actions button:first-child:not(:disabled):hover {
+  background: #2c4634;
+}
+.queue-footnote {
+  margin-top: 32px;
+  font-size: 14px;
+  color: #5b523d;
+  max-width: 75ch;
+}
+@media (min-width: 901px) and (max-width: 1300px) {
+  .masthead .poc-status {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .queue-mode .workspace {
+    padding: 16px 12px 24px;
+  }
+  .queue-mode .reading-pane {
+    border-width: 10px;
+    border-image-width: 10px;
+    padding: 24px 16px;
+  }
+  .queue-heading {
+    display: block;
+  }
+  .queue-heading h1 {
+    font-size: 34px;
+  }
+  .queue-guide {
+    align-items: start;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    margin-top: 12px;
+  }
+  .queue-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .queue-filters label:first-child {
+    grid-column: 1 / -1;
+  }
+  .queue-filters > button {
+    justify-self: start;
+    grid-column: 1 / -1;
+  }
+  .queue-row {
+    grid-template-columns: minmax(0, 1fr) 156px;
+    gap: 12px 24px;
+  }
+  .queue-condition {
+    grid-column: 1;
+  }
+  .queue-actions {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+@media (max-width: 560px) {
+  .primary-nav {
+    justify-content: flex-start;
+  }
+  .primary-nav a {
+    padding-inline: 12px;
+  }
+  .queue-filters {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .queue-filters > button {
+    align-self: start;
+  }
+  .queue-row {
+    display: block;
+  }
+  .queue-condition {
+    margin-top: 12px;
+  }
+  .queue-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .queue-work h3 {
+    font-size: 16px;
+  }
+  .queue-group-heading {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+}

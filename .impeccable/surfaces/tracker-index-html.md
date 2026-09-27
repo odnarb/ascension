@@ -29,6 +29,24 @@ Approved comp: `.impeccable/mocks/decision/chapter-desk.png`.
 
 Category and ticket drill-downs; source viewer; dated mechanics critique and evidence limits; proposal selection and explicit record action; per-item priorities/notes; persistent Markdown audit history; revision-conflict recovery retaining the draft; accessible keyboard and mobile controls. Decisions do not mark delivery complete or silently rewrite specifications.
 
+## Consolidated work queue — September 27
+
+User request: add a consolidated, prioritized list tied to the docs. This is
+another Operate view within Chapter desk. The existing category composition
+stays available under Overview; **Work queue** uses the whole parchment width.
+Lead with the queue title, then compact counts and filters, then priority groups
+and ruled rows. Each row groups title/area/source, delivery/requirements, and
+planning actions. On narrow screens those columns stack in the same DOM order.
+Reuse the existing parchment with nine-slice framing for long lists.
+
+Keep planning priority separate from delivery and readiness. Show Next choices,
+other open work, Deferred, and optionally completed tickets, with an honest empty
+Next state. Active critique follow-ups share the list. Source links and an
+explanation of ordering connect the view to the Markdown docs. Buttons use the
+existing dated action ledger; no automatically chosen priorities or approvals.
+The [implementation record](../../docs/project-tracker/work-queue.md) owns rules
+and tests; the independent review owns its scoped verdict.
+
 ## Ticket language
 
 September 26 user request: use plain language rather than internal project jargon.

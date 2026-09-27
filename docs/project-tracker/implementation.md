@@ -13,6 +13,12 @@
 
 ## Delivered scope
 
+The September 27 [work queue](work-queue.md) adds one consolidated view across
+all ticket categories and active critique follow-ups. It reuses the existing
+catalog, priority ledger and write endpoint. Category pages and source-owned
+delivery states remain available. That continuation owns its dated choices,
+ordering rules and verification, separately from the original checkpoint below.
+
 The interface and local service read nine epics and 62 individual tickets, with
 two proposals and four game-review follow-ups at this checkpoint. Counts and
 states come from the documents at runtime. Source reading, ticket details,

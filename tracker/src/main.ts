@@ -6,6 +6,7 @@ import type {
   TrackerActionKind,
 } from '../../tools/tracker/types';
 import { renderMarkdown } from './markdown';
+import { renderWorkQueue, type QueueFilters } from './work-queue';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 let catalog: TrackerCatalog;
@@ -22,6 +23,8 @@ let sourceError = '';
 let sourceReturn = '#category/E06';
 let filter = '';
 let statusFilter = '';
+const queueFilters: QueueFilters = { search: '', area: '', show: 'open' };
+const detailReturns = new Map<string, string>();
 
 function route(): { type: string; id: string } {
   const [type = 'category', id = 'E06'] = location.hash.slice(1).split('/');
@@ -115,7 +118,7 @@ function detailHeading(
   sourceId?: string,
   back = '#category/' + selectedCategory,
 ): string {
-  return `<div class="detail-heading"><h1 tabindex="-1">${esc(title)}</h1>${sourceId ? sourceLink(sourceId) : ''}</div><a class="back-link" href="${esc(back)}">Back to ${back === '#review' ? 'review notes' : back === '#decisions' ? 'decisions' : 'overview'}</a>`;
+  return `<div class="detail-heading"><h1 tabindex="-1">${esc(title)}</h1>${sourceId ? sourceLink(sourceId) : ''}</div><a class="back-link" href="${esc(back)}">Back to ${back === '#queue' ? 'work queue' : back === '#review' ? 'review notes' : back === '#decisions' ? 'decisions' : 'overview'}</a>`;
 }
 function draft(id: string): { value: string; note: string } {
   if (!drafts.has(id)) {
@@ -138,7 +141,7 @@ function ticketView(id: string): string {
           /^(complete|staged|partial|ready|queued|blocked)\b/i,
           '',
         );
-  return `${detailHeading(`${ticket.id}: ${ticket.title}`, ticket.sourceId, `#category/${ticket.categoryId}`)}
+  return `${detailHeading(`${ticket.id}: ${ticket.title}`, ticket.sourceId, detailReturns.get(`#ticket/${id}`) ?? `#category/${ticket.categoryId}`)}
     <p class="delivery-status"><span class="badge ${ticket.statusClass}">${statusLabel(ticket.statusClass)}</span>${esc(statusDetail)}</p>
     ${ticket.statusClass === 'complete' ? '<p class="scope-note">The work listed here is complete. Any remaining work is described below or in linked tickets.</p>' : ''}
     <section class="prose"><h2>${esc(ticket.scopeHeading)}</h2><p>${esc(ticket.scope || 'Read the full ticket for details.')}</p>
@@ -190,7 +193,7 @@ function reviewDate(): string {
 function followupView(id: string): string {
   const followup = catalog.followups.find((f) => f.id === id);
   if (!followup) return missingView();
-  return `${detailHeading(followup.title, followup.sourceId, '#review')}<p class="lead">${esc(followup.description)}</p>${followup.requiresHuman ? '<p class="scope-note">Human feedback is pending. Automated checks do not count as a player’s experience.</p>' : ''}<section class="prose"><h2>Evidence & limits</h2><p>${esc(followup.evidence)}</p></section>${priorityControls(followup)}`;
+  return `${detailHeading(followup.title, followup.sourceId, detailReturns.get(`#followup/${id}`) ?? '#review')}<p class="lead">${esc(followup.description)}</p>${followup.requiresHuman ? '<p class="scope-note">Human feedback is pending. Automated checks do not count as a player’s experience.</p>' : ''}<section class="prose"><h2>Evidence & limits</h2><p>${esc(followup.evidence)}</p></section>${priorityControls(followup)}`;
 }
 function formatDate(date: string): string {
   return `${new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(date))} UTC`;
@@ -265,6 +268,14 @@ async function loadSource(id: string): Promise<void> {
 }
 function contentView(): string {
   const r = route();
+  if (r.type === 'queue')
+    return renderWorkQueue(
+      catalog,
+      queueFilters,
+      categoryNames,
+      selectedCategory,
+      saving || conflict,
+    );
   if (r.type === 'ticket') return ticketView(r.id);
   if (r.type === 'decisions') return decisionsView();
   if (r.type === 'review') return reviewView();
@@ -276,14 +287,17 @@ function contentView(): string {
 }
 function render(): void {
   const r = route();
+  app.classList.toggle('queue-mode', r.type === 'queue');
   const active =
-    r.type === 'decisions'
-      ? 'decisions'
-      : ['review', 'followup'].includes(r.type)
-        ? 'review'
-        : r.type === 'history'
-          ? 'history'
-          : 'category';
+    r.type === 'queue' || detailReturns.get(location.hash) === '#queue'
+      ? 'queue'
+      : r.type === 'decisions'
+        ? 'decisions'
+        : ['review', 'followup'].includes(r.type)
+          ? 'review'
+          : r.type === 'history'
+            ? 'history'
+            : 'category';
   const focused = document.activeElement?.id;
   const selection =
     document.activeElement instanceof HTMLInputElement
@@ -294,6 +308,7 @@ function render(): void {
     (s) => s.path === 'docs/backlog/README.md',
   );
   app.innerHTML = `<header class="masthead"><a href="#category/E06" class="brand" aria-label="Ascension project ledger"><span class="brand-rune">A</span><span><strong>Ascension</strong><small>Project ledger</small></span></a><nav class="primary-nav" aria-label="Main navigation">${[
+    ['queue', 'Work queue', '#queue'],
     ['category', 'Overview', `#category/${selectedCategory}`],
     ['decisions', 'Decisions', '#decisions'],
     ['review', 'Review notes', '#review'],
@@ -444,11 +459,19 @@ app.addEventListener('input', (event) => {
     filter = control.value;
     render();
   }
+  if (control.id === 'queue-search') {
+    queueFilters.search = control.value;
+    render();
+  }
 });
 app.addEventListener('change', (event) => {
   const control = event.target as HTMLSelectElement;
   if (control.id === 'status-filter') {
     statusFilter = control.value;
+    render();
+  }
+  if (control.id === 'queue-area' || control.id === 'queue-show') {
+    queueFilters[control.id === 'queue-area' ? 'area' : 'show'] = control.value;
     render();
   }
 });
@@ -462,6 +485,19 @@ app.addEventListener('submit', (event) => {
 app.addEventListener('click', (event) => {
   const target = (event.target as Element).closest<HTMLElement>('button,a');
   if (!target) return;
+  if (target.hasAttribute('data-clear-queue')) {
+    Object.assign(queueFilters, { search: '', area: '', show: 'open' });
+    render();
+    document.getElementById('queue-search')?.focus();
+  }
+  if (
+    target instanceof HTMLAnchorElement &&
+    /^#(ticket|followup)\//.test(target.hash)
+  ) {
+    if (route().type === 'queue') detailReturns.set(target.hash, '#queue');
+    else if (['category', 'review', 'history'].includes(route().type))
+      detailReturns.delete(target.hash);
+  }
   if (target.dataset.category) {
     selectedCategory = target.dataset.category;
     filter = '';

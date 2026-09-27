@@ -2,6 +2,10 @@
 
 ## Reading a ticket
 
+Use the tracker's [Work queue](../project-tracker/work-queue.md) to see tickets
+across every area in one list. Saved Next and Deferred choices determine the
+planning groups; each original ticket still owns its delivery state and gates.
+
 Each ticket explains **what works today**, **what to do**, **what needs to happen
 first**, and **how to tell when it is done**. “How to check it” lists the relevant
 tests and links to past results. A completed ticket covers the work listed in

@@ -15,6 +15,7 @@
   --ink: #20271d;
   --muted: #b9c3bb;
   --line: #9f844c;
+  --queue-gap: 24px;
 }
 * {
   box-sizing: border-box;

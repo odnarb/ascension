@@ -1,7 +1,7 @@
 # Ascension project tracker
 
 The local **Chapter desk** tracker reads the project's Markdown documents. Browse
-nine category tiles, see what each ticket needs and what already works, read source documents,
+nine category tiles or the consolidated Work queue, see what each ticket needs and what already works, read source documents,
 review critique follow-ups, and record decisions, priorities and notes.
 
 ## Run and use
@@ -12,6 +12,11 @@ The game continues on port 5173. Node and dependency prerequisites are in the
 `npm run tracker:build` verifies the bundle; static output alone does not include
 the Markdown write service.
 
+- **Work queue:** see unfinished tickets from every area and active critique
+  follow-ups in one prioritized list. Filter, open source documents, and use
+  **Prioritize next** or **Defer** without leaving the list. Completed work is
+  available in the Show filter. [Ordering and source ownership](work-queue.md)
+  explain what the queue does and what it does not infer.
 - **Overview:** select a category and ticket. See what to do, what works today,
   what needs to happen first and the checks for finishing. Large categories have filters.
 - **Decisions:** read the proposal and source, select an option, add an optional
@@ -66,7 +71,16 @@ within the running service and replace the ledger atomically. Source rendering
 escapes raw HTML and links only allowlisted documents. Arbitrary paths and symlink
 escapes are rejected. Test decisions are written only to isolated temporary fixtures.
 
-## Verification — 2026-09-26
+## Verification — 2026-09-27
+
+The consolidated Work queue adds cross-category filtering and inline priority
+actions using the existing Markdown ledger. All 38 focused tracker unit checks,
+four medium checks and 13 browser checks pass. TypeScript, lint and the tracker
+build pass. The independent view review scored **9.2/10**, with both findings
+resolved. [Queue decisions and verification](work-queue.md) record this scope;
+the evidence below describes earlier tracker work.
+
+## Earlier verification — 2026-09-26
 
 U012 revalidation: all eight tracker browser checks and four medium checks pass
 after T001/T007/T012 completion and B05 resolution. The full local unit suite now
