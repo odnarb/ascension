@@ -18,6 +18,7 @@ import {
 } from '../../src/equipment';
 import { preservationPlan } from '../../src/continuity';
 import { trader } from '../../src/world';
+import { standByResource } from './helpers/world-actions';
 import { equipmentBuyPrice, equipmentSalePrice } from '../../src/trading';
 
 function act(s: State, action: Action) {
@@ -70,6 +71,7 @@ describe('mastery consumers (unit; no network)', () => {
     const tool = createEquipment(s, 'stone-axe');
     s.equipmentSlots.rightHand = tool.uid;
     const before = s.inventory.wood;
+    standByResource(s, 'tree-1');
     s = act(s, { type: 'gather', kind: 'wood', id: 'tree-1' });
     expect(s.inventory.wood).toBe(before + 4);
     expect(s.equipment.find((e) => e.uid === tool.uid)!.condition).toBe(99.5);

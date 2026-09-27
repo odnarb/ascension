@@ -24,6 +24,22 @@ export const WORKS_SITE = { x: 12, y: 35.2 };
 export const WORKS_WARD = { minX: 10.5, maxX: 13.5, minY: 33.2, maxY: 36 };
 export const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y);
+export const BUILDING_COLLISION_RADIUS = 0.7;
+
+/** New solid construction must not enclose an existing living animal. */
+export function buildingOverlapsLivingWildlife(
+  kind: string,
+  site: Point,
+  animals: readonly (Point & { hp: number })[],
+) {
+  return (
+    kind !== 'field' &&
+    animals.some(
+      (animal) =>
+        animal.hp > 0 && distance(site, animal) < BUILDING_COLLISION_RADIUS,
+    )
+  );
+}
 export type Fixture = {
   id: string;
   kind:

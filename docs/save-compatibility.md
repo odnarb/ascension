@@ -4,6 +4,12 @@
 
 ## Current checkout boundary
 
+The [September 27 loop changes](first-age-loops.md) retain v12 and world revision
+2 without a schema change. Recovery routes are transient: saved boar coordinates
+remain exact and routes are rebuilt on load. Production checks enforce the
+existing resource and combined equipment limits before an action can produce
+unsaveable output. No new conversion, relocation or data truncation is added.
+
 **September 26 independent wildlife:** current state is **version 12**, with
 **world revision 2**, under `ascension.save.v12`; checkpoints use
 `ascension.checkpoint.v12`. [Independent boars](independent-wildlife.md#saves)

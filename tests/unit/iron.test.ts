@@ -7,6 +7,7 @@ import {
   type Action,
 } from '../../src/model';
 import { fixtures } from '../../src/world';
+import { standByResource } from './helpers/world-actions';
 import { ITEM_DEFS, RECIPES } from '../../src/items';
 import {
   recipeAvailable,
@@ -39,6 +40,7 @@ describe('opening iron progression', () => {
     s.inventory.copperIngot = 4;
     s.resources[deposits[0].id] = 20;
     s = parseSave(JSON.stringify(s));
+    standByResource(s, deposits[0].id);
     expect(
       applyAction(s, { type: 'gather', kind: 'iron', id: deposits[0].id }).ok,
     ).toBe(false);

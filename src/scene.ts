@@ -2,9 +2,16 @@ import Phaser from 'phaser';
 import { ATLAS_GROUNDING, WORLD_SPRITES } from './world-sprites';
 import { homeTerrain } from './home-terrain';
 import { SpatialIndex } from './spatial-index';
+import { resourceOutputFailure } from './inventory-capacity';
 import { safeToSleep } from './rest-safety';
 import { canRespawnWildlife, currentWorldView } from './wildlife-respawn';
 import { selectConnectedHome } from './wildlife-home';
+import {
+  canTraverseRecoveryEdge,
+  findWildlifeRecoveryPath,
+  stepWildlifeRecovery,
+  type WildlifeRecoveryPolicy,
+} from './wildlife-recovery';
 import { BOAR_DEFINITIONS, boarById } from './wildlife';
 import {
   activeEquipment,
@@ -58,6 +65,8 @@ import {
   fixtureRadius,
   fixturesForBuildings,
   staticPlacementBlocked,
+  buildingOverlapsLivingWildlife,
+  BUILDING_COLLISION_RADIUS,
   terrainAt,
   wildlifeHomes,
   type Fixture,
@@ -121,6 +130,7 @@ type BoarRuntime = {
   wanderTime: number;
   hitFlashUntil: number;
   homeCache?: { key: string; home?: Point };
+  recovery?: { key: string; route: Point[]; home?: Point };
   health: Phaser.GameObjects.Graphics;
   caption: Phaser.GameObjects.Text;
 };
@@ -748,20 +758,15 @@ export class WorldScene extends Phaser.Scene {
       runtime.warn = runtime.attack = runtime.wanderTime = 0;
       runtime.hitFlashUntil = 0;
       runtime.mood = 'idle';
+      runtime.recovery = undefined;
       const home = this.safeBoarHome(runtime);
       runtime.rest = home ?? { ...saved.home };
       runtime.target = { ...runtime.rest };
       runtime.actor.image.clearTint();
-      // Retain the existing recovery for living animals obstructed by old parcels.
-      // Valid positions and unharvested remains are never relocated.
-      if (
-        saved.hp > 0 &&
-        home &&
-        !this.boarCanOccupy(runtime, saved.x, saved.y)
-      ) {
-        runtime.pos = { ...home };
-        Object.assign(saved, runtime.pos);
-      }
+      // Load exactly where the animal was saved. Any living property overlap
+      // will attempt a walking recovery after simulation resumes.
+      if (saved.hp > 0 && !this.boarCanOccupy(runtime, saved.x, saved.y))
+        runtime.mood = 'return';
       this.drawBoar(runtime, false);
     }
     for (const animal of this.wildlife) {
@@ -1530,17 +1535,30 @@ export class WorldScene extends Phaser.Scene {
     )
       return true;
     return this.store.state.buildings.some(
-      (b) => b.kind !== 'field' && distance({ x, y }, b) < 0.7,
+      (b) =>
+        b.kind !== 'field' && distance({ x, y }, b) < BUILDING_COLLISION_RADIUS,
     );
   }
   private validSite(x: number, y: number) {
     return (
       !staticPlacementBlocked(x, y, this.store.state.buildings) &&
+      (!this.building ||
+        !buildingOverlapsLivingWildlife(
+          this.building,
+          { x, y },
+          this.store.state.boars,
+        )) &&
       distance({ x, y }, this.store.state.player) > 1
     );
   }
   private nearest() {
     const p = this.store.state.player;
+    // If a saved property shares a remains position, collect usable loot first.
+    // A full satchel must still allow opening the cottage to make room.
+    const remainsHaveRoom = !resourceOutputFailure(this.store.state.inventory, {
+      meat: 3,
+      hide: 2,
+    });
     return [
       ...this.mapFixtures().map((f) => ({ ...f, type: f.kind })),
       ...this.store.state.buildings.map((b) => ({ ...b, type: b.kind })),
@@ -1565,7 +1583,12 @@ export class WorldScene extends Phaser.Scene {
             ('construction' in t && t.construction ? 2.001 : 1.7) &&
           this.terrain.canTraverse(p, t),
       )
-      .sort((a, b) => distance(a, p) - distance(b, p))[0];
+      .sort(
+        (a, b) =>
+          distance(a, p) - distance(b, p) ||
+          Number(remainsHaveRoom && b.type === 'boarRemains') -
+            Number(remainsHaveRoom && a.type === 'boarRemains'),
+      )[0];
   }
   private startGather(
     target: { id: string; x: number; y: number },
@@ -2613,6 +2636,69 @@ export class WorldScene extends Phaser.Scene {
     shadow.y += projected.y - runtime.actor.shadow.y;
     return Phaser.Geom.Rectangle.Union(body, shadow);
   }
+  private boarRecoveryPolicy(runtime: BoarRuntime): WildlifeRecoveryPolicy {
+    return {
+      anchor: boarById(this.store.state, runtime.id)!.home,
+      territoryRadius: 5,
+      propertyBuffer: 2,
+      properties: this.store.state.buildings,
+      terrain: this.terrain,
+      blocked: (point) =>
+        protectedSettlement(point.x, point.y) ||
+        reservedCampaignSite(point.x, point.y) ||
+        roadAt(point.x, point.y) ||
+        this.blockedAt(point.x, point.y),
+    };
+  }
+  private updateBoarRecovery(runtime: BoarRuntime, dt: number) {
+    const saved = boarById(this.store.state, runtime.id)!;
+    const home = this.safeBoarHome(runtime);
+    const key = runtime.homeCache!.key;
+    const policy = this.boarRecoveryPolicy(runtime);
+    const canTraverse = (from: Point, to: Point) =>
+      canTraverseRecoveryEdge(from, to, policy);
+    runtime.warn = 0;
+    runtime.mood = 'return';
+    if (!runtime.recovery || runtime.recovery.key !== key) {
+      runtime.recovery = {
+        key,
+        home,
+        route: findWildlifeRecoveryPath(
+          runtime.pos,
+          home,
+          (point) => this.boarCanOccupy(runtime, point.x, point.y),
+          canTraverse,
+        ),
+      };
+    }
+    if (!home || !runtime.recovery.route.length) {
+      // An unavailable route is never permission to teleport or attack.
+      // Retry when property/campaign geometry changes, or on explicit load.
+      this.drawBoar(runtime, false);
+      return;
+    }
+    runtime.rest = { ...home };
+    runtime.target = { ...home };
+    const before = this.project(runtime.pos.x, runtime.pos.y);
+    const step = stepWildlifeRecovery(
+      runtime.pos,
+      runtime.recovery.route,
+      1.25 * (saved.slow > 0 ? 0.5 : 1) * dt,
+      canTraverse,
+    );
+    runtime.pos = { ...step.position };
+    runtime.recovery.route = step.blocked ? [] : step.route;
+    const after = this.project(runtime.pos.x, runtime.pos.y);
+    if (Math.abs(after.x - before.x) > 0.01)
+      runtime.actor.image.setFlipX(after.x > before.x);
+    Object.assign(saved, runtime.pos);
+    if (step.complete && this.boarCanOccupy(runtime, saved.x, saved.y)) {
+      runtime.recovery = undefined;
+      runtime.mood = 'idle';
+      runtime.wanderTime = 2;
+    }
+    this.drawBoar(runtime, step.moved);
+  }
   private moveBoarToward(
     runtime: BoarRuntime,
     target: { x: number; y: number },
@@ -2660,6 +2746,7 @@ export class WorldScene extends Phaser.Scene {
     const saved = boarById(s, runtime.id)!;
     runtime.attack = Math.max(0, runtime.attack - dt);
     if (saved.hp <= 0) {
+      runtime.recovery = undefined;
       // Expiring a timer does not consume remains or guarantee a safe spawn.
       if (!saved.looted || s.clock - saved.defeatedAt < 35) {
         this.drawBoar(runtime, false);
@@ -2710,19 +2797,12 @@ export class WorldScene extends Phaser.Scene {
       if (home) runtime.rest = home;
     }
 
-    // Retain the existing property-conflict recovery until T027 supplies a
-    // walking recovery route. A dead animal never enters this branch.
-    if (!this.boarCanOccupy(runtime, runtime.pos.x, runtime.pos.y)) {
-      const home = this.safeBoarHome(runtime);
-      runtime.warn = 0;
-      runtime.mood = 'return';
-      if (!home) {
-        this.drawBoar(runtime, false);
-        return;
-      }
-      runtime.pos = { ...home };
-      runtime.rest = home;
-      runtime.target = { ...home };
+    if (
+      runtime.recovery ||
+      !this.boarCanOccupy(runtime, runtime.pos.x, runtime.pos.y)
+    ) {
+      this.updateBoarRecovery(runtime, dt);
+      return;
     }
 
     const playerInTerritory =

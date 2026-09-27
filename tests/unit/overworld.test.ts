@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, newGame, parseSave } from '../../src/model';
+import { standByResource } from './helpers/world-actions';
 import {
   fixtures,
   wildlifeHomes,
@@ -44,18 +45,22 @@ describe('expanded overworld', () => {
   it.each(['berries', 'herbs', 'copper'] as const)(
     'gathers, recovers, trades and saves %s',
     (kind) => {
-      const gathered = applyAction(newGame(), {
-        type: 'gather',
-        kind,
-        id: kind + '-test',
-      });
+      // Copper is retained old inventory, not a current map deposit.
+      const state = newGame();
+      const id = kind === 'berries' ? 'berries-9' : 'herbs-10';
+      if (kind === 'copper') state.inventory.copper = 3;
+      else standByResource(state, id);
+      const gathered =
+        kind === 'copper'
+          ? { ok: true, state }
+          : applyAction(state, { type: 'gather', kind, id });
       expect(gathered.ok).toBe(true);
       expect(gathered.state.inventory[kind]).toBe(3);
       expect(
         applyAction(gathered.state, {
           type: 'gather',
           kind,
-          id: kind + '-test',
+          id,
         }).ok,
       ).toBe(false);
       const loaded = parseSave(JSON.stringify(gathered.state));
@@ -70,10 +75,10 @@ describe('expanded overworld', () => {
         false,
       );
       sold.state.clock = 21;
-      expect(
-        applyAction(sold.state, { type: 'gather', kind, id: kind + '-test' })
-          .ok,
-      ).toBe(true);
+      if (kind !== 'copper') standByResource(sold.state, id);
+      expect(applyAction(sold.state, { type: 'gather', kind, id }).ok).toBe(
+        kind !== 'copper',
+      );
     },
   );
 

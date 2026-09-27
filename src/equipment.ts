@@ -15,6 +15,11 @@ import {
 import { distance, fixtures } from './world';
 import { perkBonus, type MasteryState } from './mastery';
 import { terrainReach } from './home-terrain';
+import {
+  MAX_EQUIPMENT_COUNT,
+  MAX_RESOURCE_COUNT,
+  resourceOutputFailure,
+} from './inventory-capacity';
 
 export interface EquipmentInstance {
   uid: string;
@@ -26,6 +31,7 @@ export interface EquipmentState {
   mastery?: MasteryState;
   inventory: Record<Resource, number>;
   equipment: EquipmentInstance[];
+  storage?: { equipment: EquipmentInstance[] };
   equipmentSlots: Partial<Record<Slot, string>>;
   nextEquipmentId: number;
   skills: { crafting: number };
@@ -192,17 +198,28 @@ export function recipeFailure(
     if (!Number.isSafeInteger(s.inventory[id]) || s.inventory[id] < quantity)
       return 'You do not have the required materials.';
   const output = itemDefinition(recipe.outputItemId)!;
-  if (
-    output.stackable &&
-    !Number.isSafeInteger(s.inventory[output.id as Resource] + recipe.outputQty)
-  )
-    return 'Inventory quantity is too large.';
+  if (output.stackable) {
+    const capacityFailure = resourceOutputFailure(
+      s.inventory,
+      { [output.id]: recipe.outputQty },
+      Object.fromEntries(totals),
+    );
+    if (capacityFailure) return capacityFailure;
+  }
   if (
     !output.stackable &&
-    (!Number.isSafeInteger(s.nextEquipmentId + recipe.outputQty) ||
-      s.equipment.length + recipe.outputQty > 10000)
+    (!Number.isSafeInteger(s.nextEquipmentId) ||
+      s.nextEquipmentId < 1 ||
+      !Number.isSafeInteger(s.nextEquipmentId + recipe.outputQty) ||
+      [...s.equipment, ...(s.storage?.equipment ?? [])].some(
+        (item) => Number(item.uid.slice(10)) >= s.nextEquipmentId,
+      ) ||
+      s.equipment.length +
+        (s.storage?.equipment.length ?? 0) +
+        recipe.outputQty >
+        MAX_EQUIPMENT_COUNT)
   )
-    return 'Too many equipment items.';
+    return 'Too many equipment items across your satchel and storage.';
 }
 export function createEquipment(
   s: EquipmentState,
@@ -315,7 +332,7 @@ export function validEquipmentState(value: unknown): boolean {
   const s = value as EquipmentState;
   if (
     !Array.isArray(s.equipment) ||
-    s.equipment.length > 10000 ||
+    s.equipment.length > MAX_EQUIPMENT_COUNT ||
     !s.equipmentSlots ||
     typeof s.equipmentSlots !== 'object' ||
     Array.isArray(s.equipmentSlots) ||
@@ -360,7 +377,10 @@ export function validEquipmentState(value: unknown): boolean {
     s.skills.crafting >= 0 &&
     !!s.inventory &&
     RESOURCES.every(
-      (r) => Number.isSafeInteger(s.inventory[r]) && s.inventory[r] >= 0,
+      (r) =>
+        Number.isSafeInteger(s.inventory[r]) &&
+        s.inventory[r] >= 0 &&
+        s.inventory[r] <= MAX_RESOURCE_COUNT,
     )
   );
 }

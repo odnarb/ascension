@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach, vi } from 'vitest';
 import v1 from '../fixtures/save-v1.json';
 import v2 from '../fixtures/save-v2.json';
+import { standByResource } from './helpers/world-actions';
 import {
   applyAction,
   GameStore,
@@ -279,10 +280,11 @@ describe('equipment and crafting integration', () => {
     s = act(s, { type: 'equip', uid: axe.uid, slot: 'leftHand' });
     expect(toolFactor(s, 'wood')).toBe(1.35);
     expect(toolFactor(s, 'stone')).toBe(1);
-    s = act(s, { type: 'gather', kind: 'wood', id: 'tree-test' });
+    standByResource(s, 'tree-0');
+    s = act(s, { type: 'gather', kind: 'wood', id: 'tree-0' });
     expect(equipmentInSlot(s, 'leftHand')!.condition).toBe(99);
     expect(
-      applyAction(s, { type: 'gather', kind: 'wood', id: 'tree-test' }).state,
+      applyAction(s, { type: 'gather', kind: 'wood', id: 'tree-0' }).state,
     ).toBe(s);
     s = act(s, { type: 'hand', hand: 'left', item: 'ember' });
     expect(toolFactor(s, 'wood')).toBe(1);

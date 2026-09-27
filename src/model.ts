@@ -7,11 +7,14 @@ import {
   SPAWN,
   distance,
   staticPlacementBlocked,
+  buildingOverlapsLivingWildlife,
 } from './world';
 import { migrateLegacyWorld } from './world-migration';
 import { safeToSleep } from './rest-safety';
 import { boarById, newBoars, validBoars, type BoarState } from './wildlife';
 import { terrainReach } from './home-terrain';
+import { gatherAccessFailure } from './gathering';
+import { countFits, resourceOutputFailure } from './inventory-capacity';
 import {
   validConstruction,
   workConstruction,
@@ -616,6 +619,8 @@ export function applyAction(original: State, action: Action): Outcome {
       return done(result.message);
     }
     case 'gather': {
+      const accessFailure = gatherAccessFailure(s, action.id, action.kind);
+      if (accessFailure) return fail(accessFailure);
       if ((s.resources[action.id] ?? 0) > s.clock)
         return fail('This resource needs time to recover.');
       const amount =
@@ -646,6 +651,10 @@ export function applyAction(original: State, action: Action): Outcome {
         ].includes(action.kind)
       )
         return fail('That resource cannot be gathered.');
+      const capacityFailure = resourceOutputFailure(s.inventory, {
+        [action.kind]: amount,
+      });
+      if (capacityFailure) return fail(capacityFailure);
       s.inventory[action.kind] += amount;
       wear(
         gatheringTool(s, action.kind),
@@ -673,6 +682,8 @@ export function applyAction(original: State, action: Action): Outcome {
       if (action.offer === 'donate') {
         if (s.inventory.grain < 3)
           return fail('You need 3 grain to share with the village.');
+        if (!countFits(s.civ.food, 3))
+          return fail('The village food store is full.');
         s.inventory.grain -= 3;
         s.civ.food += 3;
         s.civ.organization = clamp(s.civ.organization + 5);
@@ -709,6 +720,10 @@ export function applyAction(original: State, action: Action): Outcome {
       if (s.buildings.some((b) => b.kind === action.kind))
         return fail(
           'This improvement is already built or has a reserved site.',
+        );
+      if (buildingOverlapsLivingWildlife(action.kind, action, s.boars))
+        return fail(
+          'A living boar occupies this site. Choose another spot or wait for it to move.',
         );
       if (
         !Number.isFinite(action.x) ||
@@ -772,12 +787,23 @@ export function applyAction(original: State, action: Action): Outcome {
         (b) => b.id === action.id && b.kind === 'field' && !b.construction,
       );
       if (!field) return fail('There is no field here.');
+      if (
+        distance(s.player, field) > 1.7 ||
+        !terrainReach(s.player, field, s.buildings)
+      )
+        return fail('Move closer to the field on reachable ground.');
       const key = 'harvest:' + action.id;
       if ((s.resources[key] ?? 0) > s.clock)
         return fail('The grain is still growing.');
+      const amount = 4 + perkBonus(s, 'harvestBonus');
+      const capacityFailure = resourceOutputFailure(s.inventory, {
+        grain: amount,
+      });
+      if (capacityFailure) return fail(capacityFailure);
+      if (!countFits(s.civ.food, 2))
+        return fail('The village food store is full.');
       s.resources[key] =
         s.clock + 25 - perkBonus(s, 'harvestCooldownReduction');
-      const amount = 4 + perkBonus(s, 'harvestBonus');
       s.inventory.grain += amount;
       s.civ.food += 2;
       earn(s, 'gathering', 4, 2);
@@ -793,6 +819,11 @@ export function applyAction(original: State, action: Action): Outcome {
         !terrainReach(s.player, boar, s.buildings)
       )
         return fail('Move closer to the remains on reachable ground.');
+      const capacityFailure = resourceOutputFailure(s.inventory, {
+        meat: 3,
+        hide: 2,
+      });
+      if (capacityFailure) return fail(capacityFailure);
       boar.looted = true;
       s.inventory.meat += 3;
       s.inventory.hide += 2;
@@ -844,6 +875,12 @@ export function applyAction(original: State, action: Action): Outcome {
         return fail('There is no living boar within reach.');
       if (!hasAttackLineOfSight(s.player, boar, s.buildings))
         return fail('Path blocked. Find a clear line to your target.');
+      if (action.amount >= boar.hp) {
+        const capacityFailure = resourceOutputFailure(s.inventory, { coin: 3 });
+        if (capacityFailure) return fail(capacityFailure);
+        if (!countFits(s.kills, 1))
+          return fail('The hunting record has reached its supported limit.');
+      }
       const beforeHp = boar.hp;
       boar.hp = Math.max(0, beforeHp - action.amount);
       if (action.magic || action.spell) awardMagicHit(s, beforeHp, boar.hp);
@@ -886,6 +923,15 @@ export function applyAction(original: State, action: Action): Outcome {
         return fail('The Veyr-bound boar is out of reach.');
       if (!hasAttackLineOfSight(s.player, boss, s.buildings))
         return fail('Path blocked. Find a clear line to your target.');
+      if (action.amount >= boss.hp) {
+        const { coin, wood, iron } = FIRST_REGIONAL_BOSS.reward;
+        const capacityFailure = resourceOutputFailure(s.inventory, {
+          coin,
+          wood,
+          iron,
+        });
+        if (capacityFailure) return fail(capacityFailure);
+      }
       const beforeHp = boss.hp;
       boss.hp = Math.max(0, boss.hp - action.amount);
       if (action.magic || action.spell) awardMagicHit(s, beforeHp, boss.hp);

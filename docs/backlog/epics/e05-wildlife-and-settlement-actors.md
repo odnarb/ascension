@@ -4,6 +4,10 @@
 
 Extend the independently saved boars into wider habitats, safe respawning and protected residents.
 
+[September 27 walking recovery](../../first-age-loops.md) advances the current
+three-boar portion of T027. Its production corridor/habitat decisions remain
+open; this does not unblock later species or missing resident artwork.
+
 **Authority:** [world-and-regions.md](../../world-and-regions.md). The [master](../../story-and-progression.md) and explicit later user decisions remain authoritative.
 
 ## Implementation tickets

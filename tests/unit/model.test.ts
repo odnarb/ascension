@@ -11,6 +11,7 @@ import {
   type Action,
 } from '../../src/model';
 import { trader } from '../../src/world';
+import { standByResource } from './helpers/world-actions';
 function act(s: State, a: Action) {
   const r = applyAction(s, a);
   expect(r.ok, r.message).toBe(true);
@@ -27,10 +28,14 @@ function finish(s: State, id: string, seconds: number) {
 function village() {
   let s = newGame();
   s.started = true;
-  for (let i = 0; i < 20; i++)
+  for (let i = 0; i < 20; i++) {
+    standByResource(s, 'tree-' + i);
     s = act(s, { type: 'gather', kind: 'wood', id: 'tree-' + i });
-  for (let i = 0; i < 5; i++)
+  }
+  for (let i = 0; i < 5; i++) {
+    standByResource(s, 'rock-' + i);
     s = act(s, { type: 'gather', kind: 'stone', id: 'rock-' + i });
+  }
   s = act(s, { type: 'craftRecipe', recipeId: 'wooden-club' });
   Object.assign(s.player, trader);
   for (let i = 0; i < 6; i++) s = act(s, { type: 'trade', offer: 'wood' });
@@ -43,6 +48,7 @@ function village() {
   s = act(s, { type: 'build', kind: 'forge', x: 20, y: 33 });
   s = act(s, { type: 'trade', offer: 'donate' });
   s.clock += 26;
+  Object.assign(s.player, { x: 23, y: 33.8 });
   s = act(s, { type: 'harvest', id: 'field' });
   return s;
 }
@@ -57,6 +63,7 @@ describe('Ascension rules', () => {
   });
   it('gathering recovers on a timer and rejects duplicate harvests', () => {
     let s = newGame();
+    standByResource(s, 'tree-1');
     s = act(s, { type: 'gather', kind: 'wood', id: 'tree-1' });
     expect(s.inventory.wood).toBe(3);
     expect(

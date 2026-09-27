@@ -11,6 +11,14 @@ scope and dependencies, not its assertion count or duration.
 
 ## Applying the sizes
 
+The [first-age loop continuation](first-age-loops.md#verification) uses unit
+tests for local action access, atomic output limits and bounded walking routes.
+Prepared positions identify action boundaries rather than claiming a walked
+route or earned materials. Large browser checks exercise real gathering,
+harvesting, crafting, wildlife updates, pause and reload against isolated saves.
+The existing tracker medium suite covers the updated Markdown integration;
+these changes introduce no game network service.
+
 The [tracker work queue](project-tracker/work-queue.md#verification) uses unit
 checks for priority grouping, completion, requirements and dependency edges.
 Existing medium checks exercise the Markdown API. Its large tests use an

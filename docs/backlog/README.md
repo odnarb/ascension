@@ -16,11 +16,20 @@ Ticket IDs, saved priorities, requirements and completion states stay the same.
 
 ## Recent work
 
+**First-age loops · September 27, 2026:** [four bounded improvements](../first-age-loops.md)
+advance T027's walking recovery for the current boars and harden the delivered
+gathering, crop, crafting and hunting loops. Action checks now use current map
+identities and reachable nearby ground; output checks prevent successful work
+from exceeding supported save limits. New solid buildings cannot enclose living
+boars, and remains sharing old property can still be collected. T027's production habitat gate remains
+open, as do specialist stock, later species and missing assets.
+
 **T026 independent wildlife · September 26, 2026:** three boars now retain their
 own damage, remains and recovery timers. Combat, Rime, rest checks, health bars
 and map markers use stable animal IDs. [The implementation record](../independent-wildlife.md)
 owns the provisional forest homes, v12 conversion and verification. T027 stays
-blocked on W03's production habitat choices and retains walking recovery work.
+blocked on W03's production habitat choices. The September 27 continuation
+adds walking recovery for these current boars.
 
 **T006 safe sleep · September 26, 2026:** rejected rest keeps its explanation
 and encounter state. The current boar waits for a connected home, an expired

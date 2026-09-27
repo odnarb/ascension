@@ -43,11 +43,13 @@ the already-reserved campaign sites stay protected; no new corridor width is
 invented. Property can change the derived resting spot within a territory,
 but the saved home remains the fixed anchor for its pursuit boundary.
 
-The prior recovery rule for property built over a living boar remains: move it
-to a valid resting spot within that same territory. With no valid spot, it stays
-inert until one exists. Dead remains never move. Replacing that immediate
-recovery with a walking route remains T027 work; this ticket does not claim
-that broader navigation behavior.
+The [September 27 continuation](first-age-loops.md) replaces T026's immediate
+relocation with walking recovery for a living boar displaced by property.
+It follows a connected route at the existing return speed, exiting its initial
+property-buffer overlap without entering another protected area. An actual
+solid obstruction or unavailable route leaves it still and unable to attack;
+it retries when geometry changes or the game reloads. Dead remains never move.
+The current three-boar behavior does not settle W03's wider habitat policy.
 
 New territories begin **awaiting their first safe arrival**, represented by
 zero HP, collected loot and the existing expired timestamp sentinel. This

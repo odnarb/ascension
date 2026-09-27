@@ -13,6 +13,9 @@ import {
 } from '../../src/equipment';
 import { gatherDuration } from '../../src/gathering';
 import type { ItemId, Quality } from '../../src/items';
+import { fixtures } from '../../src/world';
+import { RESOURCE_KINDS } from '../../src/gathering';
+import { standByResource } from './helpers/world-actions';
 
 function equipTool(
   state: State,
@@ -106,11 +109,13 @@ describe('gathering rules (unit; local functions, no network)', () => {
       state.skills.gathering = 20;
       state.mastery.selected = [perk];
     }
+    const target = fixtures.find((f) => RESOURCE_KINDS[f.kind] === kind)!;
+    standByResource(state, target.id);
     const before = structuredClone(state);
     const result = applyAction(state, {
       type: 'gather',
       kind,
-      id: 'gather-yield',
+      id: target.id,
     });
     expect(result.ok, result.message).toBe(true);
     expect(result.state.inventory[kind] - state.inventory[kind]).toBe(amount);
@@ -125,6 +130,7 @@ describe('gathering rules (unit; local functions, no network)', () => {
     const first = equipTool(state, 'stone-pickaxe', 'Fine', 50);
     const second = equipTool(state, 'iron-pickaxe', 'Basic', 100, 'leftHand');
     state.clock = 12.5;
+    standByResource(state, 'copper-6');
     const completed = applyAction(state, {
       type: 'gather',
       kind: 'iron',
@@ -176,6 +182,7 @@ describe('gathering rules (unit; local functions, no network)', () => {
     const axe = equipTool(state, 'stone-axe');
     state.skills.crafting = 60;
     state.mastery.selected = ['tempered-edge', 'seasoned-tools'];
+    standByResource(state, 'tree-0');
     const wood = applyAction(state, {
       type: 'gather',
       kind: 'wood',
@@ -185,10 +192,11 @@ describe('gathering rules (unit; local functions, no network)', () => {
     expect(
       wood.state.equipment.find((item) => item.uid === axe.uid)?.condition,
     ).toBe(99.5);
+    standByResource(wood.state, 'berries-9');
     const plants = applyAction(wood.state, {
       type: 'gather',
       kind: 'berries',
-      id: 'berries-0',
+      id: 'berries-9',
     });
     expect(plants.ok).toBe(true);
     expect(

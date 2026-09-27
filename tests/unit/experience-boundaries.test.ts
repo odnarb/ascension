@@ -8,6 +8,7 @@ import {
   type State,
 } from '../../src/model';
 import { boarHome, trader } from '../../src/world';
+import { standByResource } from './helpers/world-actions';
 import { ARENA, WORKS_SITE } from '../../src/encounters';
 
 const limit = MAX_EXPERIENCE;
@@ -81,6 +82,7 @@ describe('experience boundaries (unit; no network)', () => {
     s = act(s, { type: 'craftRecipe', recipeId: 'wooden-club' });
     expect(s.inventory.wood).toBe(1);
     expect(s.equipment.some((e) => e.itemId === 'wooden-club')).toBe(true);
+    standByResource(s, 'tree-1');
     s = act(s, { type: 'gather', kind: 'wood', id: 'tree-1' });
     expect(s.inventory.wood).toBeGreaterThan(1);
     expect(s.skills.gathering).toBe(limit);

@@ -388,7 +388,7 @@ for (const definition of BOAR_DEFINITIONS.filter(({ id }) => id !== 'boar')) {
   });
 }
 
-test('a newly reserved field moves a blocked living boar to valid ground but never moves or consumes remains', async ({
+test('a newly reserved field lets a blocked living boar walk to valid ground but never moves or consumes remains', async ({
   page,
 }) => {
   test.setTimeout(90000);
@@ -410,7 +410,7 @@ test('a newly reserved field moves a blocked living boar to valid ground but nev
     ).toBeLessThan(2);
     // Explicit boundary fixture: reserve the field through the ordinary model
     // action while paused, then sync building visuals without a full scene sync.
-    // A full sync would hide the missing live-property-update regression.
+    // Recovery must notice a live property change without requiring reload.
     const reserved = await page.evaluate(async () => {
       const entry = (
         document.querySelector(

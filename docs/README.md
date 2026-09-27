@@ -13,11 +13,18 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**September 27 recurring loops:** [four first-age improvements](first-age-loops.md)
+add walking recovery for displaced boars, consistent local gathering/harvest
+checks, atomic output-limit checks for production and rewards, and safe building
+placement around living boars with usable overlapping loot. Current saves
+remain v12. Wider habitats, specialist shops and production assets retain their
+own gates.
+
 **September 26 T026 wildlife:** [independent boars and remains](independent-wildlife.md)
 extend the existing hunt to three separately saved territories. Health, Rime,
 loot, recovery and map markers belong to each animal. Version 12 preserves old
-saves and gates the two new territories' first appearance. Final habitat and
-walking-recovery rules remain separate work.
+saves and gates the two new territories' first appearance. Final habitat rules
+remain separate work; the September 27 continuation adds walking recovery.
 
 **September 26 T006 sleep:** [safe rest and boar recovery](safe-sleep.md) keep
 failed rests from resetting encounters and prevent respawns at camera edges or

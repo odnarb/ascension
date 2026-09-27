@@ -51,6 +51,14 @@ resource recovery and temporary effects. Loading keeps the resource's recovery
 deadline but clears unfinished gathering and temporary effects. Full character
 work clips remain separate from this first-pass feedback.
 
+**September 27 local-action checks:** completed gathering rechecks the target
+against current scenery after saved property is applied, its resource kind,
+the existing 1.7-tile reach and traversable terrain. A historical copper deposit
+ID pays iron only. Crop harvesting likewise requires a completed nearby field
+on reachable ground. Rejection leaves rewards, wear, practice and recovery
+deadlines untouched. [The recurring-loop record](first-age-loops.md) owns the
+implementation and verification.
+
 ## Active construction and crops
 
 **September 26 alpha implementation:** placement reserves the existing cottage
@@ -62,6 +70,13 @@ instant completion because no active forge duration is approved. See the dated
 [T007](backlog/tickets/t007-persist-reserved-construction-sites-and-active-progress.md).
 
 For now, the player may place their cottage anywhere that passes the normal clear-ground and playable-boundary checks. No land purchase or designated homestead plot is required.
+
+New cottages and forges also require their existing solid footprint to be clear
+of living boars. The cursor and final action share this check, and a rejected
+site consumes no materials. Fields remain walkable and do not add this solid
+collision check. Older saved overlaps are preserved. Usable remains win an
+exact-distance interaction tie with a building when the whole reward fits;
+if the satchel is full, cottage storage stays accessible to free room first.
 
 An unfinished field requires 15 seconds of active work; a cottage requires 90.
 Press E within two world tiles to begin or resume while standing still. Movement,
@@ -102,8 +117,8 @@ roads, village and reserved campaign sites are excluded, with a 2-tile buffer
 around player buildings. Menus pause the behavior. Current-format remains keep
 their saved location; old formats use the documented world conversion first.
 See [save compatibility](save-compatibility.md#current-checkout-boundary).
-Property placed over a living animal still uses the prior immediate safe-home
-recovery; replacing it with a walking route remains T027 work.
+Property placed over a living animal uses the September 27 walking recovery
+described below; T027 still owns the wider unresolved habitat policy.
 
 **Retained wildlife requirements:** wildlife has visible nearby health bars and levels, fleeing behavior, remains collection, and respawn. Current rabbits, foxes and deer are ambient wildlife with safe movement, not independently saved huntable populations; those lifecycles remain [T027–T028](backlog/epics/e05-wildlife-and-settlement-actors.md). Each territory's state is separate. Animals must respect the habitat and protected-area rules in [world and regions](world-and-regions.md).
 
@@ -133,6 +148,15 @@ village and two-tile building exclusions remain unchanged. If property leaves
 no connected home, respawn waits. Unharvested remains are never replaced by an
 expired timer. [Safe sleep](safe-sleep.md) records the original gate;
 [independent wildlife](independent-wildlife.md) extends it to all three boars.
+
+**September 27 walking recovery:** new property no longer instantly relocates
+a living boar. It walks out of an initial property-buffer overlap toward its
+connected resting spot, retaining the fixed territory and current return speed.
+While recovering it cannot attack. It cannot walk through a cottage, cliff,
+road or other protected area; a trapped animal waits until a route is available.
+Reload retains its saved position and replans. Dead remains and off-camera
+respawn gates are unchanged. This advances T027 without choosing wider habitat
+distances.
 Broader habitat/corridor rules remain T027 work.
 
 ## Residents, visitors, and horses

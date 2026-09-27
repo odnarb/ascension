@@ -36,6 +36,16 @@ Use **Damage** for offensive damage, **HP** for a living actor's health, and **C
 
 ## Inventory and carrying
 
+The [September 27 output checks](first-age-loops.md) keep production within
+existing save-format bounds: one billion per carried resource stack and 10,000
+equipment identities across carried and stored items together. These are
+technical limits; normal carrying weight and cottage-storage rules still apply.
+Recipes check the whole output before consuming materials or allocating an ID.
+Gathering, crop harvests, remains and first-age combat rewards likewise refuse
+an output that cannot be retained, with no partial reducer reward. No items are
+silently discarded. Ordinary attack costs already paid before a rejected damage
+action are not refunded.
+
 Inventory shows item types, quantities, individual details, comparison against the primary compatible slot, and total carried weight. Materials stack. Equipment retains unique identity, quality, and condition even when matching pieces are grouped for browsing.
 
 Use `item name (quality) (count)`, such as `leather armor (basic) (2)` and `bronze axe (fine) (1)`. Materials use `leather sheets (6)` without an invented quality tier. Groups match item, quality, and condition; different condition values remain separate. Transfers and equipment changes act on an identified piece.
