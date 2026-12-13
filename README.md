@@ -2,6 +2,8 @@
 
 A single-player isometric fantasy RPG built with TypeScript, Phaser and Vite.
 
+[Apache 2.0 for original source code](#license) · Original artwork and branding reserved.
+
 **Current state:** a playable campaign POC, from Ember Glen through four
 technological ages, ascension and the final victory over Veyr. It uses existing
 art and compact encounter spaces. Major animation, character, asset, level and
@@ -139,3 +141,11 @@ local Vite server with isolated test saves; generated evidence belongs in
 `test-results/`.
 
 GitHub: [odnarb/ascension](https://github.com/odnarb/ascension).
+
+## License
+
+Ascension’s original source code, including the game logic, interface code, tracker, tests and build tools, is licensed under the [Apache License, Version 2.0](LICENSE) (`Apache-2.0`).
+
+**Creative assets.** All rights reserved in the project’s original artwork, sprites, audio, story, dialogue, lore, character designs, design documents, logos and branding. These materials are outside the Apache license, including when embedded in source files. If you redistribute a fork, replace them with your own assets or obtain separate permission unless another right or license already permits your use.
+
+**Third-party materials.** Third-party code, fonts, data and other assets retain their respective licenses and attribution requirements. The bundled Alice font is covered by the [SIL Open Font License 1.1](tracker/public/fonts/OFL.txt).
