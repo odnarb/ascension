@@ -29,9 +29,8 @@ import {
   tickCombatEffects,
   tickCombatVitals,
 } from './player-combat';
-import { iso, uniso, distance } from './world';
-import { MovementAnimation } from './movement-animation';
-import { CombatAnimation } from './combat-animation';
+import { iso, distance, groundStep, HERO_GROUND_SPEED } from './world';
+import { HERO_SCALE, HERO_SHEET, HeroGait } from './hero-sprite';
 
 export class CampaignScene extends Phaser.Scene {
   private hero!: Phaser.GameObjects.Image;
@@ -52,8 +51,7 @@ export class CampaignScene extends Phaser.Scene {
   private lastRender = 0;
   private ready = false;
   private facing = { x: 0, y: -1 };
-  private movement = new MovementAnimation();
-  private combat = new CombatAnimation();
+  private gait = new HeroGait();
   constructor(
     public store: GameStore,
     public ui: GameUI,
@@ -65,10 +63,10 @@ export class CampaignScene extends Phaser.Scene {
     this.warning = this.add.graphics();
     this.shadow = this.add.ellipse(0, 0, 34, 15, 0, 0.3);
     this.hero = this.add
-      .image(0, 0, 'adventurer-walk', '3')
-      .setOrigin(0.5, 1)
+      .image(0, 0, HERO_SHEET.key, 0)
+      .setOrigin(HERO_SHEET.originX, HERO_SHEET.originY)
+      .setScale(HERO_SCALE)
       .setName('campaign-hero');
-    this.hero.setScale(72 / this.hero.frame.realHeight);
     this.boss = this.add
       .image(0, 0, 'painted', 4)
       .setOrigin(0.5, 0.85)
@@ -167,8 +165,8 @@ export class CampaignScene extends Phaser.Scene {
     this.cooldown = 0;
     this.resourceFeedbackUntil = 0;
     this.jump = 0;
-    this.combat.reset();
-    this.movement.reset();
+    this.gait.reset(this.facing);
+    this.hero.setFrame(this.gait.frame(this.facing, 0));
     this.resetKeys();
     this.resize();
     this.drawGround();
@@ -331,14 +329,6 @@ export class CampaignScene extends Phaser.Scene {
       dy = pointer.worldY - (p.y - 24),
       len = Math.hypot(dx, dy);
     if (len > 2) this.facing = { x: dx / len, y: dy / len };
-    const pose = this.movement.sample(
-      0,
-      0,
-      this.facing.x,
-      this.facing.y,
-      false,
-    );
-    this.combat.start(magic, pose.frame >= 8, pose.flipX, profile.cooldown);
     if (!spendAttack(s, profile)) return;
     this.cooldown = profile.cooldown;
     if (
@@ -420,7 +410,6 @@ export class CampaignScene extends Phaser.Scene {
           : undefined;
     this.cooldown = Math.max(0, this.cooldown - dt);
     const guard = !!shield && this.cooldown <= 0;
-    this.combat.advance(dt);
     tickCombatVitals(s, dt, {
       guarding: guard,
       recovering: this.cooldown > 0,
@@ -442,13 +431,12 @@ export class CampaignScene extends Phaser.Scene {
     }
     this.jump = Math.max(0, this.jump - dt);
     const speed =
-      145 *
+      HERO_GROUND_SPEED *
       carrySpeed(s) *
       (s.race === 'beastkin' ? 1.15 : 1) *
       (j.ascended ? 1.65 : 1) *
       (guard ? 0.6 : 1);
-    const move = uniso(sx * speed * dt, sy * speed * dt),
-      old = iso(s.player.x, s.player.y),
+    const move = groundStep(sx, sy, speed * dt),
       previousPosition = { x: s.player.x, y: s.player.y };
     s.player.x = Math.max(
       ARENA.min + 0.15,
@@ -458,14 +446,6 @@ export class CampaignScene extends Phaser.Scene {
       ARENA.min + 0.15,
       Math.min(ARENA.max - 0.15, s.player.y + move.y),
     );
-    const p = iso(s.player.x, s.player.y),
-      pose = this.movement.sample(
-        p.x - old.x,
-        p.y - old.y,
-        this.facing.x,
-        this.facing.y,
-        this.jump > 0,
-      );
     if (left && shield !== 'leftHand') this.attack('leftHand');
     if (right && shield !== 'rightHand') this.attack('rightHand');
     if (this.ui.blocked || this.store.state.journey.location === 'home') return;
@@ -516,14 +496,14 @@ export class CampaignScene extends Phaser.Scene {
       this.store.state.clock += dt;
       advanceCalendar(this.store.state, dt);
     }
-    const combat = this.combat.pose;
-    this.hero
-      .setTexture(
-        combat ? 'adventurer-combat' : 'adventurer-walk',
-        String(combat?.frame ?? pose.frame),
-      )
-      .setFlipX(combat?.flipX ?? pose.flipX);
-    this.hero.setScale(72 / this.hero.frame.realHeight);
+    const now = this.store.state.player;
+    this.hero.setFrame(
+      this.gait.frame(
+        this.facing,
+        Math.hypot(now.x - previousPosition.x, now.y - previousPosition.y),
+        this.jump > 0,
+      ),
+    );
     this.draw();
     this.lastRender += dt;
     if (this.lastRender > 0.15) {

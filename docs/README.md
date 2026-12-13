@@ -13,6 +13,12 @@ must not silently override its settled rules.
 
 ## Current checkout
 
+**December 12 character rework:** frame-cycling animation was removed, and
+characters now hold one still frame per facing. The
+[hero character design brief](character-design.md) sets the requirements for a
+new hero, to be animated as a 3D model rendered into sprite sheets. No
+candidate has been picked yet.
+
 **September 27 recurring loops:** [four first-age improvements](first-age-loops.md)
 add walking recovery for displaced boars, consistent local gathering/harvest
 checks, atomic output-limit checks for production and rewards, and safe building

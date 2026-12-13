@@ -19,8 +19,7 @@ import {
   effectiveStat,
   gatheringTool,
 } from './equipment';
-import { MovementAnimation } from './movement-animation';
-import { CombatAnimation } from './combat-animation';
+import { HERO_SCALE, HERO_SHEET, HeroGait } from './hero-sprite';
 import {
   gatherBeat,
   gatherDuration,
@@ -44,7 +43,8 @@ import {
 import {
   fixtures,
   iso,
-  uniso,
+  groundStep,
+  HERO_GROUND_SPEED,
   water,
   randomAt,
   distance,
@@ -136,8 +136,7 @@ type BoarRuntime = {
 };
 export class WorldScene extends Phaser.Scene {
   private hero!: Actor;
-  private movementAnimation = new MovementAnimation();
-  private combatAnimation = new CombatAnimation();
+  private gait = new HeroGait();
   private boars = new Map<string, BoarRuntime>();
   private regionalBoss!: Actor;
   private bossMotion!: BossMotion;
@@ -370,8 +369,10 @@ export class WorldScene extends Phaser.Scene {
     this.load.image('iron-deposit', '/assets/iron-deposit.png');
     this.load.image('wildlife', '/assets/woodland-wildlife.png');
     this.load.image('villagers', '/assets/villager-skins.png');
-    this.load.image('adventurer-walk', '/assets/adventurer-walk.png');
-    this.load.image('adventurer-combat', '/assets/adventurer-combat.png');
+    this.load.spritesheet(HERO_SHEET.key, HERO_SHEET.url, {
+      frameWidth: HERO_SHEET.frameWidth,
+      frameHeight: HERO_SHEET.frameHeight,
+    });
     this.load.spritesheet('painted', '/assets/painted-atlas.png', {
       frameWidth: 512,
       frameHeight: 512,
@@ -380,8 +381,6 @@ export class WorldScene extends Phaser.Scene {
   create() {
     this.terrain = homeTerrain(this.store.state.buildings);
     this.prepareActorFrames('wildlife', [0, 0.5, 1], 2);
-    this.prepareActorFrames('adventurer-walk');
-    this.prepareActorFrames('adventurer-combat');
     this.prepareActorFrames('villagers', [0, 0.54, 1], 1);
     this.ground = this.add.graphics();
     this.drawGround();
@@ -425,7 +424,7 @@ export class WorldScene extends Phaser.Scene {
       0.17,
     );
     this.hero.image.setName('hero');
-    this.setHeroFrame(3, false);
+    this.standHero();
     for (const definition of BOAR_DEFINITIONS) {
       const home = definition.home;
       this.boars.set(definition.id, {
@@ -767,7 +766,7 @@ export class WorldScene extends Phaser.Scene {
       // will attempt a walking recovery after simulation resumes.
       if (saved.hp > 0 && !this.boarCanOccupy(runtime, saved.x, saved.y))
         runtime.mood = 'return';
-      this.drawBoar(runtime, false);
+      this.drawBoar(runtime);
     }
     for (const animal of this.wildlife) {
       const home = this.safeWildlifeHome(animal.home);
@@ -780,11 +779,9 @@ export class WorldScene extends Phaser.Scene {
       animal.shadow.setPosition(q.x, q.y).setDepth(q.depth - 0.5);
     }
     this.jumpTime = 0;
-    this.movementAnimation.reset();
-    this.combatAnimation.reset();
     this.cooldown = 0;
     this.facing = { x: 1, y: 0 };
-    this.setHeroFrame(3, false);
+    this.standHero();
 
     this.cameras.main.centerOn(point.x, point.y);
     this.building = null;
@@ -843,17 +840,16 @@ export class WorldScene extends Phaser.Scene {
       texture.add(String(i), 0, minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
   }
-  private setHeroFrame(
-    frame: number,
-    flipX: boolean,
-    texture = 'adventurer-walk',
-  ) {
-    const image = this.hero.image;
-    image.setTexture(texture, String(frame));
-    image
-      .setOrigin(0.5, 1)
-      .setScale(72 / image.frame.realHeight)
-      .setFlipX(flipX);
+  /** Standing, three-quarters to the front: the row that faces south-east. */
+  private standHero() {
+    this.gait.reset(this.facing, 1);
+    this.setHeroFrame(this.gait.frame(this.facing, 0));
+  }
+  private setHeroFrame(frame: number) {
+    this.hero.image
+      .setTexture(HERO_SHEET.key, frame)
+      .setOrigin(HERO_SHEET.originX, HERO_SHEET.originY)
+      .setScale(HERO_SCALE);
   }
   private actor(
     x: number,
@@ -1627,7 +1623,6 @@ export class WorldScene extends Phaser.Scene {
   private cancelGathering(message?: string) {
     if (!this.activeGather) return;
     this.activeGather = null;
-    this.hero?.image.setAngle(0);
     this.gatherIndicator?.setVisible(false);
     if (message) this.ui.toast(message);
   }
@@ -1661,10 +1656,6 @@ export class WorldScene extends Phaser.Scene {
         false,
         p.depth,
       );
-    const lean = Math.sin((work.elapsed / beat) * Math.PI * 2);
-    const direction = this.facing.x < 0 ? -1 : 1;
-    this.hero.image.setAngle(direction * (2 + lean * 3));
-    this.hero.image.y += (1 + lean) * 1.5;
     const ratio = work.elapsed / work.duration;
     this.gatherIndicator
       .setPosition(p.x, p.y - 62)
@@ -1688,7 +1679,6 @@ export class WorldScene extends Phaser.Scene {
       id: work.id,
     });
     this.activeGather = null;
-    this.hero.image.setAngle(0);
     this.gatherIndicator.setVisible(false);
     if (!result.ok) return;
     if (work.kind === 'wood')
@@ -1983,19 +1973,6 @@ export class WorldScene extends Phaser.Scene {
       return;
     if (!spendAttack(s, profile)) return;
     this.cooldown = profile.cooldown;
-    const direction = this.movementAnimation.sample(
-      0,
-      0,
-      this.facing.x,
-      this.facing.y,
-      false,
-    );
-    this.combatAnimation.start(
-      magic,
-      direction.frame >= 8,
-      direction.flipX,
-      profile.cooldown,
-    );
     const p = this.project(s.player.x, s.player.y),
       effect = this.add.graphics().setDepth(p.depth + 300);
     if (magic) {
@@ -2065,7 +2042,7 @@ export class WorldScene extends Phaser.Scene {
         magic ? 0xffba5d : 0xf2e4c3,
       );
       targetsBoar.hitFlashUntil = this.time.now + 100;
-      this.drawBoar(targetsBoar, false);
+      this.drawBoar(targetsBoar);
     } else {
       if (npcTarget) {
         const result = this.store.act({
@@ -2270,7 +2247,6 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
       this.cooldown = Math.max(0, this.cooldown - dt);
-      this.combatAnimation.advance(dt);
 
       if (this.consume('build')) this.ui.build();
       if (this.consume('legacy')) this.ui.legacy();
@@ -2336,13 +2312,12 @@ export class WorldScene extends Phaser.Scene {
         staminaMax: maxStamina(s),
       });
       const speed =
-          145 *
+          HERO_GROUND_SPEED *
           (s.race === 'beastkin' ? 1.15 : 1) *
           carrySpeed(s) *
           (s.journey.ascended ? 1.65 : 1) *
           (guard ? 0.6 : 1),
-        movement = uniso(sx * speed * dt, sy * speed * dt);
-      const previous = iso(s.player.x, s.player.y);
+        movement = groundStep(sx, sy, speed * dt);
       const from = { x: s.player.x, y: s.player.y };
       const nx = s.player.x + movement.x,
         ny = s.player.y + movement.y;
@@ -2374,21 +2349,14 @@ export class WorldScene extends Phaser.Scene {
           Math.sin((this.jumpTime / JUMP.duration) * Math.PI) * 33 +
           (s.journey.ascended ? 12 : 0),
         p = this.project(s.player.x, s.player.y);
-      const pose = this.movementAnimation.sample(
-        p.x - previous.x,
-        p.depth - previous.y,
-        this.facing.x,
-        this.facing.y,
-        this.jumpTime > 0,
+      this.setHeroFrame(
+        this.gait.frame(
+          this.facing,
+          Math.hypot(s.player.x - from.x, s.player.y - from.y),
+          this.jumpTime > 0,
+        ),
       );
-      const combat = this.combatAnimation.pose;
-      if (combat)
-        this.setHeroFrame(combat.frame, combat.flipX, 'adventurer-combat');
-      else this.setHeroFrame(pose.frame, pose.flipX);
-      this.hero.image
-        .setPosition(p.x, p.y - jump)
-        .setDepth(p.depth)
-        .setAngle(0);
+      this.hero.image.setPosition(p.x, p.y - jump).setDepth(p.depth);
       this.hero.shadow
         .setPosition(p.x, p.y)
         .setDepth(p.depth - 0.5)
@@ -2674,7 +2642,7 @@ export class WorldScene extends Phaser.Scene {
     if (!home || !runtime.recovery.route.length) {
       // An unavailable route is never permission to teleport or attack.
       // Retry when property/campaign geometry changes, or on explicit load.
-      this.drawBoar(runtime, false);
+      this.drawBoar(runtime);
       return;
     }
     runtime.rest = { ...home };
@@ -2697,7 +2665,7 @@ export class WorldScene extends Phaser.Scene {
       runtime.mood = 'idle';
       runtime.wanderTime = 2;
     }
-    this.drawBoar(runtime, step.moved);
+    this.drawBoar(runtime);
   }
   private moveBoarToward(
     runtime: BoarRuntime,
@@ -2749,7 +2717,7 @@ export class WorldScene extends Phaser.Scene {
       runtime.recovery = undefined;
       // Expiring a timer does not consume remains or guarantee a safe spawn.
       if (!saved.looted || s.clock - saved.defeatedAt < 35) {
-        this.drawBoar(runtime, false);
+        this.drawBoar(runtime);
         return;
       }
       const home = this.safeBoarHome(runtime);
@@ -2788,7 +2756,7 @@ export class WorldScene extends Phaser.Scene {
         runtime.wanderTime = 0;
         saved.looted = false;
       } else {
-        this.drawBoar(runtime, false);
+        this.drawBoar(runtime);
         return;
       }
     }
@@ -2826,9 +2794,8 @@ export class WorldScene extends Phaser.Scene {
       runtime.mood = 'chase';
       this.floatText(runtime.pos.x, runtime.pos.y, '!', 0xf9bd60);
     }
-    let moved = false;
     if (runtime.mood === 'return') {
-      moved = this.moveBoarToward(
+      this.moveBoarToward(
         runtime,
         runtime.rest,
         1.25 * (saved.slow > 0 ? 0.5 : 1),
@@ -2839,7 +2806,7 @@ export class WorldScene extends Phaser.Scene {
         runtime.warn <= 0 &&
         (d > 1 || !hasAttackLineOfSight(runtime.pos, s.player, s.buildings))
       )
-        moved = this.moveBoarToward(
+        this.moveBoarToward(
           runtime,
           s.player,
           1.35 * (saved.slow > 0 ? 0.5 : 1),
@@ -2861,7 +2828,7 @@ export class WorldScene extends Phaser.Scene {
         };
         runtime.wanderTime = 5;
       }
-      moved = this.moveBoarToward(runtime, runtime.target, 0.35, dt);
+      this.moveBoarToward(runtime, runtime.target, 0.35, dt);
     }
     d = distance(s.player, runtime.pos);
     if (runtime.warn > 0) {
@@ -2912,9 +2879,9 @@ export class WorldScene extends Phaser.Scene {
       this.floatText(runtime.pos.x, runtime.pos.y, '!', 0xf9bd60);
     }
     Object.assign(boarById(this.store.state, runtime.id)!, runtime.pos);
-    this.drawBoar(runtime, moved);
+    this.drawBoar(runtime);
   }
-  private drawBoar(runtime: BoarRuntime, moved: boolean) {
+  private drawBoar(runtime: BoarRuntime) {
     const s = this.store.state;
     const saved = boarById(s, runtime.id)!;
     const alive = saved.hp > 0;
@@ -2923,13 +2890,7 @@ export class WorldScene extends Phaser.Scene {
     runtime.actor.image
       .setVisible(visible)
       .setAlpha(alive ? 1 : 0.6)
-      .setPosition(
-        p.x,
-        p.y +
-          (alive
-            ? Math.sin(s.clock * (moved ? 14 : 4)) * (moved ? 2 : 0.5)
-            : 0),
-      )
+      .setPosition(p.x, p.y)
       .setDepth(p.depth);
     if (!alive) runtime.actor.image.setTint(0x8b8271);
     else if (this.time.now < runtime.hitFlashUntil)
@@ -3063,11 +3024,7 @@ export class WorldScene extends Phaser.Scene {
         if (!moved) animal.timer = 0;
       }
       const p = this.project(animal.x, animal.y);
-      const hop = moved
-        ? Math.abs(Math.sin(s.clock * (near ? 15 : 6) + animal.phase)) *
-          (animal.home.kind === 'rabbit' ? 3 : 1.3)
-        : 0;
-      animal.image.setPosition(p.x, p.y - hop).setDepth(p.depth);
+      animal.image.setPosition(p.x, p.y).setDepth(p.depth);
       animal.shadow.setPosition(p.x, p.y).setDepth(p.depth - 0.5);
       this.maskBehindTerrain(animal, animal);
     }

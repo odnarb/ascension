@@ -24,6 +24,8 @@ import {
   staticPlacementBlocked,
   iso,
   uniso,
+  groundStep,
+  HERO_GROUND_SPEED,
   type Point,
 } from '../../src/world';
 
@@ -85,6 +87,24 @@ describe('authored doubled overworld (unit; no network)', () => {
     expect(water(20, LAND_MAX_Y)).toBe(false);
     expect(water(20, LAND_MAX_Y + 0.01)).toBe(true);
     expect(water(36, 30)).toBe(true);
+  });
+
+  it('moves the hero the same ground distance in every screen direction', () => {
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4,
+        step = groundStep(Math.cos(angle), Math.sin(angle), 1),
+        screen = iso(step.x, step.y);
+      expect(Math.hypot(step.x, step.y)).toBeCloseTo(1);
+      expect(Math.atan2(screen.y, screen.x)).toBeCloseTo(
+        Math.atan2(Math.sin(angle), Math.cos(angle)),
+      );
+    }
+    const toScreen = (p: Point) => iso(p.x, p.y),
+      across = toScreen(groundStep(1, 0, HERO_GROUND_SPEED)),
+      down = toScreen(groundStep(0, 1, HERO_GROUND_SPEED));
+    expect(Math.hypot(across.x, across.y)).toBeCloseTo(145);
+    expect(Math.hypot(down.x, down.y)).toBeCloseTo(72.5);
+    expect(groundStep(0, 0, 3)).toEqual({ x: 0, y: 0 });
   });
 
   it('retains every legacy resource identity, with unique IDs and room for saved recovery timers', () => {

@@ -1,0 +1,78 @@
+{
+  "_note": "Joint positions in metres for model/ranger.glb scaled to 1.75 m, feet at z=0, centred in x and y, front facing -Y. The character's left is +X. Measured from mesh cross-sections (blender_measure.py) and checked against the front and side renders.",
+  "pelvis": [
+    0.0,
+    -0.04,
+    0.9
+  ],
+  "spine": [
+    0.0,
+    -0.045,
+    1.08
+  ],
+  "chest": [
+    0.0,
+    -0.05,
+    1.24
+  ],
+  "neck": [
+    0.0,
+    -0.05,
+    1.44
+  ],
+  "head": [
+    0.0,
+    -0.05,
+    1.5
+  ],
+  "head_top": [
+    0.0,
+    -0.05,
+    1.75
+  ],
+  "shoulder.L": [
+    0.07,
+    -0.05,
+    1.38
+  ],
+  "upper_arm.L": [
+    0.18,
+    -0.04,
+    1.36
+  ],
+  "forearm.L": [
+    0.26,
+    -0.05,
+    1.05
+  ],
+  "hand.L": [
+    0.28,
+    -0.08,
+    0.83
+  ],
+  "hand_tip.L": [
+    0.27,
+    -0.12,
+    0.69
+  ],
+  "thigh.L": [
+    0.1,
+    -0.035,
+    0.86
+  ],
+  "shin.L": [
+    0.135,
+    -0.035,
+    0.44
+  ],
+  "foot.L": [
+    0.15,
+    -0.03,
+    0.1
+  ],
+  "toe.L": [
+    0.16,
+    -0.19,
+    0.03
+  ]
+}

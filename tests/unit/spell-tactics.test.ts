@@ -7,6 +7,7 @@ import {
   encounterCombatProfile,
 } from '../../src/encounters';
 import { newEncounterMotion, stepEncounter } from '../../src/encounter-combat';
+import { HERO_GROUND_SPEED } from '../../src/world';
 import {
   attackProfile,
   spendAttack,
@@ -44,17 +45,14 @@ function retreat(id: string, slowSeconds: number) {
   s.combatEffects.encounterSlow = slowSeconds;
   const start = { x: 15, y: 17.8 },
     goal = { x: 19, y: 19 };
-  const screenDistance = Math.hypot(
-    (goal.x - start.x - (goal.y - start.y)) * 40,
-    (goal.x - start.x + goal.y - start.y) * 20,
-  );
+  const groundDistance = Math.hypot(goal.x - start.x, goal.y - start.y);
   let motion = newEncounterMotion({ x: 15, y: 12.5 });
   let firstWarning = 0,
     distanceAtThree = 0,
     slowMovementSeconds = 0;
   for (let frame = 1; frame <= 1500; frame++) {
     const time = frame * DT,
-      progress = Math.min(1, (time * 145) / screenDistance);
+      progress = Math.min(1, (time * HERO_GROUND_SPEED) / groundDistance);
     const player = {
       x: start.x + (goal.x - start.x) * progress,
       y: start.y + (goal.y - start.y) * progress,

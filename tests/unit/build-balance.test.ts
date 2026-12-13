@@ -29,7 +29,7 @@ import {
   tickCombatEffects,
   tickCombatVitals,
 } from '../../src/player-combat';
-import { fixtures } from '../../src/world';
+import { fixtures, groundStep, HERO_GROUND_SPEED } from '../../src/world';
 
 const DT = 0.01;
 const BODY = {
@@ -277,12 +277,16 @@ function controllerFight(
         Math.abs(
           Math.hypot(p.x - motion.x, p.y - motion.y) - (profile.range - 0.25),
         );
-      const speed = 145 * carrySpeed(s) * 1.65;
+      const speed = HERO_GROUND_SPEED * carrySpeed(s) * 1.65;
       const options = Array.from({ length: 9 }, (_, i) => {
-        const sx = i === 8 ? 0 : Math.cos((i * Math.PI) / 4) * speed;
-        const sy = i === 8 ? 0 : Math.sin((i * Math.PI) / 4) * speed;
-        const dx = sx / 80 + sy / 40,
-          dy = sy / 40 - sx / 80;
+        const { x: dx, y: dy } =
+          i === 8
+            ? { x: 0, y: 0 }
+            : groundStep(
+                Math.cos((i * Math.PI) / 4),
+                Math.sin((i * Math.PI) / 4),
+                speed,
+              );
         const end = { x: old.x + dx * 0.18, y: old.y + dy * 0.18 };
         return {
           dx,

@@ -68,7 +68,7 @@ potential attacks into a fixed opportunity schedule, not actual hits or a
 human difficulty target.
 
 A Rime cast from 5.3 tiles before engagement, followed by the same retreat path,
-delayed the first warning by approximately 1.47–1.48 seconds across all six
+delayed the first warning by approximately 1.46–1.47 seconds across all six
 campaign controllers. The prior opening cast inside 3.2 tiles produced no slowed
 approach time in five of six controllers. A single paid Ward prevented 7.2 HP
 from an 18-damage Intake strike and let a wounded 30-HP character survive a

@@ -7,6 +7,7 @@
 | 2026-09-24 | User                     | Continue implementation and use a critique helper. The existing mechanics-quality target remains in effect.                                   |
 | 2026-09-24 | Assistant measurement    | Compare the committed U007 baseline with bounded Rime-reach and mana-recovery candidates, using production controller and resource functions. |
 | 2026-09-24 | Assistant recommendation | Use 5.5-tile Rime reach and 6 mana/active second. Retain spell costs, damage, duration, recovery, guard restrictions and enemy attack timing. |
+| 2026-12-12 | Assistant measurement    | Re-measured the Rime retreat after hero movement changed to one ground speed in every direction (Brandon's choice for the new jog sprites).   |
 
 These measurements address the specific spell-value and resource-pacing gaps in
 [U007 C06](reviews/mechanics-continuation-review.md) and
@@ -39,19 +40,23 @@ not make a late cast interrupt a committed attack.
 The initiation comparison starts each enemy at `(15, 12.5)` and the player at
 `(15, 17.8)`: **5.3 tiles apart**, within proposed 5.5 reach and outside every
 guardian's engagement radius. The player immediately retreats toward `(19, 19)`
-at the normal 145 screen-pixels/second isometric movement speed, then stops.
+at the hero's normal ground speed, then stops. Since December 12, 2026 that is
+2.56 tiles a second in every direction (145 screen pixels a second across the
+screen). The figures below were re-measured then; under the earlier rule of 145
+screen pixels a second in every direction, this diagonal retreat ran at 3.96
+tiles a second, and Rime's delay was 1.47–1.48 seconds instead of 1.46–1.47.
 Both runs use the same path, controllers, timers and arena. The control has no
 slow; the comparison applies the normal three-second 50% movement slow. No
 windup, attack-speed, geometry or recovery parameter changes.
 
 | Controller             | First warning, control | First warning, Rime | Additional repositioning time | Separation at 3 s, control / Rime |
 | ---------------------- | ---------------------: | ------------------: | ----------------------------: | --------------------------------: |
-| Intake guardian        |                 3.74 s |              5.22 s |                        1.48 s |               4.087 / 5.859 tiles |
-| Grid sentinel          |                 2.97 s |              4.44 s |                        1.47 s |               3.990 / 5.785 tiles |
-| Relay warden           |                 2.32 s |              3.80 s |                        1.48 s |               4.000 / 5.268 tiles |
-| Veyr, first refuge     |                 2.42 s |              3.89 s |                        1.47 s |               4.200 / 5.489 tiles |
-| Veyr, narrowing refuge |                 2.07 s |              3.55 s |                        1.48 s |               4.500 / 5.342 tiles |
-| Veyr, last refuge      |                 1.77 s |              3.24 s |                        1.47 s |               3.570 / 5.194 tiles |
+| Intake guardian        |                 3.77 s |              5.23 s |                        1.46 s |               4.121 / 5.874 tiles |
+| Grid sentinel          |                 2.99 s |              4.46 s |                        1.47 s |               4.000 / 5.801 tiles |
+| Relay warden           |                 2.35 s |              3.81 s |                        1.46 s |               4.000 / 5.289 tiles |
+| Veyr, first refuge     |                 2.45 s |              3.91 s |                        1.46 s |               4.200 / 5.509 tiles |
+| Veyr, narrowing refuge |                 2.10 s |              3.56 s |                        1.46 s |               4.500 / 5.362 tiles |
+| Veyr, last refuge      |                 1.80 s |              3.26 s |                        1.46 s |               3.726 / 5.216 tiles |
 
 These figures measure the effect of an already successful cast; the old range
 could not deliver that initial hit. The new unit test separately verifies that

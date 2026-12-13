@@ -7,6 +7,8 @@ export {
   MAP_HEIGHT,
   iso,
   uniso,
+  groundStep,
+  HERO_GROUND_SPEED,
 } from './world-metrics';
 // Compatibility for consumers that only need a maximum dimension.
 export const MAP_SIZE = Math.max(MAP_WIDTH, MAP_HEIGHT);

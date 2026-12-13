@@ -2,11 +2,12 @@
 
 ## Scope and origin
 
-| Date       | Origin                                             | Work                                                                                                                                     | Decision reference               |
-| ---------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| 2026-09-26 | User request                                       | Fix the current critique and reassess mechanics, story and the expanded map.                                                             | [U010](critique-continuation.md) |
-| 2026-09-26 | Assistant measurement recommendation               | Compare equipment, Ward and actual Veyr-controller outcomes with matched preparation before changing catalog values or encounter health. | CC003–CC004                      |
-| 2026-09-26 | Assistant implementation recommendation under U010 | Keep magic practice on successful hits/prevention, but remove their additional general XP. Keep normal victory rewards.                  | CC005                            |
+| Date       | Origin                                             | Work                                                                                                                                     | Decision reference                |
+| ---------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 2026-09-26 | User request                                       | Fix the current critique and reassess mechanics, story and the expanded map.                                                             | [U010](critique-continuation.md)  |
+| 2026-09-26 | Assistant measurement recommendation               | Compare equipment, Ward and actual Veyr-controller outcomes with matched preparation before changing catalog values or encounter health. | CC003–CC004                       |
+| 2026-09-26 | Assistant implementation recommendation under U010 | Keep magic practice on successful hits/prevention, but remove their additional general XP. Keep normal victory rewards.                  | CC005                             |
+| 2026-12-12 | Assistant measurement                              | Re-measured the responsive Veyr runs after hero movement changed to one ground speed in every direction.                                 | [Hero brief](character-design.md) |
 
 These are **unit-sized, prepared local comparisons**, implemented in
 `tests/unit/build-balance.test.ts`. They call the production equipment,
@@ -126,7 +127,10 @@ within each pair.
 
 The stationary strategy holds its attack continuously and never moves. The
 responsive strategy chooses among eight normal WASD directions (or stopping),
-at the existing ascended movement speed and carry factor. It avoids the
+at the existing ascended movement speed and carry factor. Since December 12,
+2026 that speed is the same ground distance in every direction, so moving up or
+down the screen covers half the tiles it used to; the table was re-measured
+then. It avoids the
 advertised attack geometry and seeks its weapon's range, and only attacks when
 in range. Its exact-state observation has no human reaction delay. Both start
 distances are recorded: **0.9 tiles**, within every tested weapon's reach, and
@@ -134,12 +138,17 @@ distances are recorded: **0.9 tiles**, within every tested weapon's reach, and
 
 | Starting distance | Build       | Stationary outcome / seconds / HP | Responsive outcome / seconds / HP | Incoming impacts, stationary → responsive | Warnings before responsive win |
 | ----------------- | ----------- | --------------------------------- | --------------------------------- | ----------------------------------------- | ------------------------------ |
-| 0.9               | Rough stone | Defeat / 13.69 / 0                | Victory / 5.16 / 116              | 5 → 1                                     | Line, blast                    |
-| 0.9               | Stone axe   | Defeat / 13.69 / 0                | Victory / 5.75 / 84               | 5 → 2                                     | Line, blast                    |
-| 0.9               | Ember       | Defeat / 13.69 / 0                | Victory / 11.57 / 84              | 5 → 2                                     | Line, blast, blast, line       |
-| 3.1               | Rough stone | Defeat / 14.27 / 0                | Victory / 6.16 / 116              | 5 → 1                                     | Line, blast                    |
-| 3.1               | Stone axe   | Defeat / 14.27 / 0                | Victory / 6.75 / 116              | 5 → 1                                     | Line, blast, blast             |
-| 3.1               | Ember       | Victory / 11.57 / 20              | Victory / 11.57 / 84              | 4 → 2                                     | Line, blast, blast, line       |
+| 0.9               | Rough stone | Defeat / 13.69 / 0                | Victory / 5.34 / 84               | 5 → 2                                     | Line, blast                    |
+| 0.9               | Stone axe   | Defeat / 13.69 / 0                | Victory / 5.75 / 116              | 5 → 1                                     | Line, blast                    |
+| 0.9               | Ember       | Defeat / 13.69 / 0                | Victory / 11.57 / 52              | 5 → 3                                     | Line, blast, blast, line       |
+| 3.1               | Rough stone | Defeat / 14.27 / 0                | Victory / 6.84 / 116              | 5 → 1                                     | Line, blast, blast             |
+| 3.1               | Stone axe   | Defeat / 14.27 / 0                | Victory / 6.35 / 116              | 5 → 1                                     | Line, blast, blast             |
+| 3.1               | Ember       | Victory / 11.57 / 20              | Victory / 11.57 / 52              | 4 → 3                                     | Line, blast, blast, line       |
+
+Under the earlier movement rule the responsive runs took one fewer hit with
+Ember from both starts and with rough stone from the close start (84 HP rather
+than 52, and 116 rather than 84), and one more with the stone axe from the close
+start.
 
 The last row is a meaningful limitation: perfectly aimed stationary Ember at
 this spacing can trade most of its health for a win, ending at about **0.04 mana**.
@@ -148,9 +157,9 @@ outside spell range and paid casts miss. The report does not conceal the
 successful stationary counterexample or treat every defensive mistake as a
 required death.
 
-Responsive rough stone and axe attacks still nearly exhaust stamina: ending
-values are about 15.10/0.15 from the close start and 11.50/0 from the farther
-start. Both responsive Ember runs end at about 0.04 mana. Response improves
+Responsive axe attacks still nearly exhaust stamina: they end at about 0.15
+from the close start and 0 from the farther start. Responsive rough stone ends
+at about 17.80 and 5.35. Both responsive Ember runs end at about 0.04 mana. Response improves
 survival, while ordinary resource commitment remains relevant.
 
 Separately, a non-enraged stationary exposure lasting five seconds already

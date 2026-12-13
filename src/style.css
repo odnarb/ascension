@@ -290,9 +290,8 @@ kbd {
   height: 47px;
   width: 40px;
   flex-shrink: 0;
-  background-image: url('/assets/adventurer-walk.png');
-  background-size: 190px 190px;
-  background-position: -4px 0;
+  background: url('/assets/hero-ranger-portrait.png') center bottom / cover
+    no-repeat;
   border-bottom: 1px solid var(--line);
 }
 .level-seal {
@@ -838,7 +837,7 @@ kbd {
 .character-preview {
   width: 92px;
   height: 92px;
-  background: url('/assets/adventurer-walk.png') 0 0/400% 400%;
+  background: url('/assets/hero-ranger-preview.png') center / contain no-repeat;
   flex-shrink: 0;
 }
 .ancestry-card h3 {
@@ -1997,7 +1996,6 @@ kbd {
   }
   .portrait {
     width: 28px;
-    background-size: 150px 150px;
     height: 36px;
   }
   .character-heading h2 {

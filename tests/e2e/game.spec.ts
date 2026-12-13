@@ -3,6 +3,12 @@ import { handDown, handClick } from './controls-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { newGame, SAVE_KEY, type State } from '../../src/model';
 import { fixtures, wildlifeHomes } from '../../src/world';
+import {
+  HERO_DIRECTIONS,
+  HERO_SCALE,
+  HERO_SHEET,
+  JOG_FRAMES,
+} from '../../src/hero-sprite';
 async function seed(page: Page, state: State) {
   await page.addInitScript(
     ({ key, value }) => localStorage.setItem(key, value),
@@ -397,7 +403,7 @@ test('corrupted saves leave the creation screen available with an explanation', 
   await expect(page.locator('#toast')).toContainText('not valid JSON');
 });
 
-test('walking changes frames and direction, then rests and pauses cleanly', async ({
+test('jogging plays the ranger cycle by ground covered and stands when stopped', async ({
   page,
 }) => {
   await page.goto('/');
@@ -415,35 +421,42 @@ test('walking changes frames and direction, then rests and pauses cleanly', asyn
         frame: Number(hero.frame.name),
         flip: hero.flipX,
         texture: hero.texture.key,
-        height: hero.displayHeight,
+        scale: hero.scaleX,
       };
     });
-  await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
-  expect((await pose()).height).toBeCloseTo(72);
+  const row = (name: (typeof HERO_DIRECTIONS)[number]) =>
+    HERO_DIRECTIONS.indexOf(name) * HERO_SHEET.columns;
+  const jogging = (frame: number, name: (typeof HERO_DIRECTIONS)[number]) =>
+    frame > row(name) && frame <= row(name) + JOG_FRAMES;
+  await expect.poll(async () => (await pose()).texture).toBe(HERO_SHEET.key);
+  expect((await pose()).frame).toBe(row('SE'));
+  expect((await pose()).scale).toBeCloseTo(HERO_SCALE);
+  expect((await pose()).flip).toBe(false);
   await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => jogging((await pose()).frame, 'W')).toBe(true);
   const frames = new Set<number>();
-  await expect
-    .poll(async () => {
-      frames.add((await pose()).frame);
-      return frames.size;
-    })
-    .toBeGreaterThan(2);
+  for (let i = 0; i < 10; i++) {
+    const { frame } = await pose();
+    expect(jogging(frame, 'W')).toBe(true);
+    frames.add(frame);
+    await page.waitForTimeout(40);
+  }
+  expect(frames.size).toBeGreaterThan(2);
   await page.keyboard.up('ArrowLeft');
-  await expect.poll(async () => (await pose()).frame).toBe(3);
-  expect((await pose()).flip).toBe(true);
+  await expect.poll(async () => (await pose()).frame).toBe(row('W'));
   await page.keyboard.down('ArrowUp');
-  await expect.poll(async () => (await pose()).frame).toBeGreaterThanOrEqual(8);
+  await expect.poll(async () => jogging((await pose()).frame, 'N')).toBe(true);
   await page.keyboard.up('ArrowUp');
-  await expect.poll(async () => (await pose()).frame).toBe(11);
+  await expect.poll(async () => (await pose()).frame).toBe(row('N'));
   await page.screenshot({
     path: 'test-results/ascension-walk-back.jpg',
     type: 'jpeg',
     quality: 75,
   });
   await page.keyboard.down('ArrowDown');
-  await expect.poll(async () => (await pose()).frame).toBeLessThan(8);
+  await expect.poll(async () => jogging((await pose()).frame, 'S')).toBe(true);
   await page.keyboard.up('ArrowDown');
-  await expect.poll(async () => (await pose()).frame).toBe(3);
+  await expect.poll(async () => (await pose()).frame).toBe(row('S'));
   await page.screenshot({
     path: 'test-results/ascension-walk-front.jpg',
     type: 'jpeg',
@@ -457,7 +470,7 @@ test('walking changes frames and direction, then rests and pauses cleanly', asyn
   await page.keyboard.up('ArrowRight');
 });
 
-test('melee and both casting hands play combat poses then return to movement', async ({
+test('melee and both casting hands keep the standing frame', async ({
   page,
 }) => {
   await page.goto('/');
@@ -473,37 +486,34 @@ test('melee and both casting hands play combat poses then return to movement', a
       const hero = game.scene.getScene('world').children.getByName('hero');
       return { texture: hero.texture.key, frame: Number(hero.frame.name) };
     });
+  const still = (frame: number) => frame % HERO_SHEET.columns === 0;
   await handDown(page, 'right');
-  await expect
-    .poll(async () => (await pose()).texture)
-    .toBe('adventurer-combat');
-  expect((await pose()).frame).toBeLessThan(8);
+  await page.waitForTimeout(120);
+  expect((await pose()).texture).toBe(HERO_SHEET.key);
+  expect(still((await pose()).frame)).toBe(true);
   await page.screenshot({
     path: 'test-results/ascension-melee.jpg',
     type: 'jpeg',
     quality: 75,
   });
   await page.mouse.up({ button: 'right' });
-  await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
   await page.locator('[data-command="right"]').click();
   await handDown(page, 'right');
-  await expect.poll(async () => (await pose()).frame).toBeGreaterThanOrEqual(8);
-  expect((await pose()).texture).toBe('adventurer-combat');
+  await page.waitForTimeout(120);
+  expect((await pose()).texture).toBe(HERO_SHEET.key);
+  expect(still((await pose()).frame)).toBe(true);
   await page.mouse.up({ button: 'right' });
   await page.screenshot({
     path: 'test-results/ascension-casting.jpg',
     type: 'jpeg',
     quality: 75,
   });
-  await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
   await page.locator('[data-command="left"]').click();
   await handDown(page, 'left');
-  await expect
-    .poll(async () => (await pose()).texture)
-    .toBe('adventurer-combat');
-  expect((await pose()).frame).toBeGreaterThanOrEqual(8);
+  await page.waitForTimeout(120);
+  expect((await pose()).texture).toBe(HERO_SHEET.key);
+  expect(still((await pose()).frame)).toBe(true);
   await page.mouse.up({ button: 'left' });
-  await expect.poll(async () => (await pose()).texture).toBe('adventurer-walk');
 });
 
 test('two distinct villager skins render and Mira gives advice with village consequences', async ({
